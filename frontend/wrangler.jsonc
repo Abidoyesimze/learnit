@@ -29,7 +29,16 @@
     "SIGNER": "0x32543670B1cB370F107E1fd01412367b47E5604C",
     "UBI_ADDRESS": "0x32543670B1cB370F107E1fd01412367b47E5604C",
     "VAPID_SUBJECT": "https://github.com/sammajayi/learnit",
-    "VAULT_DEPLOY_BLOCK": "81999859"
+    "VAULT_DEPLOY_BLOCK": "81999859",
+    "NEXT_PUBLIC_APP_URL": "https://app.uselearnit.xyz",
+    "NEXT_PUBLIC_SITE_URL": "https://www.uselearnit.xyz",
+    "NEXT_PUBLIC_NETWORK": "mainnet",
+    "NEXT_PUBLIC_CELO_RPC_URL": "https://forno.celo.org",
+    "NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID": "f7c582281f205f9a7aa3a47c8082c986",
+    "NEXT_PUBLIC_REFERRALS_ENABLED": "true",
+    "NEXT_PUBLIC_WELCOME_ENABLED": "true",
+    "WELCOME_FROM": "2026-11-23T18:00:00Z",
+    "WELCOME_G": "800"
   },
   "observability": { "enabled": true }
 }
