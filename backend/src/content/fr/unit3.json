@@ -19,7 +19,7 @@
           "options": [
             "I",
             "he",
-            "they (women)",
+            "they",
             "we"
           ],
           "answer": 0,
@@ -28,7 +28,7 @@
         {
           "id": "fr-a1u3-w2-et",
           "type": "mc",
-          "prompt": "How do you say \"you (informal)\"?",
+          "prompt": "How do you say \"you\" to a friend?",
           "options": [
             "vous",
             "tu",
@@ -51,7 +51,7 @@
             {
               "wordId": "fr-a1u3-w2",
               "target": "tu",
-              "english": "you (informal)"
+              "english": "you"
             },
             {
               "wordId": "fr-a1u3-w3",
@@ -72,9 +72,9 @@
           "speak": "il",
           "options": [
             "he",
-            "they (women)",
+            "you",
             "she",
-            "they (men or mixed)"
+            "they"
           ],
           "answer": 0,
           "wordId": "fr-a1u3-w3"
@@ -142,8 +142,8 @@
           "speak": "nous",
           "options": [
             "I",
-            "they (men or mixed)",
-            "you (informal)",
+            "they",
+            "you",
             "we"
           ],
           "answer": 3,
@@ -152,7 +152,7 @@
         {
           "id": "fr-a1u3-w6-et",
           "type": "mc",
-          "prompt": "How do you say \"you (polite or plural)\"?",
+          "prompt": "How do you say \"you\" to more than one person, or to someone you do not know?",
           "options": [
             "vous",
             "elle",
@@ -175,7 +175,7 @@
             {
               "wordId": "fr-a1u3-w6",
               "target": "vous",
-              "english": "you (polite or plural)"
+              "english": "you"
             },
             {
               "wordId": "fr-a1u3-w7",
@@ -195,10 +195,10 @@
           "prompt": "What does \"ils\" mean?",
           "speak": "ils",
           "options": [
-            "you (polite or plural)",
-            "they (women)",
-            "they (men or mixed)",
-            "we"
+            "I",
+            "we",
+            "they",
+            "you"
           ],
           "answer": 2,
           "wordId": "fr-a1u3-w7"
@@ -206,7 +206,7 @@
         {
           "id": "fr-a1u3-w8-et",
           "type": "mc",
-          "prompt": "How do you say \"they (women)\"?",
+          "prompt": "How do you say \"they\" for a group of women?",
           "options": [
             "elles",
             "nous",
@@ -514,7 +514,7 @@
           "speak": "l'ami",
           "options": [
             "boy",
-            "friend (male)",
+            "friend",
             "neighbour",
             "woman"
           ],
@@ -524,7 +524,7 @@
         {
           "id": "fr-a1u3-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"friend (female)\"?",
+          "prompt": "How do you say \"friend\" for a female friend?",
           "options": [
             "le voisin",
             "l'enfant",
@@ -640,7 +640,7 @@
           "speak": "le garçon",
           "options": [
             "boy",
-            "friend (female)",
+            "friend",
             "child",
             "people"
           ],
@@ -696,7 +696,7 @@
             "child",
             "people",
             "boy",
-            "friend (female)"
+            "friend"
           ],
           "answer": 1,
           "wordId": "fr-a1u3-w23"
@@ -1263,7 +1263,7 @@
         "prompt": "What does \"je\" mean?",
         "speak": "je",
         "options": [
-          "you (polite or plural)",
+          "you",
           "I speak",
           "France",
           "I"
@@ -1274,7 +1274,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w2",
         "type": "mc",
-        "prompt": "How do you say \"you (informal)\"?",
+        "prompt": "How do you say \"you\" to a friend?",
         "options": [
           "la femme",
           "la famille",
@@ -1320,7 +1320,7 @@
           "people",
           "we",
           "I work",
-          "you (informal)"
+          "you"
         ],
         "answer": 1,
         "wordId": "fr-a1u3-w5"
@@ -1328,7 +1328,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w6",
         "type": "mc",
-        "prompt": "How do you say \"you (polite or plural)\"?",
+        "prompt": "How do you say \"you\" to more than one person, or to someone you do not know?",
         "options": [
           "l'ami",
           "la mère",
@@ -1346,7 +1346,7 @@
         "options": [
           "France",
           "he",
-          "they (men or mixed)",
+          "they",
           "Spain"
         ],
         "answer": 2,
@@ -1355,7 +1355,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w8",
         "type": "mc",
-        "prompt": "How do you say \"they (women)\"?",
+        "prompt": "How do you say \"they\" for a group of women?",
         "options": [
           "elles",
           "l'espagnol",
@@ -1400,7 +1400,7 @@
         "options": [
           "Nigeria",
           "the United States",
-          "friend (male)",
+          "friend",
           "brother"
         ],
         "answer": 3,
@@ -1425,7 +1425,7 @@
         "prompt": "What does \"le fils\" mean?",
         "speak": "le fils",
         "options": [
-          "they (women)",
+          "they",
           "you are",
           "son",
           "I"
@@ -1479,7 +1479,7 @@
         "prompt": "What does \"l'ami\" mean?",
         "speak": "l'ami",
         "options": [
-          "friend (male)",
+          "friend",
           "English",
           "I am",
           "I speak"
@@ -1490,7 +1490,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w18",
         "type": "mc",
-        "prompt": "How do you say \"friend (female)\"?",
+        "prompt": "How do you say \"friend\" for a female friend?",
         "options": [
           "l'amie",
           "ils",
@@ -1641,7 +1641,7 @@
         "prompt": "What does \"le Ghana\" mean?",
         "speak": "le Ghana",
         "options": [
-          "friend (female)",
+          "friend",
           "I come from",
           "Ghana",
           "English"
@@ -1668,8 +1668,8 @@
         "prompt": "What does \"l'espagnol\" mean?",
         "speak": "l'espagnol",
         "options": [
-          "you (informal)",
-          "friend (male)",
+          "you",
+          "friend",
           "Spanish",
           "I live"
         ],
@@ -1724,7 +1724,7 @@
         "options": [
           "I have",
           "I speak",
-          "they (women)",
+          "they",
           "I work"
         ],
         "answer": 0,
@@ -1777,7 +1777,7 @@
         "speak": "je suis étudiant",
         "options": [
           "people",
-          "you (informal)",
+          "you",
           "Nigeria",
           "I am a student"
         ],
@@ -2103,7 +2103,7 @@
           {
             "wordId": "fr-a1u3-w7",
             "target": "ils",
-            "english": "they (men or mixed)"
+            "english": "they"
           }
         ]
       },

@@ -28,7 +28,7 @@
         {
           "id": "es-a2u10-w2-et",
           "type": "mc",
-          "prompt": "How do you say \"you are going to (informal)\"?",
+          "prompt": "How do you say \"you are going to\" to a friend?",
           "options": [
             "vamos a",
             "vas a",
@@ -51,7 +51,7 @@
             {
               "wordId": "es-a2u10-w2",
               "target": "vas a",
-              "english": "you are going to (informal)"
+              "english": "you are going to"
             },
             {
               "wordId": "es-a2u10-w3",
@@ -74,7 +74,7 @@
             "he or she is going to",
             "I am going to",
             "we are going to",
-            "you are going to (informal)"
+            "you are going to"
           ],
           "answer": 0,
           "wordId": "es-a2u10-w3"
@@ -191,7 +191,7 @@
             {
               "wordId": "es-a2u10-w8",
               "target": "qué vas a hacer",
-              "english": "what are you going to do (informal)"
+              "english": "what are you going to do"
             }
           ]
         },
@@ -212,7 +212,7 @@
         {
           "id": "es-a2u10-w8-et",
           "type": "mc",
-          "prompt": "How do you say \"what are you going to do (informal)\"?",
+          "prompt": "How do you say \"what are you going to do\" to a friend?",
           "options": [
             "va a",
             "voy a viajar",
@@ -538,9 +538,9 @@
           "speak": "quieres venir",
           "options": [
             "gladly",
-            "do you want to come (informal)",
+            "do you want to come",
             "let's go",
-            "can you come (informal)"
+            "can you come"
           ],
           "answer": 1,
           "wordId": "es-a2u10-w17"
@@ -548,7 +548,7 @@
         {
           "id": "es-a2u10-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"can you come (informal)\"?",
+          "prompt": "How do you say \"can you come\" to a friend?",
           "options": [
             "quieres venir",
             "quizás otro día",
@@ -566,12 +566,12 @@
             {
               "wordId": "es-a2u10-w17",
               "target": "quieres venir",
-              "english": "do you want to come (informal)"
+              "english": "do you want to come"
             },
             {
               "wordId": "es-a2u10-w18",
               "target": "puedes venir",
-              "english": "can you come (informal)"
+              "english": "can you come"
             },
             {
               "wordId": "es-a2u10-w19",
@@ -667,7 +667,7 @@
           "prompt": "What does \"me encantaría\" mean?",
           "speak": "me encantaría",
           "options": [
-            "can you come (informal)",
+            "can you come",
             "my treat",
             "I would love to",
             "maybe another day"
@@ -723,8 +723,8 @@
           "options": [
             "let's go",
             "I am sorry",
-            "do you want to come (informal)",
-            "can you come (informal)"
+            "do you want to come",
+            "can you come"
           ],
           "answer": 1,
           "wordId": "es-a2u10-w23"
@@ -1330,7 +1330,7 @@
       {
         "id": "es-a2-u10-cp-es-a2u10-w2",
         "type": "mc",
-        "prompt": "How do you say \"you are going to (informal)\"?",
+        "prompt": "How do you say \"you are going to\" to a friend?",
         "options": [
           "vas a",
           "va a hacer calor",
@@ -1376,7 +1376,7 @@
           "my treat",
           "gladly",
           "I am going to travel",
-          "do you want to come (informal)"
+          "do you want to come"
         ],
         "answer": 2,
         "wordId": "es-a2u10-w5"
@@ -1411,7 +1411,7 @@
       {
         "id": "es-a2-u10-cp-es-a2u10-w8",
         "type": "mc",
-        "prompt": "How do you say \"what are you going to do (informal)\"?",
+        "prompt": "How do you say \"what are you going to do\" to a friend?",
         "options": [
           "quizás otro día",
           "la semana que viene",
@@ -1454,7 +1454,7 @@
         "prompt": "What does \"la semana que viene\" mean?",
         "speak": "la semana que viene",
         "options": [
-          "do you want to come (informal)",
+          "do you want to come",
           "it is going to be hot",
           "next week",
           "at what time"
@@ -1537,7 +1537,7 @@
         "options": [
           "the appointment",
           "it is going to rain",
-          "do you want to come (informal)",
+          "do you want to come",
           "the forecast"
         ],
         "answer": 2,
@@ -1546,7 +1546,7 @@
       {
         "id": "es-a2-u10-cp-es-a2u10-w18",
         "type": "mc",
-        "prompt": "How do you say \"can you come (informal)\"?",
+        "prompt": "How do you say \"can you come\" to a friend?",
         "options": [
           "va a",
           "va a nevar",
@@ -1697,7 +1697,7 @@
         "prompt": "What does \"a la una\" mean?",
         "speak": "a la una",
         "options": [
-          "can you come (informal)",
+          "can you come",
           "the sky",
           "soon",
           "at 1"

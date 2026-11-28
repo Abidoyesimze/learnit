@@ -762,7 +762,7 @@
             "nice to meet you",
             "me",
             "my name is",
-            "and you (informal)"
+            "and you"
           ],
           "answer": 2,
           "wordId": "fr-a1u1-w25"
@@ -770,7 +770,7 @@
         {
           "id": "fr-a1u1-w26-et",
           "type": "mc",
-          "prompt": "How do you say \"what is your name (polite)\"?",
+          "prompt": "How do you say \"what is your name\" to someone you do not know?",
           "options": [
             "moi",
             "comment vous appelez-vous",
@@ -793,7 +793,7 @@
             {
               "wordId": "fr-a1u1-w26",
               "target": "comment vous appelez-vous",
-              "english": "what is your name (polite)"
+              "english": "what is your name"
             },
             {
               "wordId": "fr-a1u1-w27",
@@ -885,8 +885,8 @@
           "options": [
             "sir",
             "here is",
-            "what is your name (polite)",
-            "and you (informal)"
+            "what is your name",
+            "and you"
           ],
           "answer": 3,
           "wordId": "fr-a1u1-w29"
@@ -912,7 +912,7 @@
             {
               "wordId": "fr-a1u1-w29",
               "target": "et toi",
-              "english": "and you (informal)"
+              "english": "and you"
             },
             {
               "wordId": "fr-a1u1-w30",
@@ -938,9 +938,9 @@
           "speak": "madame",
           "options": [
             "my name is",
-            "and you (informal)",
+            "and you",
             "madam",
-            "what is your name (polite)"
+            "what is your name"
           ],
           "answer": 2,
           "wordId": "fr-a1u1-w31"
@@ -1007,8 +1007,8 @@
           "prompt": "What does \"comment allez-vous\" mean?",
           "speak": "comment allez-vous",
           "options": [
-            "and you (polite)",
-            "how are you (polite)",
+            "and you",
+            "how are you",
             "I am fine",
             "how is it going"
           ],
@@ -1036,7 +1036,7 @@
             {
               "wordId": "fr-a1u1-w33",
               "target": "comment allez-vous",
-              "english": "how are you (polite)"
+              "english": "how are you"
             },
             {
               "wordId": "fr-a1u1-w34",
@@ -1061,7 +1061,7 @@
           "prompt": "What does \"ça va bien\" mean?",
           "speak": "ça va bien",
           "options": [
-            "how are you (polite)",
+            "how are you",
             "how is it going",
             "it is going well",
             "so-so"
@@ -1132,9 +1132,9 @@
           "speak": "comme ci comme ça",
           "options": [
             "so-so",
-            "how are you (polite)",
+            "how are you",
             "how is it going",
-            "and you (polite)"
+            "and you"
           ],
           "answer": 0,
           "wordId": "fr-a1u1-w37"
@@ -1170,7 +1170,7 @@
             {
               "wordId": "fr-a1u1-w39",
               "target": "et vous",
-              "english": "and you (polite)"
+              "english": "and you"
             },
             {
               "wordId": "fr-a1u1-w40",
@@ -1185,10 +1185,10 @@
           "prompt": "What does \"et vous\" mean?",
           "speak": "et vous",
           "options": [
-            "how are you (polite)",
+            "how are you",
             "very well",
             "bad",
-            "and you (polite)"
+            "and you"
           ],
           "answer": 3,
           "wordId": "fr-a1u1-w39"
@@ -1307,7 +1307,7 @@
         "prompt": "What does \"au revoir\" mean?",
         "speak": "au revoir",
         "options": [
-          "what is your name (polite)",
+          "what is your name",
           "nice to meet you",
           "hello",
           "goodbye"
@@ -1417,7 +1417,7 @@
         "options": [
           "I understand",
           "excuse me",
-          "what is your name (polite)",
+          "what is your name",
           "I don't know"
         ],
         "answer": 1,
@@ -1444,7 +1444,7 @@
         "options": [
           "nice to meet you",
           "it's fine",
-          "how are you (polite)",
+          "how are you",
           "yes"
         ],
         "answer": 1,
@@ -1588,7 +1588,7 @@
       {
         "id": "fr-a1-u1-cp-fr-a1u1-w26",
         "type": "mc",
-        "prompt": "How do you say \"what is your name (polite)\"?",
+        "prompt": "How do you say \"what is your name\" to someone you do not know?",
         "options": [
           "comment vous appelez-vous",
           "à bientôt",
@@ -1631,7 +1631,7 @@
         "prompt": "What does \"et toi\" mean?",
         "speak": "et toi",
         "options": [
-          "and you (informal)",
+          "and you",
           "it's fine",
           "see you soon",
           "very well"
@@ -1686,7 +1686,7 @@
         "speak": "comment allez-vous",
         "options": [
           "sorry",
-          "how are you (polite)",
+          "how are you",
           "my name is",
           "it is going well"
         ],
@@ -1742,7 +1742,7 @@
           "so-so",
           "see you soon",
           "sorry",
-          "how are you (polite)"
+          "how are you"
         ],
         "answer": 0,
         "wordId": "fr-a1u1-w37"
@@ -1767,7 +1767,7 @@
         "speak": "et vous",
         "options": [
           "hello",
-          "and you (polite)",
+          "and you",
           "sorry",
           "yes"
         ],
@@ -2176,7 +2176,7 @@
           {
             "wordId": "fr-a1u1-w29",
             "target": "et toi",
-            "english": "and you (informal)"
+            "english": "and you"
           },
           {
             "wordId": "fr-a1u1-w30",
@@ -2193,7 +2193,7 @@
           {
             "wordId": "fr-a1u1-w39",
             "target": "et vous",
-            "english": "and you (polite)"
+            "english": "and you"
           },
           {
             "wordId": "fr-a1u1-w35",
@@ -2213,7 +2213,7 @@
           {
             "wordId": "fr-a1u1-w33",
             "target": "comment allez-vous",
-            "english": "how are you (polite)"
+            "english": "how are you"
           }
         ]
       }

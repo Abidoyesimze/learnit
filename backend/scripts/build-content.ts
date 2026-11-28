@@ -12,6 +12,19 @@ function rng(seed: number) { let s = seed >>> 0; return () => ((s = (s * 1664525
 function shuffle<T>(a: T[], r: () => number) { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
 const tokensOf = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean);
 
+/** Who-it-is labels on a word's English gloss, e.g. "you (informal)" or "they (women)". The intro card keeps them, because that is where
+ *  the learner is taught the split. In an exercise English has just one "you" and one "they", so the label is dropped from answer options
+ *  and shown only where it is the one thing that tells two answers apart. */
+const WHO_LABEL = /\s*\((informal|polite|polite or plural|men|women|men or mixed|male|female|said by a man)\)$/;
+const meaning = (e: string) => e.replace(WHO_LABEL, "");
+/** How a label reads inside a "How do you say ..." question, so the question, not the options, carries the distinction. */
+const ASK: Record<string, string> = {
+  informal: "to a friend", polite: "to someone you do not know", "polite or plural": "to more than one person, or to someone you do not know",
+  men: "for a group of men", women: "for a group of women", "men or mixed": "for a group of men, or a mixed group",
+  male: "for a male friend", female: "for a female friend", "said by a man": "if you are a man",
+};
+const askEnglish = (e: string) => { const l = e.match(WHO_LABEL)?.[1]; return l ? `${meaning(e)}" ${ASK[l]}` : `${e}"`; };
+
 /** Words the learner has met so far in this language, so a lesson's sentence can lean on what is already known. */
 type Known = Set<string>;
 
@@ -36,13 +49,16 @@ function build(lang: Lang, data: UnitData, unitNum: number, known: Known, level:
 
   const mc = (w: (typeof all)[number], idx: number, pool: typeof all): Exercise => {
     const toEnglish = idx % 2 === 0;
-    const others = shuffle(pool.filter((p) => p.id !== w.id), r).slice(0, 3);
+    const candidates = shuffle(pool.filter((p) => p.id !== w.id), r);
+    // Going to English, no two options may read the same ("you" twice), so a word with the same plain meaning is skipped for the next one.
+    const taken = new Set([meaning(w.e)]);
+    const others = toEnglish ? candidates.filter((p) => !taken.has(meaning(p.e)) && taken.add(meaning(p.e))).slice(0, 3) : candidates.slice(0, 3);
     const opts = shuffle([w, ...others], r);
     return {
       id: `${w.id}-${toEnglish ? "te" : "et"}`, type: "mc", wordId: w.id,
-      prompt: toEnglish ? `What does "${w.t}" mean?` : `How do you say "${w.e}"?`,
+      prompt: toEnglish ? `What does "${w.t}" mean?` : `How do you say "${askEnglish(w.e)}?`,
       speak: toEnglish ? w.t : undefined,
-      options: opts.map((o) => (toEnglish ? o.e : o.t)),
+      options: opts.map((o) => (toEnglish ? meaning(o.e) : o.t)),
       answer: opts.findIndex((o) => o.id === w.id),
     };
   };
@@ -50,7 +66,11 @@ function build(lang: Lang, data: UnitData, unitNum: number, known: Known, level:
     const s = themes[li].sentences[si];
     return { id, type: "translate", prompt: s.english, answer: s.target, bank: shuffle([...s.target, ...s.extra], r), wordIds: [] };
   };
-  const match = (id: string, ws: typeof all): Exercise => ({ id, type: "match", prompt: "Match each pair", pairs: ws.map((w) => ({ wordId: w.id, target: w.t, english: w.e })) });
+  // In a match, a label stays only on rows whose plain meaning another row repeats (tu / vous), because there it is the only clue.
+  const match = (id: string, ws: typeof all): Exercise => ({
+    id, type: "match", prompt: "Match each pair",
+    pairs: ws.map((w) => ({ wordId: w.id, target: w.t, english: ws.filter((x) => meaning(x.e) === meaning(w.e)).length > 1 ? w.e : meaning(w.e) })),
+  });
 
   const lessons = themes.flatMap((theme, li) => {
     const ws = all.filter((w) => w.li === li);

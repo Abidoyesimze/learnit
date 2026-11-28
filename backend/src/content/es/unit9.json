@@ -288,7 +288,7 @@
         {
           "id": "es-a2u9-w10-et",
           "type": "mc",
-          "prompt": "How do you say \"you spoke (informal)\"?",
+          "prompt": "How do you say \"you spoke\" to a friend?",
           "options": [
             "hablé",
             "trabajé",
@@ -311,7 +311,7 @@
             {
               "wordId": "es-a2u9-w10",
               "target": "hablaste",
-              "english": "you spoke (informal)"
+              "english": "you spoke"
             },
             {
               "wordId": "es-a2u9-w11",
@@ -459,7 +459,7 @@
           "prompt": "What does \"caminé\" mean?",
           "speak": "caminé",
           "options": [
-            "you spoke (informal)",
+            "you spoke",
             "I arrived",
             "I worked",
             "I walked"
@@ -544,7 +544,7 @@
         {
           "id": "es-a2u9-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"you ate (informal)\"?",
+          "prompt": "How do you say \"you ate\" to a friend?",
           "options": [
             "comí",
             "comiste",
@@ -567,7 +567,7 @@
             {
               "wordId": "es-a2u9-w18",
               "target": "comiste",
-              "english": "you ate (informal)"
+              "english": "you ate"
             },
             {
               "wordId": "es-a2u9-w19",
@@ -716,7 +716,7 @@
           "speak": "aprendí",
           "options": [
             "I left",
-            "you ate (informal)",
+            "you ate",
             "I learnt",
             "I wrote"
           ],
@@ -792,7 +792,7 @@
           "speak": "fui",
           "options": [
             "he or she did",
-            "you went (informal)",
+            "you went",
             "I went",
             "I saw"
           ],
@@ -802,7 +802,7 @@
         {
           "id": "es-a2u9-w26-et",
           "type": "mc",
-          "prompt": "How do you say \"you went (informal)\"?",
+          "prompt": "How do you say \"you went\" to a friend?",
           "options": [
             "fuiste",
             "fue",
@@ -825,7 +825,7 @@
             {
               "wordId": "es-a2u9-w26",
               "target": "fuiste",
-              "english": "you went (informal)"
+              "english": "you went"
             },
             {
               "wordId": "es-a2u9-w27",
@@ -924,7 +924,7 @@
             "he or she did",
             "I saw",
             "I had",
-            "you went (informal)"
+            "you went"
           ],
           "answer": 1,
           "wordId": "es-a2u9-w29"
@@ -1053,9 +1053,9 @@
           "prompt": "What does \"qué hiciste\" mean?",
           "speak": "qué hiciste",
           "options": [
-            "where did you go (informal)",
-            "what did you do (informal)",
-            "I was tired (said by a man)",
+            "where did you go",
+            "what did you do",
+            "I was tired",
             "I had a good time"
           ],
           "answer": 1,
@@ -1064,7 +1064,7 @@
         {
           "id": "es-a2u9-w34-et",
           "type": "mc",
-          "prompt": "How do you say \"where did you go (informal)\"?",
+          "prompt": "How do you say \"where did you go\" to a friend?",
           "options": [
             "adónde fuiste",
             "hacía calor",
@@ -1082,12 +1082,12 @@
             {
               "wordId": "es-a2u9-w33",
               "target": "qué hiciste",
-              "english": "what did you do (informal)"
+              "english": "what did you do"
             },
             {
               "wordId": "es-a2u9-w34",
               "target": "adónde fuiste",
-              "english": "where did you go (informal)"
+              "english": "where did you go"
             },
             {
               "wordId": "es-a2u9-w35",
@@ -1108,9 +1108,9 @@
           "speak": "cómo estuvo",
           "options": [
             "it was hot",
-            "what did you do (informal)",
+            "what did you do",
             "how was it",
-            "where did you go (informal)"
+            "where did you go"
           ],
           "answer": 2,
           "wordId": "es-a2u9-w35"
@@ -1190,7 +1190,7 @@
           "speak": "fue divertido",
           "options": [
             "I had a good time",
-            "what did you do (informal)",
+            "what did you do",
             "it was hot",
             "it was fun"
           ],
@@ -1228,7 +1228,7 @@
             {
               "wordId": "es-a2u9-w39",
               "target": "estaba cansado",
-              "english": "I was tired (said by a man)"
+              "english": "I was tired"
             },
             {
               "wordId": "es-a2u9-w40",
@@ -1243,10 +1243,10 @@
           "prompt": "What does \"estaba cansado\" mean?",
           "speak": "estaba cansado",
           "options": [
-            "what did you do (informal)",
-            "I was tired (said by a man)",
+            "what did you do",
+            "I was tired",
             "it was fun",
-            "where did you go (informal)"
+            "where did you go"
           ],
           "answer": 1,
           "wordId": "es-a2u9-w39"
@@ -1401,7 +1401,7 @@
           "I had a good time",
           "last weekend",
           "yesterday",
-          "you went (informal)"
+          "you went"
         ],
         "answer": 1,
         "wordId": "es-a2u9-w7"
@@ -1436,7 +1436,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w10",
         "type": "mc",
-        "prompt": "How do you say \"you spoke (informal)\"?",
+        "prompt": "How do you say \"you spoke\" to a friend?",
         "options": [
           "hablaste",
           "la semana pasada",
@@ -1535,8 +1535,8 @@
         "options": [
           "I ate",
           "I lived",
-          "you spoke (informal)",
-          "you ate (informal)"
+          "you spoke",
+          "you ate"
         ],
         "answer": 0,
         "wordId": "es-a2u9-w17"
@@ -1544,7 +1544,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w18",
         "type": "mc",
-        "prompt": "How do you say \"you ate (informal)\"?",
+        "prompt": "How do you say \"you ate\" to a friend?",
         "options": [
           "comiste",
           "escribí",
@@ -1652,7 +1652,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w26",
         "type": "mc",
-        "prompt": "How do you say \"you went (informal)\"?",
+        "prompt": "How do you say \"you went\" to a friend?",
         "options": [
           "esta mañana",
           "el fin de semana pasado",
@@ -1670,7 +1670,7 @@
         "options": [
           "2 days ago",
           "I went",
-          "you ate (informal)",
+          "you ate",
           "I did"
         ],
         "answer": 3,
@@ -1724,7 +1724,7 @@
         "options": [
           "I was there",
           "I had a good time",
-          "you spoke (informal)",
+          "you spoke",
           "I learnt"
         ],
         "answer": 0,
@@ -1750,8 +1750,8 @@
         "speak": "qué hiciste",
         "options": [
           "I spoke",
-          "what did you do (informal)",
-          "I was tired (said by a man)",
+          "what did you do",
+          "I was tired",
           "I cooked"
         ],
         "answer": 1,
@@ -1760,7 +1760,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w34",
         "type": "mc",
-        "prompt": "How do you say \"where did you go (informal)\"?",
+        "prompt": "How do you say \"where did you go\" to a friend?",
         "options": [
           "caminé",
           "adónde fuiste",
@@ -1830,7 +1830,7 @@
         "prompt": "What does \"estaba cansado\" mean?",
         "speak": "estaba cansado",
         "options": [
-          "I was tired (said by a man)",
+          "I was tired",
           "he or she ate",
           "I ate",
           "it was"
@@ -2234,7 +2234,7 @@
           {
             "wordId": "es-a2u9-w10",
             "target": "hablaste",
-            "english": "you spoke (informal)"
+            "english": "you spoke"
           },
           {
             "wordId": "es-a2u9-w9",
@@ -2261,7 +2261,7 @@
           {
             "wordId": "es-a2u9-w18",
             "target": "comiste",
-            "english": "you ate (informal)"
+            "english": "you ate"
           },
           {
             "wordId": "es-a2u9-w17",
@@ -2303,7 +2303,7 @@
           {
             "wordId": "es-a2u9-w26",
             "target": "fuiste",
-            "english": "you went (informal)"
+            "english": "you went"
           }
         ]
       },
@@ -2315,7 +2315,7 @@
           {
             "wordId": "es-a2u9-w33",
             "target": "qué hiciste",
-            "english": "what did you do (informal)"
+            "english": "what did you do"
           },
           {
             "wordId": "es-a2u9-w38",
