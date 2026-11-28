@@ -1,8 +1,10 @@
 import { db } from "../db";
 import { adminFail, requireAdmin } from "../adminAuth";
 import { LEARNING_CAP_SECONDS } from "../learningTime";
+import type { PublicMember } from "../publicMembers";
+import { loadPublicMembers } from "./publicMembers";
 
-/** One person, as the admin table shows them. No email, no bio, no internal ids. */
+/** One person, as the admin table shows them to a signed-in admin wallet. No email, no bio, no internal ids. */
 export type AdminUserRow = {
   username: string | null;
   displayName: string | null;
@@ -17,13 +19,23 @@ export type AdminUserRow = {
   /** Time in finished lessons, in seconds. One attempt counts for at most 30 minutes. */
   learningSeconds: number;
 };
-export type AdminUsers = { total: number; truncated: boolean; generatedAt: string; rows: AdminUserRow[] };
+/** Everyone gets the public list. Only a signed-in admin wallet gets the full rows (wallet, flagged, claims, time, last active). */
+export type AdminUsers =
+  | { mode: "public"; total: number; truncated: boolean; generatedAt: string; rows: PublicMember[] }
+  | { mode: "admin"; total: number; truncated: boolean; generatedAt: string; rows: AdminUserRow[] };
 
 const LIMIT = 5000;
 
-/** Admin only: every person with their username and a few activity counts. Personal data, so it needs a signed-in admin wallet. */
+const noStore = { "cache-control": "no-store" };
+
+/**
+ * The people list. With no admin sign-in it is the public list: only people with a username and only the public fields.
+ * With an admin sign-in (x-admin-* headers) it is every person with the personal details. A bad or non-admin sign-in is refused,
+ * never quietly downgraded here, so the page can tell the wallet it is not on the list.
+ */
 export async function GET(req: Request) {
   try {
+    if (!req.headers.has("x-admin-signature")) return Response.json({ mode: "public", ...(await loadPublicMembers()) } satisfies AdminUsers, { headers: noStore });
     await requireAdmin(req);
     const [total, users, passed, last, claims, time] = await Promise.all([
       db.user.count(),
@@ -51,8 +63,8 @@ export async function GET(req: Request) {
       ubiClaims: claimsBy.get(u.id) ?? 0,
       learningSeconds: timeBy.get(u.id) ?? 0,
     }));
-    const body: AdminUsers = { total, truncated: total > rows.length, generatedAt: new Date().toISOString(), rows };
-    return Response.json(body, { headers: { "cache-control": "no-store" } });
+    const body: AdminUsers = { mode: "admin", total, truncated: total > rows.length, generatedAt: new Date().toISOString(), rows };
+    return Response.json(body, { headers: noStore });
   } catch (e) {
     return adminFail(e);
   }
