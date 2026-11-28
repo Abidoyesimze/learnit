@@ -4,9 +4,13 @@ import { CHAIN, ADDR, RPC_URL, RPC_FALLBACK_URLS, identityAbi } from "./chain";
 
 // The public RPC sometimes stalls, and its nodes are not always at the same block. Reads go to the node that is furthest ahead (see rpc.ts), and fall
 // back down the list when one cannot be reached, so neither a slow server nor a node that is behind can fail or mislead a page.
+//
+// batch.multicall: reads made at the same moment (a Promise.all of readContract calls) go out as ONE call to the Multicall3 contract instead of one request each.
+// On Cloudflare Workers' free plan a request may make only 50 outbound requests, and a page like /api/cohorts/open needed 58 to 80 of them before this.
 export const publicClient = createPublicClient({
   chain: CHAIN,
   transport: freshestTransport([RPC_URL, ...RPC_FALLBACK_URLS.filter((u) => u !== RPC_URL)]),
+  batch: { multicall: true },
 });
 
 const ZERO = "0x0000000000000000000000000000000000000000";
