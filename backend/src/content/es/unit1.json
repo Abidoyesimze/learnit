@@ -770,7 +770,7 @@
         {
           "id": "es-a1u1-w26-et",
           "type": "mc",
-          "prompt": "How do you say \"what is your name (informal)\"?",
+          "prompt": "How do you say \"what is your name\" to a friend?",
           "options": [
             "me llamo",
             "señora",
@@ -793,7 +793,7 @@
             {
               "wordId": "es-a1u1-w26",
               "target": "cómo te llamas",
-              "english": "what is your name (informal)"
+              "english": "what is your name"
             },
             {
               "wordId": "es-a1u1-w27",
@@ -883,10 +883,10 @@
           "prompt": "What does \"y tú\" mean?",
           "speak": "y tú",
           "options": [
-            "and you (informal)",
+            "and you",
             "here is",
             "I",
-            "what is your name (informal)"
+            "what is your name"
           ],
           "answer": 0,
           "wordId": "es-a1u1-w29"
@@ -912,7 +912,7 @@
             {
               "wordId": "es-a1u1-w29",
               "target": "y tú",
-              "english": "and you (informal)"
+              "english": "and you"
             },
             {
               "wordId": "es-a1u1-w30",
@@ -1009,7 +1009,7 @@
           "options": [
             "so-so",
             "how is it going",
-            "how are you (informal)",
+            "how are you",
             "very well"
           ],
           "answer": 2,
@@ -1036,7 +1036,7 @@
             {
               "wordId": "es-a1u1-w33",
               "target": "cómo estás",
-              "english": "how are you (informal)"
+              "english": "how are you"
             },
             {
               "wordId": "es-a1u1-w34",
@@ -1063,7 +1063,7 @@
           "options": [
             "more or less",
             "I am fine",
-            "how are you (informal)",
+            "how are you",
             "bad"
           ],
           "answer": 1,
@@ -1170,7 +1170,7 @@
             {
               "wordId": "es-a1u1-w39",
               "target": "y usted",
-              "english": "and you (polite)"
+              "english": "and you"
             },
             {
               "wordId": "es-a1u1-w40",
@@ -1185,8 +1185,8 @@
           "prompt": "What does \"y usted\" mean?",
           "speak": "y usted",
           "options": [
-            "how are you (informal)",
-            "and you (polite)",
+            "how are you",
+            "and you",
             "more or less",
             "how is it going"
           ],
@@ -1389,7 +1389,7 @@
         "speak": "muchas gracias",
         "options": [
           "I",
-          "what is your name (informal)",
+          "what is your name",
           "thank you very much",
           "I don't understand"
         ],
@@ -1471,7 +1471,7 @@
         "options": [
           "yes",
           "I don't know",
-          "how are you (informal)",
+          "how are you",
           "good evening or good night"
         ],
         "answer": 0,
@@ -1550,7 +1550,7 @@
         "prompt": "What does \"entiendo\" mean?",
         "speak": "entiendo",
         "options": [
-          "how are you (informal)",
+          "how are you",
           "bad",
           "I understand",
           "gladly"
@@ -1588,7 +1588,7 @@
       {
         "id": "es-a1-u1-cp-es-a1u1-w26",
         "type": "mc",
-        "prompt": "How do you say \"what is your name (informal)\"?",
+        "prompt": "How do you say \"what is your name\" to a friend?",
         "options": [
           "cómo te llamas",
           "vale",
@@ -1631,9 +1631,9 @@
         "prompt": "What does \"y tú\" mean?",
         "speak": "y tú",
         "options": [
-          "and you (informal)",
+          "and you",
           "no",
-          "what is your name (informal)",
+          "what is your name",
           "more or less"
         ],
         "answer": 0,
@@ -1686,7 +1686,7 @@
         "speak": "cómo estás",
         "options": [
           "so-so",
-          "how are you (informal)",
+          "how are you",
           "see you later",
           "good afternoon"
         ],
@@ -1714,7 +1714,7 @@
         "options": [
           "I am fine",
           "maybe",
-          "how are you (informal)",
+          "how are you",
           "bad"
         ],
         "answer": 0,
@@ -1769,7 +1769,7 @@
           "good morning",
           "see you tomorrow",
           "goodbye",
-          "and you (polite)"
+          "and you"
         ],
         "answer": 3,
         "wordId": "es-a1u1-w39"
@@ -2157,7 +2157,7 @@
           {
             "wordId": "es-a1u1-w26",
             "target": "cómo te llamas",
-            "english": "what is your name (informal)"
+            "english": "what is your name"
           },
           {
             "wordId": "es-a1u1-w32",
@@ -2177,7 +2177,7 @@
           {
             "wordId": "es-a1u1-w29",
             "target": "y tú",
-            "english": "and you (informal)"
+            "english": "and you"
           }
         ]
       },
@@ -2209,7 +2209,7 @@
           {
             "wordId": "es-a1u1-w39",
             "target": "y usted",
-            "english": "and you (polite)"
+            "english": "and you"
           }
         ]
       }

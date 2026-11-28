@@ -17,7 +17,7 @@
           "prompt": "What does \"je vais\" mean?",
           "speak": "je vais",
           "options": [
-            "you are going to (polite or plural)",
+            "you are going to",
             "I am going to leave",
             "they are going to",
             "I am going to"
@@ -28,7 +28,7 @@
         {
           "id": "fr-a2u10-w2-et",
           "type": "mc",
-          "prompt": "How do you say \"you are going to (informal)\"?",
+          "prompt": "How do you say \"you are going to\" to a friend?",
           "options": [
             "tu vas",
             "il va",
@@ -51,7 +51,7 @@
             {
               "wordId": "fr-a2u10-w2",
               "target": "tu vas",
-              "english": "you are going to (informal)"
+              "english": "you are going to"
             },
             {
               "wordId": "fr-a2u10-w3",
@@ -73,8 +73,8 @@
           "options": [
             "he is going to",
             "they are going to",
-            "you are going to (polite or plural)",
-            "you are going to (informal)"
+            "you are going to",
+            "I am going to leave"
           ],
           "answer": 0,
           "wordId": "fr-a2u10-w3"
@@ -152,7 +152,7 @@
             "I am going to eat",
             "he is going to",
             "we are going to",
-            "you are going to (polite or plural)"
+            "you are going to"
           ],
           "answer": 3,
           "wordId": "fr-a2u10-w5"
@@ -178,7 +178,7 @@
             {
               "wordId": "fr-a2u10-w5",
               "target": "vous allez",
-              "english": "you are going to (polite or plural)"
+              "english": "you are going to"
             },
             {
               "wordId": "fr-a2u10-w6",
@@ -206,7 +206,7 @@
             "they are going to",
             "I am going to",
             "I am going to eat",
-            "you are going to (polite or plural)"
+            "you are going to"
           ],
           "answer": 2,
           "wordId": "fr-a2u10-w7"
@@ -543,8 +543,8 @@
           "options": [
             "good idea",
             "another time",
-            "do you want to come (informal)",
-            "do you want (polite)"
+            "do you want to come",
+            "do you want"
           ],
           "answer": 2,
           "wordId": "fr-a2u10-w17"
@@ -552,7 +552,7 @@
         {
           "id": "fr-a2u10-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"can you come (informal)\"?",
+          "prompt": "How do you say \"can you come\" to a friend?",
           "options": [
             "tu veux venir",
             "je ne peux pas",
@@ -570,17 +570,17 @@
             {
               "wordId": "fr-a2u10-w17",
               "target": "tu veux venir",
-              "english": "do you want to come (informal)"
+              "english": "do you want to come"
             },
             {
               "wordId": "fr-a2u10-w18",
               "target": "tu peux venir",
-              "english": "can you come (informal)"
+              "english": "can you come"
             },
             {
               "wordId": "fr-a2u10-w19",
               "target": "vous voulez",
-              "english": "do you want (polite)"
+              "english": "do you want"
             },
             {
               "wordId": "fr-a2u10-w20",
@@ -597,8 +597,8 @@
           "options": [
             "I can't",
             "good idea",
-            "do you want to come (informal)",
-            "do you want (polite)"
+            "do you want to come",
+            "do you want"
           ],
           "answer": 3,
           "wordId": "fr-a2u10-w19"
@@ -674,9 +674,9 @@
           "speak": "bonne idée",
           "options": [
             "good idea",
-            "do you want (polite)",
+            "do you want",
             "sorry",
-            "can you come (informal)"
+            "can you come"
           ],
           "answer": 0,
           "wordId": "fr-a2u10-w21"
@@ -727,7 +727,7 @@
           "prompt": "What does \"je ne peux pas\" mean?",
           "speak": "je ne peux pas",
           "options": [
-            "do you want (polite)",
+            "do you want",
             "another time",
             "good idea",
             "I can't"
@@ -1330,7 +1330,7 @@
         "speak": "je vais",
         "options": [
           "I am going to",
-          "can you come (informal)",
+          "can you come",
           "I am going to eat",
           "the day after tomorrow"
         ],
@@ -1340,7 +1340,7 @@
       {
         "id": "fr-a2-u10-cp-fr-a2u10-w2",
         "type": "mc",
-        "prompt": "How do you say \"you are going to (informal)\"?",
+        "prompt": "How do you say \"you are going to\" to a friend?",
         "options": [
           "je vais partir",
           "vous voulez",
@@ -1383,7 +1383,7 @@
         "prompt": "What does \"vous allez\" mean?",
         "speak": "vous allez",
         "options": [
-          "you are going to (polite or plural)",
+          "you are going to",
           "next week",
           "they are going to",
           "at half past 8"
@@ -1464,7 +1464,7 @@
         "prompt": "What does \"ce soir\" mean?",
         "speak": "ce soir",
         "options": [
-          "you are going to (polite or plural)",
+          "you are going to",
           "the day after tomorrow",
           "it will be sunny",
           "tonight"
@@ -1520,7 +1520,7 @@
         "options": [
           "soon",
           "around noon",
-          "you are going to (informal)",
+          "you are going to",
           "in 2 days"
         ],
         "answer": 0,
@@ -1548,7 +1548,7 @@
           "the day after tomorrow",
           "sorry",
           "I am going to leave",
-          "do you want to come (informal)"
+          "do you want to come"
         ],
         "answer": 3,
         "wordId": "fr-a2u10-w17"
@@ -1556,7 +1556,7 @@
       {
         "id": "fr-a2-u10-cp-fr-a2u10-w18",
         "type": "mc",
-        "prompt": "How do you say \"can you come (informal)\"?",
+        "prompt": "How do you say \"can you come\" to a friend?",
         "options": [
           "nous allons",
           "une autre fois",
@@ -1573,8 +1573,8 @@
         "speak": "vous voulez",
         "options": [
           "next week",
-          "do you want (polite)",
-          "you are going to (informal)",
+          "do you want",
+          "you are going to",
           "another time"
         ],
         "answer": 1,
@@ -1653,7 +1653,7 @@
         "prompt": "What does \"le rendez-vous\" mean?",
         "speak": "le rendez-vous",
         "options": [
-          "you are going to (informal)",
+          "you are going to",
           "the appointment",
           "around noon",
           "next week"
@@ -1680,7 +1680,7 @@
         "prompt": "What does \"vers midi\" mean?",
         "speak": "vers midi",
         "options": [
-          "do you want to come (informal)",
+          "do you want to come",
           "sorry",
           "they are going to",
           "around noon"
@@ -2288,7 +2288,7 @@
           {
             "wordId": "fr-a2u10-w17",
             "target": "tu veux venir",
-            "english": "do you want to come (informal)"
+            "english": "do you want to come"
           },
           {
             "wordId": "fr-a2u10-w22",

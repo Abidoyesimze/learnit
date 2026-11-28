@@ -1065,10 +1065,10 @@
           "prompt": "What does \"qu'est-ce que tu as fait\" mean?",
           "speak": "qu'est-ce que tu as fait",
           "options": [
-            "did you like it (informal)",
+            "did you like it",
             "when",
-            "what did you do (polite)",
-            "what did you do (informal)"
+            "where did you go",
+            "what did you do"
           ],
           "answer": 3,
           "wordId": "fr-a2u9-w33"
@@ -1076,7 +1076,7 @@
         {
           "id": "fr-a2u9-w34-et",
           "type": "mc",
-          "prompt": "How do you say \"what did you do (polite)\"?",
+          "prompt": "How do you say \"what did you do\" to someone you do not know?",
           "options": [
             "avec qui",
             "tu as bien dormi",
@@ -1104,7 +1104,7 @@
             {
               "wordId": "fr-a2u9-w35",
               "target": "où es-tu allé",
-              "english": "where did you go (informal)"
+              "english": "where did you go"
             },
             {
               "wordId": "fr-a2u9-w36",
@@ -1119,10 +1119,10 @@
           "prompt": "What does \"où es-tu allé\" mean?",
           "speak": "où es-tu allé",
           "options": [
-            "where did you go (informal)",
-            "what did you do (polite)",
+            "where did you go",
+            "what did you do",
             "when",
-            "did you like it (informal)"
+            "did you like it"
           ],
           "answer": 0,
           "wordId": "fr-a2u9-w35"
@@ -1200,9 +1200,9 @@
           "speak": "tu as bien dormi",
           "options": [
             "when",
-            "did you sleep well (informal)",
-            "did you like it (informal)",
-            "what did you do (informal)"
+            "did you sleep well",
+            "did you like it",
+            "what did you do"
           ],
           "answer": 1,
           "wordId": "fr-a2u9-w37"
@@ -1228,7 +1228,7 @@
             {
               "wordId": "fr-a2u9-w37",
               "target": "tu as bien dormi",
-              "english": "did you sleep well (informal)"
+              "english": "did you sleep well"
             },
             {
               "wordId": "fr-a2u9-w38",
@@ -1243,7 +1243,7 @@
             {
               "wordId": "fr-a2u9-w40",
               "target": "tu as aimé",
-              "english": "did you like it (informal)"
+              "english": "did you like it"
             }
           ]
         },
@@ -1254,9 +1254,9 @@
           "speak": "quand",
           "options": [
             "when",
-            "where did you go (informal)",
+            "where did you go",
             "how was it",
-            "what did you do (informal)"
+            "what did you do"
           ],
           "answer": 0,
           "wordId": "fr-a2u9-w39"
@@ -1264,7 +1264,7 @@
         {
           "id": "fr-a2u9-w40-et",
           "type": "mc",
-          "prompt": "How do you say \"did you like it (informal)\"?",
+          "prompt": "How do you say \"did you like it\" to a friend?",
           "options": [
             "tu as aimé",
             "tu as bien dormi",
@@ -1357,7 +1357,7 @@
           "yesterday afternoon",
           "I had",
           "I spoke",
-          "did you like it (informal)"
+          "did you like it"
         ],
         "answer": 0,
         "wordId": "fr-a2u9-w3"
@@ -1462,7 +1462,7 @@
         "prompt": "What does \"j'ai vu\" mean?",
         "speak": "j'ai vu",
         "options": [
-          "what did you do (polite)",
+          "what did you do",
           "I drank",
           "yesterday",
           "I saw"
@@ -1545,7 +1545,7 @@
         "options": [
           "I went",
           "it was raining",
-          "where did you go (informal)",
+          "where did you go",
           "yesterday"
         ],
         "answer": 0,
@@ -1570,8 +1570,8 @@
         "prompt": "What does \"je suis resté\" mean?",
         "speak": "je suis resté",
         "options": [
-          "where did you go (informal)",
-          "what did you do (informal)",
+          "where did you go",
+          "what did you do",
           "I stayed",
           "yesterday"
         ],
@@ -1598,7 +1598,7 @@
         "speak": "je suis venu",
         "options": [
           "it was great",
-          "what did you do (polite)",
+          "what did you do",
           "I took",
           "I came"
         ],
@@ -1654,7 +1654,7 @@
           "the weather was nice",
           "I ate",
           "2 days ago",
-          "where did you go (informal)"
+          "where did you go"
         ],
         "answer": 0,
         "wordId": "fr-a2u9-w25"
@@ -1681,7 +1681,7 @@
           "I came",
           "last night",
           "it was great",
-          "what did you do (informal)"
+          "what did you do"
         ],
         "answer": 2,
         "wordId": "fr-a2u9-w27"
@@ -1762,7 +1762,7 @@
           "I met",
           "yesterday afternoon",
           "2 days ago",
-          "what did you do (informal)"
+          "what did you do"
         ],
         "answer": 3,
         "wordId": "fr-a2u9-w33"
@@ -1770,7 +1770,7 @@
       {
         "id": "fr-a2-u9-cp-fr-a2u9-w34",
         "type": "mc",
-        "prompt": "How do you say \"what did you do (polite)\"?",
+        "prompt": "How do you say \"what did you do\" to someone you do not know?",
         "options": [
           "quand",
           "hier après-midi",
@@ -1786,9 +1786,9 @@
         "prompt": "What does \"où es-tu allé\" mean?",
         "speak": "où es-tu allé",
         "options": [
-          "did you like it (informal)",
+          "did you like it",
           "it was great",
-          "where did you go (informal)",
+          "where did you go",
           "I ate"
         ],
         "answer": 2,
@@ -1815,7 +1815,7 @@
         "options": [
           "I ate",
           "last week",
-          "did you sleep well (informal)",
+          "did you sleep well",
           "I went out"
         ],
         "answer": 2,
@@ -1851,7 +1851,7 @@
       {
         "id": "fr-a2-u9-cp-fr-a2u9-w40",
         "type": "mc",
-        "prompt": "How do you say \"did you like it (informal)\"?",
+        "prompt": "How do you say \"did you like it\" to a friend?",
         "options": [
           "tu as aimé",
           "il y a deux jours",
@@ -2342,7 +2342,7 @@
           {
             "wordId": "fr-a2u9-w34",
             "target": "qu'est-ce que vous avez fait",
-            "english": "what did you do (polite)"
+            "english": "what did you do"
           },
           {
             "wordId": "fr-a2u9-w39",
@@ -2357,7 +2357,7 @@
           {
             "wordId": "fr-a2u9-w35",
             "target": "où es-tu allé",
-            "english": "where did you go (informal)"
+            "english": "where did you go"
           }
         ]
       }
