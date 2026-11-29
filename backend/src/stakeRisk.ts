@@ -44,7 +44,7 @@ export async function findAtRisk(now = new Date()): Promise<AtRiskUser[]> {
 export function riskEmail(daysLeft: number, language: "fr" | "es") {
   const lang = language === "es" ? "Spanish" : "French";
   const left = daysLeft > 0 ? `${daysLeft} day${daysLeft === 1 ? "" : "s"} left in the challenge` : "last day of the challenge";
-  const appUrl = (process.env.APP_URL || "https://www.uselearnit.xyz").replace(/\/$/, "");
+  const appUrl = (process.env.APP_URL || "https://uselearnit.xyz").replace(/\/$/, "");
   const url = `${appUrl}/learn`;
   const logo = `${appUrl}/icon-512.png`;
   const subject = "Your stake is at risk tonight";
