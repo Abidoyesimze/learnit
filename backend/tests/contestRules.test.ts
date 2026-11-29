@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CONTEST_DAYS, DEFAULT_SHARES, MIN_CLAIM_DAYS, MIN_DAYS, MIN_REFERRALS, PRIZE_RANKS, contestStarts, contestWindow, lastEndedWindow, needs, prizeAmounts, qualified, rankContest, windowStarting } from "../src/contestRules";
+import { CONTEST_DAYS, DEFAULT_SHARES, adviceFor, contestPrizeUsd, type AdviceInput, MIN_CLAIM_DAYS, MIN_DAYS, MIN_REFERRALS, PRIZE_RANKS, contestStarts, contestWindow, lastEndedWindow, needs, prizeAmounts, qualified, rankContest, windowStarting } from "../src/contestRules";
 
 const A = ["2026-11-30", "2027-01-11"]; // two contests, with a gap of four weeks between them
 
@@ -125,5 +125,71 @@ describe("prizeAmounts", () => {
   });
   it("is all zeros with no pool", () => {
     expect(prizeAmounts(0).every((x) => x === 0)).toBe(true);
+  });
+});
+
+describe("adviceFor: what to tell a person about their own contest", () => {
+  const base: AdviceInput = {
+    verified: true, progress: { days: 5, claimDays: 2, referrals: 0 }, need: needs(true), daysLeft: 6, todayLesson: false, todayClaim: false,
+    qualified: false, prizeRank: null, points: 100, ahead: null, behind: null,
+  };
+  const a = (o: Partial<AdviceInput> = {}) => adviceFor({ ...base, ...o });
+
+  it("sends an unverified person to verify", () => {
+    expect(a({ verified: false })).toMatchObject({ kind: "next", cta: "verify" });
+  });
+  it("asks for a lesson first when the lesson days are the tightest", () => {
+    // 2 lesson days needed with 6 left (room 4), 1 claim day needed (room 5), 1 friend needed (room 4): lessons come first on a tie
+    expect(a()).toMatchObject({ kind: "next", cta: "lesson", text: "Do a lesson today. You need 2 more lesson days and have 6 days left." });
+  });
+  it("does not push a lesson that is already done today", () => {
+    expect(a({ todayLesson: true })).toMatchObject({ cta: null, text: "Come back tomorrow for a lesson. You need 2 more lesson days." });
+  });
+  it("asks for a claim when that has the least room", () => {
+    const r = a({ progress: { days: 7, claimDays: 0, referrals: 1 }, daysLeft: 3 });
+    expect(r).toMatchObject({ kind: "next", cta: "claim", text: "Claim your G$ today. You need 3 more claim days." });
+  });
+  it("asks for an invite when that has the least room, judged on about 2 days for a friend to get going", () => {
+    const r = a({ progress: { days: 7, claimDays: 3, referrals: 0 }, daysLeft: 2 });
+    expect(r).toMatchObject({ kind: "next", cta: "invite" });
+    expect(r.text).toContain("2 days left");
+  });
+  it("says a prize is out of reach once there are not enough days left", () => {
+    const r = a({ progress: { days: 2, claimDays: 1, referrals: 0 }, daysLeft: 3 }); // needs 5 more lesson days in 3
+    expect(r).toMatchObject({ kind: "out", cta: null });
+    expect(r.text).toContain("still count on Overall");
+  });
+  it("cannot invite anyone with a single day left", () => {
+    expect(a({ progress: { days: 7, claimDays: 3, referrals: 0 }, daysLeft: 1 }).kind).toBe("out");
+  });
+  it("tells a leading qualifier by how much they lead", () => {
+    expect(a({ qualified: true, prizeRank: 1, points: 300, behind: { points: 249 } })).toMatchObject({ kind: "qualified", cta: null, text: "You lead the qualifiers by 51 points." });
+  });
+  it("names the next qualifier ahead and the points to pass them", () => {
+    expect(a({ qualified: true, prizeRank: 3, points: 300, ahead: { name: "Kofi", points: 350 } }).text).toBe("51 points to pass Kofi, the next qualifier ahead.");
+  });
+  it("explains a qualifier outside the prize places", () => {
+    expect(a({ qualified: true, prizeRank: 11, points: 100, ahead: { name: "Nia", points: 110 } }).text).toBe("You qualify, but you are 11th of those who do. Pass Nia (11 points) to reach the prize places.");
+  });
+  it("uses singular words for one", () => {
+    expect(a({ qualified: true, prizeRank: 2, points: 100, ahead: { name: "Nia", points: 100 } }).text).toBe("1 point to pass Nia, the next qualifier ahead.");
+  });
+});
+
+describe("contestPrizeUsd", () => {
+  it("is $50 unless CONTEST_PRIZE_USD says otherwise", () => {
+    const old = process.env.CONTEST_PRIZE_USD;
+    delete process.env.CONTEST_PRIZE_USD;
+    expect(contestPrizeUsd()).toBe(50);
+    process.env.CONTEST_PRIZE_USD = "80";
+    expect(contestPrizeUsd()).toBe(80);
+    process.env.CONTEST_PRIZE_USD = "nope";
+    expect(contestPrizeUsd()).toBe(50);
+    if (old === undefined) delete process.env.CONTEST_PRIZE_USD; else process.env.CONTEST_PRIZE_USD = old;
+  });
+  it("splits $50 across the top 10 exactly, in dollars", () => {
+    const parts = prizeAmounts(50);
+    expect(parts).toEqual([12.5, 9, 7, 5.5, 4.5, 3.5, 3, 2.5, 1.5, 1]);
+    expect(parts.reduce((x, y) => x + y, 0)).toBe(50);
   });
 });

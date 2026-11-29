@@ -90,6 +90,62 @@ export type Progress = { days: number; claimDays: number; referrals: number };
 /** True once a person has done everything a prize needs. */
 export const qualified = (p: Progress, need: Needs) => p.days >= need.days && p.claimDays >= need.claimDays && p.referrals >= need.referrals;
 
+/**
+ * The prize in US dollars, as shown on the page. The G$ amount is worked out from the G$ price on the day the winners are paid, so the page never
+ * promises a G$ figure that the price can move. CONTEST_PRIZE_USD overrides it.
+ */
+export const contestPrizeUsd = () => { const n = Number(process.env.CONTEST_PRIZE_USD); return Number.isFinite(n) && n > 0 ? n : 50; };
+
+export type Cta = "verify" | "lesson" | "claim" | "invite";
+export type Advice = { kind: "next" | "qualified" | "out"; text: string; cta: Cta | null };
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4] ?? "th"}`;
+const joinList = (a: string[]) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
+
+export type AdviceInput = {
+  verified: boolean;
+  progress: Progress;
+  need: Needs;
+  daysLeft: number;                                   // days left in the contest, counting today
+  todayLesson: boolean;                               // already passed a lesson today
+  todayClaim: boolean;                                // already made today's G$ claim
+  qualified: boolean;
+  prizeRank: number | null;                           // place among the people who qualify
+  points: number;
+  ahead: { name: string; points: number } | null;     // the qualifier just above
+  behind: { points: number } | null;                  // the qualifier just below
+};
+
+/**
+ * The one thing to tell a person about their own contest: what to do next, how they stand once they qualify, or that a prize is out of reach.
+ * It picks the requirement with the least room to spare. A friend needs about 2 days (they join, claim, take a lesson), so an invite is judged on that.
+ */
+export function adviceFor(i: AdviceInput): Advice {
+  if (!i.verified) return { kind: "next", text: "Verify to enter. Only verified people can win.", cta: "verify" };
+  if (i.qualified) {
+    if (i.prizeRank === 1) return { kind: "qualified", text: i.behind ? `You lead the qualifiers by ${plural(i.points - i.behind.points, "point")}.` : "You are the only one who qualifies so far.", cta: null };
+    const gap = i.ahead ? i.ahead.points - i.points + 1 : 0;
+    const text = !i.ahead ? "You qualify."
+      : (i.prizeRank ?? 99) <= PRIZE_RANKS ? `${plural(gap, "point")} to pass ${i.ahead.name}, the next qualifier ahead.`
+      : `You qualify, but you are ${ordinal(i.prizeRank ?? 0)} of those who do. Pass ${i.ahead.name} (${plural(gap, "point")}) to reach the prize places.`;
+    return { kind: "qualified", text, cta: null };
+  }
+  const left = i.daysLeft, p = i.progress, n = i.need;
+  const needD = Math.max(0, n.days - p.days), needC = Math.max(0, n.claimDays - p.claimDays), needI = Math.max(0, n.referrals - p.referrals);
+  const reachable = needD <= left && needC <= left && (needI === 0 || left >= 2);
+  if (!reachable) return { kind: "out", text: "This contest is out of reach, but your points still count on Overall. The next one starts fresh.", cta: null };
+  const options: { id: Cta; slack: number; order: number }[] = [];
+  if (needD) options.push({ id: "lesson", slack: left - needD, order: 0 });
+  if (needI) options.push({ id: "invite", slack: left - 2, order: 1 });
+  if (needC) options.push({ id: "claim", slack: left - needC, order: 2 });
+  options.sort((a, b) => a.slack - b.slack || a.order - b.order);
+  const top = options[0].id;
+  if (top === "lesson") return { kind: "next", cta: i.todayLesson ? null : "lesson", text: i.todayLesson ? `Come back tomorrow for a lesson. You need ${plural(needD, "more lesson day")}.` : `Do a lesson today. You need ${plural(needD, "more lesson day")} and have ${plural(left, "day")} left.` };
+  if (top === "claim") return { kind: "next", cta: i.todayClaim ? null : "claim", text: i.todayClaim ? `Claim your G$ again tomorrow. You need ${plural(needC, "more claim day")}.` : `Claim your G$ today. You need ${plural(needC, "more claim day")}.` };
+  return { kind: "next", cta: "invite", text: `Invite a friend. They have to verify, claim and take a lesson, so start soon: ${plural(left, "day")} left.` };
+}
+
 export type Entry = { userId: string; points: number; days: number; qualified: boolean };
 
 /**

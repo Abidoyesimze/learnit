@@ -19,14 +19,22 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
   - Only people who passed a lesson are on a board. A claim or an invite alone does not put anyone on it.
 - **A day** is the day on the learner's own clock (the same day their streak uses), taken from each passed attempt's local date. It counts toward the 7 if the learner passed a lesson or checkpoint that day.
 - **Ranking:** everyone is ranked by points, then by days with a lesson, then by id so ties never flip. The prize goes by place among the people who qualify: the first qualifier gets the top share, and so on. A day missed costs nothing except that it is one fewer of the 7.
-- **Prizes:** `prizeAmounts(pool)` splits `CONTEST_POOL_G` by the shares, rounded down to 2 decimals, so the total never exceeds the pool.
+- **Prizes:** the app shows the prize in US dollars (`CONTEST_PRIZE_USD`, $50 by default) and says it is paid after the contest ends, so it never promises a G$ figure that the price can move. `prizeAmounts(total)` splits a total by the shares, rounded down to 2 decimals, so it never goes over. At $50 the ten prizes are $12.50, $9, $7, $5.50, $4.50, $3.50, $3, $2.50, $1.50 and $1. If fewer than 10 people qualify, the unused shares are not paid out.
+
+## The leaderboard page
+
+- The contest card shows your rank, the days left, and one **next step** line worked out from what you still need (`adviceFor` in `contestRules.ts`). It picks the requirement with the least room to spare and adds one button: lessons go to Learn, and the claim, invite and verify cards are on Home.
+- If a prize is out of reach (not enough days left for what is still missing), it says so and points to Overall.
+- Three small bars show lesson days, claim days and friends against what a prize needs. The prize line is one sentence under them.
+- The list shows the top 3 and the people just above and below you. "Show the full board" opens the rest.
 
 ## Settings
 
 | Setting | What it does | Default |
 |---|---|---|
 | `CONTEST_STARTS` | Start dates of the contests, comma-separated `YYYY-MM-DD`. A date that falls inside the 14 days of the one before it is ignored. `CONTEST_START` (one date) still works. | `2026-11-30` |
-| `CONTEST_POOL_G` | Total G$ to share per contest | not set (prizes show as "to be announced") |
+| `CONTEST_PRIZE_USD` | The prize in US dollars, shown on the page and shared by the top 10 | `50` |
+| `CONTEST_POOL_G` | Total G$ to share, used only by the payout script. Work it out from the G$ price on the day you pay (the prize in dollars divided by the price) | not set |
 | `CONTEST_SHARES` | Ten comma-separated percentages, rank 1 first | `25,18,14,11,9,7,6,5,3,2` |
 
 ## Paying the winners
