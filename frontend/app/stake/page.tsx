@@ -305,6 +305,13 @@ export default function Stake() {
                         );
                       })}
                     </ol>
+                    {/* The snowflake alone is easy to miss, and its tooltip never shows on a phone. */}
+                    {c.progress.frozen.some(Boolean) && (
+                      <p className="mt-4 flex items-start gap-2 text-sm text-ink-2">
+                        <Snowflake size={16} className="mt-0.5 shrink-0 text-sage-700" aria-hidden />
+                        <span>{c.progress.frozen.filter(Boolean).length === 1 ? "Mercy day: you missed a day and a streak freeze covered it. It counts as done." : `Mercy days: streak freezes covered ${c.progress.frozen.filter(Boolean).length} missed days. They count as done.`}</span>
+                      </p>
+                    )}
                     {(() => {
                       if (c.settled || ended) return null;
                       const i = c.progress.required.indexOf(new Date().toLocaleDateString("en-CA"));
