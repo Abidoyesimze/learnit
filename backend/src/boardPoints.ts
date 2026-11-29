@@ -32,3 +32,11 @@ export const partsOf = (lessonPoints: number, claimDays: number, countedReferral
 });
 
 export const totalOf = (p: Parts) => p.lessons + p.claims + p.referrals;
+
+/**
+ * An invite only counts if the inviter's account is older than the invited person's. A link only works on an account made in the last day, so a swap
+ * (A invites B, B invites A) or a ring of friends needs somebody to have been invited by an account newer than their own. This rules out every one of
+ * those and never touches a real invite, where you always join first and the friend joins after. The Overall board repeats it in SQL (leagues.ts).
+ */
+export const invitedInOrder = (referrerCreatedAt: Date | undefined, inviteeCreatedAt: Date | undefined) =>
+  !!referrerCreatedAt && !!inviteeCreatedAt && referrerCreatedAt.getTime() < inviteeCreatedAt.getTime();

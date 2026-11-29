@@ -99,6 +99,7 @@ const pointsSql = () => {
         WHERE rf."referrerId" IS NOT NULL
           AND EXISTS (SELECT 1 FROM ubi_claims u WHERE u."userId" = rf."userId")
           AND EXISTS (SELECT 1 FROM lesson_attempts a WHERE a."userId" = rf."userId" AND a.passed)
+          AND (SELECT "createdAt" FROM users WHERE id = rf."referrerId") < (SELECT "createdAt" FROM users WHERE id = rf."userId")
         GROUP BY rf."referrerId")`
     : `(SELECT NULL::text AS "userId", 0::bigint AS n WHERE false)`;
   return `WITH l AS (

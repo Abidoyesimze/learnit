@@ -1,6 +1,7 @@
 import type { User } from "@prisma/client";
 import { db } from "./db";
 import { validateUsername } from "./profile";
+import { invitedInOrder } from "./boardPoints";
 
 /** Referrals stay off until NEXT_PUBLIC_REFERRALS_ENABLED=true. Nothing is written or shown while it is off. */
 export const referralsEnabled = () => process.env.NEXT_PUBLIC_REFERRALS_ENABLED === "true";
@@ -41,9 +42,9 @@ export const referralCounts = (o: { verified: boolean; learned: boolean; claimed
 
 /** A G$ claim needs verification, so a claim also shows they are verified (covers an expired or unsynced verifiedUntil). */
 async function progressOf(userIds: string[]) {
-  if (!userIds.length) return { users: new Map<string, { username: string | null; verifiedUntil: Date | null }>(), claimed: new Set<string>(), learned: new Set<string>() };
+  if (!userIds.length) return { users: new Map<string, { username: string | null; verifiedUntil: Date | null; createdAt: Date }>(), claimed: new Set<string>(), learned: new Set<string>() };
   const [users, claims, passes] = await Promise.all([
-    db.user.findMany({ where: { id: { in: userIds } }, select: { id: true, username: true, verifiedUntil: true } }),
+    db.user.findMany({ where: { id: { in: userIds } }, select: { id: true, username: true, verifiedUntil: true, createdAt: true } }),
     db.ubiClaim.groupBy({ by: ["userId"], where: { userId: { in: userIds } } }),
     db.lessonAttempt.groupBy({ by: ["userId"], where: { userId: { in: userIds }, passed: true } }),
   ]);
@@ -60,7 +61,7 @@ const isVerified = (p: Progress, id: string) => {
 export async function referralSummary(user: User) {
   const rows = await db.referral.findMany({ where: { referrerId: user.id }, select: { userId: true } });
   const p = await progressOf(rows.map((r) => r.userId));
-  const counted = rows.filter((r) => referralCounts({ verified: isVerified(p, r.userId), learned: p.learned.has(r.userId), claimed: p.claimed.has(r.userId) })).length;
+  const counted = rows.filter((r) => referralCounts({ verified: isVerified(p, r.userId), learned: p.learned.has(r.userId), claimed: p.claimed.has(r.userId) }) && invitedInOrder(user.createdAt, p.users.get(r.userId)?.createdAt)).length;
   return { invited: rows.length, counted };
 }
 
@@ -74,8 +75,12 @@ export async function countedReferrals(opts: { from?: Date; to?: Date } = {}): P
   const createdAt = opts.from || opts.to ? { ...(opts.from ? { gte: opts.from } : {}), ...(opts.to ? { lt: opts.to } : {}) } : undefined;
   const rows = await db.referral.findMany({ where: { referrerId: { not: null }, ...(createdAt ? { createdAt } : {}) }, select: { userId: true, referrerId: true } });
   const p = await progressOf(rows.map((r) => r.userId));
+  const referrers = await progressOf([...new Set(rows.flatMap((r) => (r.referrerId ? [r.referrerId] : [])))]);
   for (const r of rows) {
-    if (r.referrerId && referralCounts({ verified: isVerified(p, r.userId), learned: p.learned.has(r.userId), claimed: p.claimed.has(r.userId) })) out.set(r.referrerId, (out.get(r.referrerId) ?? 0) + 1);
+    if (!r.referrerId) continue;
+    const ok = referralCounts({ verified: isVerified(p, r.userId), learned: p.learned.has(r.userId), claimed: p.claimed.has(r.userId) })
+      && invitedInOrder(referrers.users.get(r.referrerId)?.createdAt, p.users.get(r.userId)?.createdAt);
+    if (ok) out.set(r.referrerId, (out.get(r.referrerId) ?? 0) + 1);
   }
   return out;
 }
@@ -84,14 +89,18 @@ export async function countedReferrals(opts: { from?: Date; to?: Date } = {}): P
 export async function referralTotals() {
   const rows = await db.referral.findMany({ select: { userId: true, referrerId: true, source: true } });
   const p = await progressOf(rows.map((r) => r.userId));
-  const isCounted = (id: string) => referralCounts({ verified: isVerified(p, id), learned: p.learned.has(id), claimed: p.claimed.has(id) });
+  const referrers = await progressOf([...new Set(rows.flatMap((r) => (r.referrerId ? [r.referrerId] : [])))]);
+  // A person with a referrer must also have joined after that referrer (see invitedInOrder); someone who only came from a community tag has no referrer to check.
+  const isCounted = (r: { userId: string; referrerId: string | null }) =>
+    referralCounts({ verified: isVerified(p, r.userId), learned: p.learned.has(r.userId), claimed: p.claimed.has(r.userId) })
+    && (!r.referrerId || invitedInOrder(referrers.users.get(r.referrerId)?.createdAt, p.users.get(r.userId)?.createdAt));
   const bySource: Record<string, { joined: number; counted: number }> = {};
   for (const r of rows) {
     if (!r.source) continue;
     const s = (bySource[r.source] ??= { joined: 0, counted: 0 });
     s.joined++;
-    if (isCounted(r.userId)) s.counted++;
+    if (isCounted(r)) s.counted++;
   }
   const invited = rows.filter((r) => r.referrerId);
-  return { invited: invited.length, counted: invited.filter((r) => isCounted(r.userId)).length, bySource };
+  return { invited: invited.length, counted: invited.filter((r) => isCounted(r)).length, bySource };
 }

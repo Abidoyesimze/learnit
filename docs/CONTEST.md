@@ -15,7 +15,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 - **Points** are `lessons + claims + referrals`, the same formula on this board and on Overall (`backend/src/boardPoints.ts`). Inside the contest only the 14 days count; Overall counts everything.
   - **Lessons:** for each lesson or checkpoint, its best score counts once, worth 10 (lesson) or 30 (checkpoint) scaled by accuracy, never below 1.
   - **Claims:** 1 point for each day with a daily G$ claim (a UTC day).
-  - **Referrals:** 5 points for each invited person who counts, up to 3 people. A person counts once they are verified, have made a G$ claim and have passed a lesson. In a contest, only people invited during the contest count. Nothing is added while referrals are switched off.
+  - **Referrals:** 5 points for each invited person who counts, up to 3 people. A person counts once they are verified, have made a G$ claim and have passed a lesson. In a contest, only people invited during the contest count. The inviter's account must also be older than the invited person's, so friends cannot swap invites or form a ring. Nothing is added while referrals are switched off.
   - Only people who passed a lesson are on a board. A claim or an invite alone does not put anyone on it.
 - **A day** is the day on the learner's own clock (the same day their streak uses), taken from each passed attempt's local date.
 - **A missed day** is a closed day on or after the day you joined with no pass. It is only counted once the date is closed everywhere: two UTC days behind. People are in different timezones, so a day ends at different moments for them. This means someone shows as "out" about a day later than they actually missed.

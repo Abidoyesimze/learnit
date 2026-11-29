@@ -1,5 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { CLAIM_POINTS, REFERRAL_CAP, REFERRAL_POINTS, claimPoints, partsOf, referralPoints, totalOf } from "../src/boardPoints";
+import { CLAIM_POINTS, REFERRAL_CAP, REFERRAL_POINTS, claimPoints, invitedInOrder, partsOf, referralPoints, totalOf } from "../src/boardPoints";
+
+describe("invitedInOrder: swaps and rings of friends do not count", () => {
+  const day = (n: number) => new Date(Date.UTC(2026, 11, n, 12));
+  it("counts an invite where the inviter joined first", () => {
+    expect(invitedInOrder(day(1), day(2))).toBe(true);
+  });
+  it("does not count one where the invited person joined first", () => {
+    expect(invitedInOrder(day(2), day(1))).toBe(false);
+  });
+  it("blocks a swap: A invites B and B invites A, so exactly one of the two is out of order", () => {
+    const a = day(1), b = day(2);
+    expect([invitedInOrder(a, b), invitedInOrder(b, a)]).toEqual([true, false]);
+  });
+  it("blocks a ring of friends: somebody is always invited by an account newer than their own", () => {
+    const joined = [day(1), day(2), day(3), day(4)];
+    const results = joined.map((invitee, i) => invitedInOrder(joined[(i + joined.length - 1) % joined.length], invitee)); // A->B->C->D->A
+    expect(results.every(Boolean)).toBe(false);
+    expect(results.filter(Boolean)).toHaveLength(3);
+  });
+  it("does not count two accounts made at the same moment, or an account that cannot be found", () => {
+    expect(invitedInOrder(day(1), day(1))).toBe(false);
+    expect(invitedInOrder(undefined, day(1))).toBe(false);
+    expect(invitedInOrder(day(1), undefined)).toBe(false);
+  });
+});
 
 describe("board points", () => {
   it("gives 1 point for each claim day", () => {
