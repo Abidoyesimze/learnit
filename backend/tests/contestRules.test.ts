@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CONTEST_DAYS, DEFAULT_SHARES, PRIZE_RANKS, addDays, closedDates, contestStarts, contestWindow, joinedOn, lastEndedWindow, missedADay, prizeAmounts, rankContest, windowStarting } from "../src/contestRules";
+import { CONTEST_DAYS, DEFAULT_SHARES, MIN_CLAIM_DAYS, MIN_DAYS, MIN_REFERRALS, PRIZE_RANKS, contestStarts, contestWindow, lastEndedWindow, needs, prizeAmounts, qualified, rankContest, windowStarting } from "../src/contestRules";
 
 const A = ["2026-11-30", "2027-01-11"]; // two contests, with a gap of four weeks between them
 
@@ -59,46 +59,47 @@ describe("windowStarting and lastEndedWindow", () => {
   });
 });
 
-describe("showing up every day", () => {
-  const w = contestWindow("2026-12-03", A);
-  const days = (n: number) => new Set(w.dates.slice(0, n));
-  it("only counts a day as missed once it is over everywhere (two UTC days behind)", () => {
-    expect(closedDates(w.dates, "2026-12-03")).toEqual(["2026-11-30", "2026-12-01"]);
-    expect(closedDates(w.dates, "2026-11-30")).toEqual([]);
+describe("qualifying for a prize: learning and inviting both", () => {
+  const on = needs(true);
+  const done = { days: 7, claimDays: 3, referrals: 1 };
+  it("needs lessons on 7 days, G$ claims on 3 days and 1 counted invite", () => {
+    expect(on).toEqual({ days: MIN_DAYS, claimDays: MIN_CLAIM_DAYS, referrals: MIN_REFERRALS });
+    expect([MIN_DAYS, MIN_CLAIM_DAYS, MIN_REFERRALS]).toEqual([7, 3, 1]);
+    expect(qualified(done, on)).toBe(true);
   });
-  it("is not missed while every closed day has a pass, even if later days are not here yet", () => {
-    expect(missedADay(w.dates, days(2), "2026-12-03")).toBe(false);
+  it("lessons alone do not win: no invite means no prize", () => {
+    expect(qualified({ days: 14, claimDays: 14, referrals: 0 }, on)).toBe(false);
   });
-  it("is missed when a closed day since joining has no pass", () => {
-    expect(missedADay(w.dates, new Set(["2026-11-30"]), "2026-12-03")).toBe(true); // joined day 1, nothing on day 2
-    expect(missedADay(w.dates, new Set(["2026-11-30", "2026-12-02"]), "2026-12-05")).toBe(true); // a gap on 12-01
+  it("invites alone do not win: too few lesson days means no prize", () => {
+    expect(qualified({ days: 6, claimDays: 14, referrals: 5 }, on)).toBe(false);
+    expect(qualified({ days: 0, claimDays: 0, referrals: 5 }, on)).toBe(false);
   });
-  it("anyone can join anytime: days before you joined are not missed", () => {
-    expect(missedADay(w.dates, new Set(["2026-12-01"]), "2026-12-03")).toBe(false); // joined on day 2, so day 1 was never theirs
-    expect(missedADay(w.dates, new Set(["2026-12-03", "2026-12-04", "2026-12-05"]), "2026-12-07")).toBe(false);
+  it("needs the G$ claims too", () => {
+    expect(qualified({ days: 14, claimDays: 2, referrals: 5 }, on)).toBe(false);
   });
-  it("but once you have joined, every closed day after counts", () => {
-    expect(missedADay(w.dates, new Set(["2026-12-03", "2026-12-05"]), "2026-12-07")).toBe(true); // joined day 4, nothing on day 5 (12-04)
+  it("one more than the minimum is fine, and the days need not be in a row", () => {
+    expect(qualified({ days: 8, claimDays: 4, referrals: 2 }, on)).toBe(true);
   });
-  it("someone who has not joined has missed nothing", () => {
-    expect(missedADay(w.dates, new Set(), "2026-12-10")).toBe(false);
-    expect(joinedOn(w.dates, new Set())).toBeNull();
-    expect(joinedOn(w.dates, new Set(["2026-12-02", "2026-12-04"]))).toBe("2026-12-02");
-  });
-  it("a whole contest needs every day from the day you joined to the last day", () => {
-    const done = contestWindow("2026-12-13", A);
-    const end = addDays("2026-12-13", 2);
-    expect(missedADay(done.dates, new Set(done.dates.slice(0, 13)), end)).toBe(true);  // joined on day 1, missed the last
-    expect(missedADay(done.dates, new Set(done.dates), end)).toBe(false);
-    expect(missedADay(done.dates, new Set(done.dates.slice(5)), end)).toBe(false);     // joined on day 6 and never missed after
+  it("waives the invite while referrals are switched off, so a prize can still be won", () => {
+    const off = needs(false);
+    expect(off.referrals).toBe(0);
+    expect(qualified({ days: 7, claimDays: 3, referrals: 0 }, off)).toBe(true);
+    expect(qualified({ days: 6, claimDays: 3, referrals: 0 }, off)).toBe(false);
   });
 });
 
 describe("rankContest", () => {
-  const e = (userId: string, points: number, days: number, missed = false) => ({ userId, points, days, missed });
-  it("ranks the people still in by points, then days, and puts anyone who missed a day after, without a rank", () => {
-    const r = rankContest([e("c", 50, 3), e("a", 90, 3, true), e("b", 50, 4), e("d", 10, 2)]);
-    expect(r.map((x) => [x.userId, x.rank])).toEqual([["b", 1], ["c", 2], ["d", 3], ["a", null]]);
+  const e = (userId: string, points: number, days: number, qualified = false) => ({ userId, points, days, qualified });
+  it("ranks everyone by points, then days, qualified or not", () => {
+    const r = rankContest([e("c", 50, 3), e("a", 90, 3), e("b", 50, 4), e("d", 10, 2)]);
+    expect(r.map((x) => [x.userId, x.rank])).toEqual([["a", 1], ["b", 2], ["c", 3], ["d", 4]]);
+  });
+  it("gives the prize place only to people who qualify, counting among them", () => {
+    const r = rankContest([e("a", 90, 3, false), e("b", 80, 9, true), e("c", 70, 9, false), e("d", 60, 9, true), e("f", 10, 9, true)]);
+    expect(r.map((x) => [x.userId, x.rank, x.prizeRank])).toEqual([["a", 1, null], ["b", 2, 1], ["c", 3, null], ["d", 4, 2], ["f", 5, 3]]);
+  });
+  it("nobody has a prize place when nobody qualifies", () => {
+    expect(rankContest([e("a", 5, 1), e("b", 4, 1)]).every((x) => x.prizeRank === null)).toBe(true);
   });
   it("never flips the order between two equal people", () => {
     const one = rankContest([e("x", 20, 2), e("y", 20, 2)]).map((x) => x.userId);

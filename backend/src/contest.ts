@@ -3,12 +3,13 @@ import { db } from "./db";
 import { nameFor, avatarUrlFor } from "./profile";
 import { pointsFor } from "./points";
 import { partsOf, totalOf, type Parts } from "./boardPoints";
-import { countedReferrals } from "./referrals";
-import { addDays, contestWindow, contestPoolG, joinedOn, missedADay, prizeAmounts, rankContest, utcDay, PRIZE_RANKS, type ContestWindow } from "./contestRules";
+import { countedReferrals, referralsEnabled } from "./referrals";
+import { addDays, contestWindow, contestPoolG, needs, prizeAmounts, qualified, rankContest, utcDay, PRIZE_RANKS, type ContestWindow, type Progress } from "./contestRules";
 
 export const CONTEST_SHOWN = 25; // rows sent to the app: the top of the board, plus the person asking
 
-export type ContestRow = { userId: string; name: string; avatarUrl: string | null; points: number; days: number; missed: boolean; rank: number | null; prize: number | null };
+/** `rank` is the place on the board, for everyone. `prizeRank` is the place among the people who qualify for a prize, and the prize goes by that. */
+export type ContestRow = { userId: string; name: string; avatarUrl: string | null; points: number; days: number; qualified: boolean; rank: number; prizeRank: number | null; prize: number | null };
 
 /**
  * Who has passed what in a contest, per person: points (the best score of each lesson or checkpoint, as on the other boards) and the days they showed up.
@@ -42,12 +43,15 @@ async function standings(w: ContestWindow) {
 
   const parts = new Map<string, Parts>();
   const points = new Map<string, number>();
+  // What each person has done towards a prize (see contestRules.ts): lesson days, claim days and counted invites.
+  const progress = new Map<string, Progress>();
   for (const [id, lp] of lessonPoints) {
     const p = partsOf(lp, claimDays.get(id)?.size ?? 0, referred.get(id) ?? 0);
     parts.set(id, p);
     points.set(id, totalOf(p));
+    progress.set(id, { days: days.get(id)?.size ?? 0, claimDays: claimDays.get(id)?.size ?? 0, referrals: referred.get(id) ?? 0 });
   }
-  return { points, parts, days };
+  return { points, parts, progress, days };
 }
 
 /** Verified for display: verification not run out, or a daily G$ claim already made (a claim needs verification). The prize is paid only after an on-chain check. */
@@ -61,10 +65,13 @@ async function verifiedSet(userIds: string[], now: Date) {
   return ok;
 }
 
-/** The ranked entrants of one contest, as of `now`: verified people only, with their points, days and prize on course. Rows keep the user id, for paying winners. */
+/**
+ * The ranked entrants of one contest, as of `now`: verified people only, everyone ranked by points, with the prize on course for the top 10 who qualify.
+ * Rows keep the user id, for paying winners.
+ */
 export async function rankedContest(w: ContestWindow, now: Date) {
-  const todayUtc = utcDay(now);
-  const { points, parts, days } = await standings(w);
+  const { points, parts, progress, days } = await standings(w);
+  const need = needs(referralsEnabled());
   const ids = [...points.keys()];
   const verified = await verifiedSet(ids, now);
   const entered = ids.filter((id) => verified.has(id));
@@ -72,26 +79,26 @@ export async function rankedContest(w: ContestWindow, now: Date) {
   const byId = new Map(users.map((u) => [u.id, u]));
   const prizes = prizeAmounts(contestPoolG());
   const ranked = rankContest(entered.map((id) => {
-    const attended = days.get(id) ?? new Set<string>();
-    return { userId: id, points: points.get(id) ?? 0, days: attended.size, missed: missedADay(w.dates, attended, todayUtc) };
+    const p = progress.get(id) ?? { days: 0, claimDays: 0, referrals: 0 };
+    return { userId: id, points: points.get(id) ?? 0, days: p.days, qualified: qualified(p, need) };
   }));
   const rows: ContestRow[] = ranked.map((r) => {
     const u = byId.get(r.userId)!;
-    return { ...r, name: nameFor(u), avatarUrl: avatarUrlFor(u), prize: r.rank !== null && r.rank <= PRIZE_RANKS && prizes[r.rank - 1] > 0 ? prizes[r.rank - 1] : null };
+    return { ...r, name: nameFor(u), avatarUrl: avatarUrlFor(u), prize: r.prizeRank !== null && r.prizeRank <= PRIZE_RANKS && prizes[r.prizeRank - 1] > 0 ? prizes[r.prizeRank - 1] : null };
   });
-  return { rows, points, parts, days, verified };
+  return { rows, points, parts, progress, days, verified, need };
 }
 
-/** The board for the contest that is on now: verified people only, ranked, with the prize each of the top 10 is on course for. */
+/** The board for the contest that is on now: verified people only, everyone ranked by points, with what each person still needs to win and the prize on course. */
 export async function contestBoard(user: User, now = new Date()) {
   const todayUtc = utcDay(now);
   const w = contestWindow(todayUtc);
-  const { rows, points, parts, days, verified } = await rankedContest(w, now);
+  const { rows, points, parts, progress, days, verified, need } = await rankedContest(w, now);
 
-  // The person asking: where they stand, and which of the days so far they showed up on. They may not be in the board (not verified, or no lesson yet).
+  // The person asking: where they stand, and which of the days so far they had a lesson on. They may not be in the board (not verified, or no lesson yet).
   const myDays = days.get(user.id) ?? new Set<string>();
-  const myJoined = joinedOn(w.dates, myDays);
   const mine = rows.find((r) => r.userId === user.id) ?? null;
+  const mineProgress = progress.get(user.id) ?? { days: 0, claimDays: 0, referrals: 0 };
   const meVerified = verified.has(user.id) || (await verifiedSet([user.id], now)).has(user.id);
   const shown = rows.filter((r, i) => i < CONTEST_SHOWN || r.userId === user.id);
   return {
@@ -99,12 +106,15 @@ export async function contestBoard(user: User, now = new Date()) {
     poolG: contestPoolG(),
     prizeRanks: PRIZE_RANKS,
     entered: rows.length,
-    inRace: rows.filter((r) => !r.missed).length,
-    rows: shown.map((r) => ({ you: r.userId === user.id, name: r.name, avatarUrl: r.avatarUrl, points: r.points, days: r.days, missed: r.missed, rank: r.rank, prize: r.prize })),
+    qualified: rows.filter((r) => r.qualified).length,
+    // What a prize takes (see contestRules.ts). The invite part is 0 while referrals are off.
+    need,
+    rows: shown.map((r) => ({ you: r.userId === user.id, name: r.name, avatarUrl: r.avatarUrl, points: r.points, days: r.days, qualified: r.qualified, rank: r.rank, prize: r.prize })),
     me: {
-      verified: meVerified, points: points.get(user.id) ?? 0, parts: parts.get(user.id) ?? { lessons: 0, claims: 0, referrals: 0 }, days: myDays.size, missed: mine?.missed ?? false, rank: mine?.rank ?? null, prize: mine?.prize ?? null,
-      // per day: true showed up, false missed, null not a day that counts (still to come, or before they joined)
-      attended: w.dates.map((d) => (d > todayUtc || (myJoined === null || d < myJoined) ? null : myDays.has(d))),
+      verified: meVerified, points: points.get(user.id) ?? 0, parts: parts.get(user.id) ?? { lessons: 0, claims: 0, referrals: 0 },
+      progress: mineProgress, qualified: mine?.qualified ?? false, rank: mine?.rank ?? null, prize: mine?.prize ?? null,
+      // per day: true had a lesson, false did not, null still to come
+      attended: w.dates.map((d) => (d > todayUtc ? null : myDays.has(d))),
     },
   };
 }

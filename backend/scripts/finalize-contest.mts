@@ -1,4 +1,4 @@
-// Pays the biweekly contest: the top 10 who never missed a day, verified, share the pool. Run it from the backend folder.
+// Pays the biweekly contest: the top 10 verified people who qualified (lessons on 7 days, G$ claims on 3 days, 1 counted invite) share the pool. Run it from the backend folder.
 //   npx tsx --env-file=../.env scripts/finalize-contest.mts                       (dry run for the contest that ended last)
 //   npx tsx --env-file=../.env scripts/finalize-contest.mts --start 2026-11-30    (dry run for the contest that began on that day)
 //   npx tsx --env-file=../.env scripts/finalize-contest.mts --start 2026-11-30 --send   (issue the vouchers)
@@ -33,8 +33,9 @@ const amounts = prizeAmounts(pool);
 
 // The ranking as it stood once the contest was over (every day closed).
 const { rows } = await rankedContest(w, asOf);
-const candidates = rows.filter((r) => !r.missed && r.rank !== null).sort((a, b) => a.rank! - b.rank!);
-console.log(`Contest ${w.start} to ${w.end}: ${rows.length} verified entrants, ${candidates.length} never missed a day. Pool ${pool} G$.\n`);
+// Only people who qualified can win: lessons on 7 days, G$ claims on 3 days and 1 counted invite. They are paid by their place among the qualifiers.
+const candidates = rows.filter((r) => r.qualified && r.prizeRank !== null).sort((a, b) => a.prizeRank! - b.prizeRank!);
+console.log(`Contest ${w.start} to ${w.end}: ${rows.length} verified entrants, ${candidates.length} qualified for a prize. Pool ${pool} G$.\n`);
 
 let paid = 0, rank = 0;
 const byHand: string[] = [];

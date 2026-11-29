@@ -1,7 +1,7 @@
 /**
  * The biweekly contest rules, kept free of the database so they are easy to test.
- * A contest is 14 days. It runs only on the start dates in CONTEST_STARTS, so there can be a gap before the next one. Only GoodDollar-verified people can win, and anyone can join on any day. You stay in the
- * prize race only while you have passed a lesson on every day since you joined. The top 10 who are still in share the prize pool.
+ * A contest is 14 days. It runs only on the start dates in CONTEST_STARTS, so there can be a gap before the next one. Only GoodDollar-verified people can win, and anyone can join on any day. To win you need lessons on
+ * 7 days, G$ claims on 3 days and 1 counted invite (see Needs below). The top 10 people who qualify share the prize pool.
  */
 export const CONTEST_DAYS = 14;
 export const PRIZE_RANKS = 10;
@@ -73,35 +73,33 @@ export function lastEndedWindow(today: string, starts = contestStarts()): Contes
 }
 
 /**
- * Days that are over everywhere. People are in different timezones and a "day" is the day where they are, so a date is only closed once it is two UTC
- * days behind: even someone 12 hours behind UTC has finished it by then. A missed day is only counted once its date is closed.
+ * What a person needs to be eligible for a prize. Everyone with points is on the board, but the prize takes both learning and inviting, so nobody wins
+ * by lessons alone or by invites alone:
+ * - lesson days: a lesson or checkpoint passed on at least MIN_DAYS of the 14 days (not necessarily in a row).
+ * - claim days: a daily G$ claim on at least MIN_CLAIM_DAYS days.
+ * - referrals: at least MIN_REFERRALS counted invites made during the contest. Waived while referrals are switched off, so a prize can still be won.
  */
-export const closedDates = (dates: string[], todayUtc: string) => dates.filter((d) => d <= addDays(todayUtc, -2));
+export const MIN_DAYS = 7;
+export const MIN_CLAIM_DAYS = 3;
+export const MIN_REFERRALS = 1;
+
+export type Needs = { days: number; claimDays: number; referrals: number };
+export const needs = (referralsOn: boolean): Needs => ({ days: MIN_DAYS, claimDays: MIN_CLAIM_DAYS, referrals: referralsOn ? MIN_REFERRALS : 0 });
+
+export type Progress = { days: number; claimDays: number; referrals: number };
+/** True once a person has done everything a prize needs. */
+export const qualified = (p: Progress, need: Needs) => p.days >= need.days && p.claimDays >= need.claimDays && p.referrals >= need.referrals;
+
+export type Entry = { userId: string; points: number; days: number; qualified: boolean };
 
 /**
- * True if the person missed a closed day since they joined. Anyone can join any day: your first passed lesson in the contest is the day you join, and
- * from then on every closed day needs a pass. Days before you joined were never yours, so they are not missed.
+ * Ranks everyone by points, then by days with a lesson, then by id so the order never flips between loads. `rank` is the place on the board, for
+ * everyone. `prizeRank` is the place among the people who qualify, and the prize goes by that: first qualifier is 1, and so on. Others have none.
  */
-export const missedADay = (dates: string[], attended: Set<string>, todayUtc: string) => {
-  const joined = dates.find((d) => attended.has(d));
-  if (!joined) return false; // not joined yet, so nothing to miss
-  return closedDates(dates, todayUtc).some((d) => d >= joined && !attended.has(d));
-};
-
-/** The first day a person showed up in the contest (the day they joined), or null. */
-export const joinedOn = (dates: string[], attended: Set<string>) => dates.find((d) => attended.has(d)) ?? null;
-
-export type Entry = { userId: string; points: number; days: number; missed: boolean };
-
-/**
- * Ranks everyone. People still in the prize race (no missed day) come first, ranked 1, 2, 3... by points, then by days shown up, then by id so the
- * order never flips between loads. Anyone who has missed a day comes after, in the same order, with no rank.
- */
-export function rankContest<T extends Entry>(entries: T[]): (T & { rank: number | null })[] {
+export function rankContest<T extends Entry>(entries: T[]): (T & { rank: number; prizeRank: number | null })[] {
   const order = (a: T, b: T) => b.points - a.points || b.days - a.days || (a.userId < b.userId ? -1 : 1);
-  const inRace = entries.filter((e) => !e.missed).sort(order).map((e, i) => ({ ...e, rank: i + 1 }));
-  const out = entries.filter((e) => e.missed).sort(order).map((e) => ({ ...e, rank: null as number | null }));
-  return [...inRace, ...out];
+  let place = 0;
+  return [...entries].sort(order).map((e, i) => ({ ...e, rank: i + 1, prizeRank: e.qualified ? ++place : null }));
 }
 
 /** G$ for each of the top ranks, rank 1 first, from the pool and the shares. Rounded down to 2 decimals, so the total never goes over the pool. */
