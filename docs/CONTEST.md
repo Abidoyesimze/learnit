@@ -4,7 +4,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 
 ## The rules today
 
-- **Two weeks, back to back.** A contest is 14 days. The first starts on `CONTEST_START` (a Monday, UTC) and every contest after it starts 14 days later.
+- **Two weeks, on the dates you set.** A contest is 14 days. It runs only on the start dates in `CONTEST_STARTS`. A contest does not start when the last one ends: add the next date when you want it, and nothing runs in between. In a gap the app shows when the next one starts, and after the last scheduled one it says the contest has ended.
 - **Verified people only.** Only people with a valid GoodDollar verification (or a daily claim, which needs one) are on the board. Unverified people see a prompt to verify.
 - **Show up every day.** You stay in the prize race only while you have passed at least one lesson or checkpoint on every closed day of the contest. Miss one and you are out of the prize race for that contest. Your points still count on Overall.
 - **Top 10 share the pool.** The ten highest-ranked people still in the race win a share of the pool. Shares, rank 1 first: 25, 18, 14, 11, 9, 7, 6, 5, 3, 2 percent.
@@ -12,7 +12,11 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 
 ## How it is calculated
 
-- **Points** are the same as the other boards: for each lesson or checkpoint, its best score in the window counts once, worth 10 (lesson) or 30 (checkpoint) scaled by accuracy, never below 1. Only attempts inside the 14 days count.
+- **Points** are `lessons + claims + referrals`, the same formula on this board and on Overall (`backend/src/boardPoints.ts`). Inside the contest only the 14 days count; Overall counts everything.
+  - **Lessons:** for each lesson or checkpoint, its best score counts once, worth 10 (lesson) or 30 (checkpoint) scaled by accuracy, never below 1.
+  - **Claims:** 1 point for each day with a daily G$ claim (a UTC day).
+  - **Referrals:** 5 points for each invited person who counts, up to 3 people. A person counts once they are verified, have made a G$ claim and have passed a lesson. In a contest, only people invited during the contest count. Nothing is added while referrals are switched off.
+  - Only people who passed a lesson are on a board. A claim or an invite alone does not put anyone on it.
 - **A day** is the day on the learner's own clock (the same day their streak uses), taken from each passed attempt's local date.
 - **A missed day** is a closed day on or after the day you joined with no pass. It is only counted once the date is closed everywhere: two UTC days behind. People are in different timezones, so a day ends at different moments for them. This means someone shows as "out" about a day later than they actually missed.
 - **Ranking:** people still in the race are ranked 1, 2, 3... by points, then by days shown up, then by id so ties never flip. People who missed a day come after, with no rank.
@@ -22,7 +26,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 
 | Setting | What it does | Default |
 |---|---|---|
-| `CONTEST_START` | First day of the first contest, `YYYY-MM-DD` (a Monday) | `2026-11-30` |
+| `CONTEST_STARTS` | Start dates of the contests, comma-separated `YYYY-MM-DD`. A date that falls inside the 14 days of the one before it is ignored. `CONTEST_START` (one date) still works. | `2026-11-30` |
 | `CONTEST_POOL_G` | Total G$ to share per contest | not set (prizes show as "to be announced") |
 | `CONTEST_SHARES` | Ten comma-separated percentages, rank 1 first | `25,18,14,11,9,7,6,5,3,2` |
 

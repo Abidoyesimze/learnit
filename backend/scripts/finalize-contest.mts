@@ -7,7 +7,7 @@
 // Needs CONTEST_POOL_G. Rules live in src/contestRules.ts.
 import { db } from "../src/db";
 import { rankedContest } from "../src/contest";
-import { contestPoolG, contestWindow, addDays, prizeAmounts, utcDay, PRIZE_RANKS } from "../src/contestRules";
+import { contestPoolG, contestStarts, lastEndedWindow, windowStarting, addDays, prizeAmounts, utcDay, PRIZE_RANKS } from "../src/contestRules";
 import { readVerification } from "../src/identity";
 import { isVerifiedNow } from "../src/verifiedGate";
 import { issueLeagueVoucher, rewardConfig } from "../src/vouchers";
@@ -19,8 +19,12 @@ const pool = contestPoolG();
 if (!pool) throw new Error("Set CONTEST_POOL_G (the total G$ to share) first.");
 
 const now = new Date();
-const start = arg("start") ?? contestWindow(addDays(utcDay(now), -14)).start; // by default the contest that has just ended
-const w = contestWindow(start);
+const today = utcDay(now);
+// By default the contest that ended last. Contests only run on the dates in CONTEST_STARTS, so --start must be one of those.
+const start = arg("start") ?? lastEndedWindow(today)?.start;
+if (!start) throw new Error(`No contest has finished yet. Scheduled starts: ${contestStarts().join(", ")}.`);
+const w = windowStarting(start, today);
+if (!w) throw new Error(`No contest starts on ${start}. Scheduled starts: ${contestStarts().join(", ")}.`);
 if (utcDay(now) <= addDays(w.end, 1)) throw new Error(`The contest ${w.start} to ${w.end} is not over yet. A day only closes two UTC days after its date.`);
 const key = `contest-${w.start}`;
 const asOf = new Date(`${addDays(w.end, 2)}T12:00:00Z`); // every day of the contest is closed by then

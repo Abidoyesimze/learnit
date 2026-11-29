@@ -1,23 +1,61 @@
 import { describe, it, expect } from "vitest";
-import { CONTEST_DAYS, DEFAULT_SHARES, PRIZE_RANKS, addDays, closedDates, contestWindow, joinedOn, missedADay, prizeAmounts, rankContest } from "../src/contestRules";
+import { CONTEST_DAYS, DEFAULT_SHARES, PRIZE_RANKS, addDays, closedDates, contestStarts, contestWindow, joinedOn, lastEndedWindow, missedADay, prizeAmounts, rankContest, windowStarting } from "../src/contestRules";
 
-const A = "2026-11-30"; // the anchor
+const A = ["2026-11-30", "2027-01-11"]; // two contests, with a gap of four weeks between them
 
-describe("contestWindow: back to back 14 day contests from the anchor", () => {
+describe("contestStarts: contests run only on the scheduled dates", () => {
+  it("reads a comma-separated list, earliest first", () => {
+    expect(contestStarts("2027-01-11, 2026-11-30")).toEqual(["2026-11-30", "2027-01-11"]);
+  });
+  it("leaves out anything that is not a date", () => {
+    expect(contestStarts("soon,2026-11-30,2026-13-45,")).toEqual(["2026-11-30"]);
+  });
+  it("leaves out a date that falls inside the 14 days of the contest before it", () => {
+    expect(contestStarts("2026-11-30,2026-12-10,2026-12-14")).toEqual(["2026-11-30", "2026-12-14"]);
+  });
+  it("falls back to the first scheduled date when the list is empty", () => {
+    expect(contestStarts("")).toEqual(["2026-11-30"]);
+  });
+});
+
+describe("contestWindow: a contest does not start when the last one ends", () => {
   it("is the first contest, live, on its first day", () => {
     const w = contestWindow("2026-11-30", A);
     expect(w).toMatchObject({ index: 0, start: "2026-11-30", end: "2026-12-13", status: "live" });
     expect(w.dates).toHaveLength(CONTEST_DAYS);
   });
-  it("is still the first contest on its last day, and the second starts the day after", () => {
-    expect(contestWindow("2026-12-13", A).index).toBe(0);
-    expect(contestWindow("2026-12-14", A)).toMatchObject({ index: 1, start: "2026-12-14", end: "2026-12-27" });
+  it("is still live on its last day", () => {
+    expect(contestWindow("2026-12-13", A)).toMatchObject({ index: 0, status: "live" });
+  });
+  it("is the next contest, upcoming, the day after the first ends: nothing starts by itself", () => {
+    expect(contestWindow("2026-12-14", A)).toMatchObject({ index: 1, start: "2027-01-11", status: "upcoming" });
+    expect(contestWindow("2026-12-27", A)).toMatchObject({ index: 1, start: "2027-01-11", status: "upcoming" });
+  });
+  it("goes live on the scheduled day, not before", () => {
+    expect(contestWindow("2027-01-10", A).status).toBe("upcoming");
+    expect(contestWindow("2027-01-11", A)).toMatchObject({ index: 1, status: "live", end: "2027-01-24" });
   });
   it("shows the first contest as upcoming before it starts", () => {
     expect(contestWindow("2026-11-27", A)).toMatchObject({ index: 0, start: "2026-11-30", status: "upcoming" });
   });
+  it("shows the last contest as ended once nothing else is scheduled", () => {
+    expect(contestWindow("2027-02-01", A)).toMatchObject({ index: 1, start: "2027-01-11", status: "ended" });
+  });
   it("says when the contest is over", () => {
     expect(contestWindow("2026-12-01", A).endsAt).toBe("2026-12-14T00:00:00.000Z");
+  });
+});
+
+describe("windowStarting and lastEndedWindow", () => {
+  it("finds a contest by the day it started, and nothing for any other day", () => {
+    expect(windowStarting("2026-11-30", "2026-12-20", A)).toMatchObject({ index: 0, end: "2026-12-13", status: "ended" });
+    expect(windowStarting("2027-01-11", "2026-12-20", A)).toMatchObject({ index: 1, status: "upcoming" });
+    expect(windowStarting("2026-12-14", "2026-12-20", A)).toBeNull(); // would have been the second contest if they ran back to back
+  });
+  it("picks the contest that has just ended, and none before one has", () => {
+    expect(lastEndedWindow("2026-12-14", A)).toMatchObject({ index: 0, start: "2026-11-30" });
+    expect(lastEndedWindow("2026-12-13", A)).toBeNull();
+    expect(lastEndedWindow("2027-02-01", A)).toMatchObject({ index: 1, start: "2027-01-11" });
   });
 });
 

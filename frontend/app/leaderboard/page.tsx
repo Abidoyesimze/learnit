@@ -12,14 +12,15 @@ import { Sk } from "@/components/ui/Sk";
 import { cn } from "@/lib/cn";
 
 type Tab = "contest" | "all";
+type Parts = { lessons: number; claims: number; referrals: number };
 type Row = { you: boolean; wallet: string; name: string; avatarUrl: string | null; points: number; rank: number };
 type ContestRow = { you: boolean; name: string; avatarUrl: string | null; points: number; days: number; missed: boolean; rank: number | null; prize: number | null };
 type ContestBoard = {
-  contest: { index: number; start: string; end: string; endsAt: string; status: "upcoming" | "live"; today: string; dates: string[] };
+  contest: { index: number; start: string; end: string; endsAt: string; status: "upcoming" | "live" | "ended"; today: string; dates: string[] };
   poolG: number; prizeRanks: number; entered: number; inRace: number; rows: ContestRow[];
-  me: { verified: boolean; points: number; days: number; missed: boolean; rank: number | null; prize: number | null; attended: (boolean | null)[] };
+  me: { verified: boolean; points: number; parts: Parts; days: number; missed: boolean; rank: number | null; prize: number | null; attended: (boolean | null)[] };
 };
-type AllBoard = { scope: "all"; rows: Row[]; you: { rank: number; points: number } | null; ahead: { name: string; points: number } | null; page: number; pages: number; total: number };
+type AllBoard = { scope: "all"; rows: Row[]; you: { rank: number; points: number; parts: Parts } | null; ahead: { name: string; points: number } | null; page: number; pages: number; total: number };
 
 // Gold, silver and bronze, softened to sit with the rest of the palette.
 const MEDAL: Record<number, string> = { 1: "bg-[#f3e3b5] text-[#7a5a12]", 2: "bg-[#e3e6ea] text-[#475163]", 3: "bg-[#f0d9c8] text-[#87502c]" };
@@ -35,6 +36,12 @@ function timeLeft(endsAt: string) {
 
 const pts = (n: number) => n.toLocaleString("en");
 const word = (n: number) => (n === 1 ? "point" : "points");
+
+/** Where your points come from, on one quiet line. Claims and referrals only show once they have added something. */
+function PointsParts({ parts }: { parts: Parts }) {
+  const bits = [`Lessons ${pts(parts.lessons)}`, ...(parts.claims ? [`G$ claims ${pts(parts.claims)}`] : []), ...(parts.referrals ? [`Referrals ${pts(parts.referrals)}`] : [])];
+  return <p className="tabular mt-3 text-[13px] text-muted">{bits.join(" · ")}</p>;
+}
 
 /** One line of direction: how far to the next rank, or how far you lead. */
 function nudgeFor(rows: Row[], me: Row | undefined) {
@@ -141,6 +148,15 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
       </Card>
     );
   }
+  if (contest.status === "ended") {
+    return (
+      <Card className="mt-8 p-5 sm:p-6">
+        <p className="text-[13px] font-medium text-muted">Contest</p>
+        <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink">The last contest has ended</p>
+        <p className="mt-2 text-sm text-ink-2">The next one has not been scheduled yet. Your points still count on Overall.</p>
+      </Card>
+    );
+  }
   const left = timeLeft(contest.endsAt);
   const inRace = data.rows.filter((r) => !r.missed);
   const out = data.rows.filter((r) => r.missed);
@@ -155,6 +171,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
           </div>
           <p aria-label={`Ends in ${left.n} ${left.unit}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-sm font-semibold text-ink"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /><span className="tabular">{left.n}</span> {left.unit} left</p>
         </div>
+        <PointsParts parts={me.parts} />
         {status && <p className={cn("mt-4 border-t border-line pt-3 text-sm font-medium", me.missed ? "text-coral-700" : "text-sage-700")}>{status}</p>}
         {!me.verified && <Notice tone="info" className="mt-4" title="Verify to enter">Only verified people can win. Your points still count on Overall.</Notice>}
         {me.verified && (
@@ -210,6 +227,7 @@ function AllTime({ data, who, onPage }: { data: AllBoard | undefined; onPage: (n
               </div>
               <p className="shrink-0 text-right text-[13px] font-medium text-muted">Points<span className="tabular mt-1.5 block text-base font-semibold text-ink">{pts(mine.points)}</span></p>
             </div>
+            <PointsParts parts={mine.parts} />
             {nudge && <p className="mt-4 border-t border-line pt-3 text-sm font-medium text-sage-700">{nudge}</p>}
           </>
         ) : (

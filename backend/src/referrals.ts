@@ -64,6 +64,22 @@ export async function referralSummary(user: User) {
   return { invited: rows.length, counted };
 }
 
+/**
+ * How many counted invites each referrer has, for the leaderboard points. With `from` and `to` only people invited in that window are looked at (a contest);
+ * with neither, every invite. Empty while referrals are off, so a switched-off feature never scores. The cap on how many score is in boardPoints.ts.
+ */
+export async function countedReferrals(opts: { from?: Date; to?: Date } = {}): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (!referralsEnabled()) return out;
+  const createdAt = opts.from || opts.to ? { ...(opts.from ? { gte: opts.from } : {}), ...(opts.to ? { lt: opts.to } : {}) } : undefined;
+  const rows = await db.referral.findMany({ where: { referrerId: { not: null }, ...(createdAt ? { createdAt } : {}) }, select: { userId: true, referrerId: true } });
+  const p = await progressOf(rows.map((r) => r.userId));
+  for (const r of rows) {
+    if (r.referrerId && referralCounts({ verified: isVerified(p, r.userId), learned: p.learned.has(r.userId), claimed: p.claimed.has(r.userId) })) out.set(r.referrerId, (out.get(r.referrerId) ?? 0) + 1);
+  }
+  return out;
+}
+
 /** Aggregate numbers for the public dashboard: no names, only counts, in total and by community tag. */
 export async function referralTotals() {
   const rows = await db.referral.findMany({ select: { userId: true, referrerId: true, source: true } });
