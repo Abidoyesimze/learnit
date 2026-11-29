@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
 import { erc20Abi, formatUnits, parseUnits } from "viem";
-import { CalendarDays, Check, ChevronDown, Flame, Minus, SlidersHorizontal, Trophy, Users, PiggyBank } from "@/components/icons";
+import { CalendarDays, Check, ChevronDown, Flame, Minus, SlidersHorizontal, Snowflake, Trophy, Users, PiggyBank } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { useMe } from "@/lib/useMe";
 import { friendlyError } from "@/lib/txErrors";
@@ -20,7 +20,7 @@ import { StakeSkeleton } from "@/components/Skeletons";
 type Cohort = {
   id: number; start: number; end: number; min: string; max: string; pot: string; settled: boolean; voided: boolean; resultsFinal: boolean; bonusBps: number; voidableAt: number | null; joinable: boolean; members: number | null;
   mine: { stake: string; finished: boolean; withdrawn: boolean; payout: string } | null;
-  progress: { required: string[]; done: boolean[]; completed: number } | null;
+  progress: { required: string[]; done: boolean[]; frozen: boolean[]; completed: number } | null;
 };
 type Step = null | "checking" | "approve" | "stake" | "withdraw" | "cancel";
 
@@ -289,14 +289,15 @@ export default function Stake() {
                     <ol className="mt-5 grid grid-cols-7 gap-2" aria-label="Daily progress">
                       {c.progress.done.map((d, i) => {
                         const day = c.progress!.required[i];
+                        const frozen = c.progress!.frozen[i];
                         const missed = !d && (ended || day < new Date().toLocaleDateString("en-CA"));
                         const name = new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
-                        const state = d ? "done" : missed ? "missed" : "still to come";
+                        const state = frozen ? "Mercy day: a streak freeze covered it" : d ? "done" : missed ? "missed" : "still to come";
                         return (
                           <li key={i} className="flex flex-col items-center gap-1.5">
-                            <span className={cn("grid aspect-square w-full max-w-[52px] place-items-center rounded-input transition",
+                            <span title={frozen ? "Mercy day: a streak freeze covered it" : undefined} className={cn("grid aspect-square w-full max-w-[52px] place-items-center rounded-input transition",
                               d ? "bg-sage-600 text-white" : missed ? "border border-coral-100 bg-coral-50 text-coral-700" : "border border-dashed border-line-strong bg-canvas text-muted")}>
-                              {d ? <Check size={18} strokeWidth={3} aria-hidden /> : missed ? <Minus size={18} strokeWidth={3} aria-hidden /> : null}
+                              {frozen ? <Snowflake size={18} strokeWidth={3} aria-hidden /> : d ? <Check size={18} strokeWidth={3} aria-hidden /> : missed ? <Minus size={18} strokeWidth={3} aria-hidden /> : null}
                               <span className="sr-only">{name}: {state}</span>
                             </span>
                             <span className="text-[11px] text-muted" aria-hidden>{name}</span>

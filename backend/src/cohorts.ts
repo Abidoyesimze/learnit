@@ -3,7 +3,7 @@ import { db } from "./db";
 import { publicClient } from "./identity";
 import { ADDR } from "./chain";
 import { streakVaultAbi } from "./abis";
-import { localDate } from "./streak";
+import { localDate, freezeGapDate } from "./streak";
 import { syncStakeEvents, topUpStakeEvents, indexedStakers } from "./stakeIndex";
 
 const vault = () => (ADDR.streakVault || null) as `0x${string}` | null;
@@ -136,12 +136,44 @@ export function requiredDates(startSec: number, endSec: number, timeZone: string
   return Array.from({ length: days }, (_, i) => localDate(new Date((startSec + i * 86400) * 1000), timeZone));
 }
 
+/** Runs the same single-day freeze backfill streakFor() does on every page load, but walked forward
+ *  across a cohort's own required dates instead of relying on the learner actually having opened the
+ *  app on each of those days. Without this, "Mercy day" only protects someone who happens to come back
+ *  before an admin runs finalize-cohort - this closes that gap by checking it proactively at finalize
+ *  time, using whatever freezes the learner has actually banked right now. Safe to call more than once:
+ *  a day already backfilled is already in `have`, so it is never re-applied. Returns how many it used. */
+export async function applyMercyDays(user: User, startSec: number, endSec: number) {
+  const required = requiredDates(startSec, endSec, user.timezone);
+  const after = localDate(new Date(endSec * 1000), user.timezone); // one day past the last required date
+  const rows = await db.streakDay.findMany({ where: { userId: user.id }, select: { date: true } });
+  const have = new Set(rows.map((r) => r.date));
+  let freezesLeft = user.streakFreezes;
+  let applied = 0;
+  for (const today of [...required.slice(1), after]) {
+    if (freezesLeft <= 0) break;
+    const gap = freezeGapDate([...have], today);
+    if (!gap || have.has(gap)) continue;
+    await db.$transaction([
+      db.streakDay.create({ data: { userId: user.id, date: gap, frozen: true } }),
+      db.user.update({ where: { id: user.id }, data: { streakFreezes: { decrement: 1 } } }),
+    ]);
+    have.add(gap);
+    freezesLeft--;
+    applied++;
+  }
+  return applied;
+}
+
+/** `done` and `frozen` line up with `required`: a required date is done either because the learner
+ *  passed a lesson that day, or because a banked streak freeze backfilled it ("Mercy day") - `frozen`
+ *  says which. Either way it counts as finished; `frozen` is only for telling the two apart in the UI. */
 export async function progressFor(user: User, startSec: number, endSec: number) {
   const required = requiredDates(startSec, endSec, user.timezone);
-  const days = await db.streakDay.findMany({ where: { userId: user.id, date: { in: required } }, select: { date: true } });
-  const have = new Set(days.map((d) => d.date));
+  const days = await db.streakDay.findMany({ where: { userId: user.id, date: { in: required } }, select: { date: true, frozen: true } });
+  const have = new Map(days.map((d) => [d.date, d.frozen]));
   const done = required.map((d) => have.has(d));
-  return { required, done, completed: done.filter(Boolean).length };
+  const frozen = required.map((d) => have.get(d) === true);
+  return { required, done, frozen, completed: done.filter(Boolean).length };
 }
 
 export async function mirrorCohort(c: { id: number; start: number; end: number; min: string; max: string; settled: boolean; voided?: boolean }) {
