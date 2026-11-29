@@ -141,8 +141,10 @@ export function requiredDates(startSec: number, endSec: number, timeZone: string
  *  app on each of those days. Without this, "Mercy day" only protects someone who happens to come back
  *  before an admin runs finalize-cohort - this closes that gap by checking it proactively at finalize
  *  time, using whatever freezes the learner has actually banked right now. Safe to call more than once:
- *  a day already backfilled is already in `have`, so it is never re-applied. Returns how many it used. */
-export async function applyMercyDays(user: User, startSec: number, endSec: number) {
+ *  a day already backfilled is already in `have`, so it is never re-applied. Returns how many it used.
+ *  With `dryRun` it writes nothing and returns how many it would use. Every day it fills is one of the
+ *  cohort's required dates, so `completed + that count` is what progressFor() reports after a real run. */
+export async function applyMercyDays(user: User, startSec: number, endSec: number, { dryRun = false } = {}) {
   const required = requiredDates(startSec, endSec, user.timezone);
   const after = localDate(new Date(endSec * 1000), user.timezone); // one day past the last required date
   const rows = await db.streakDay.findMany({ where: { userId: user.id }, select: { date: true } });
@@ -153,7 +155,7 @@ export async function applyMercyDays(user: User, startSec: number, endSec: numbe
     if (freezesLeft <= 0) break;
     const gap = freezeGapDate([...have], today);
     if (!gap || have.has(gap)) continue;
-    await db.$transaction([
+    if (!dryRun) await db.$transaction([
       db.streakDay.create({ data: { userId: user.id, date: gap, frozen: true } }),
       db.user.update({ where: { id: user.id }, data: { streakFreezes: { decrement: 1 } } }),
     ]);
