@@ -374,6 +374,24 @@ function Match({ ex, onFinish }: { ex: Extract<PublicExercise, { type: "match" }
   );
 }
 
+const CONFETTI_COLOURS = ["bg-sage-300", "bg-coral-500", "bg-ink", "bg-sage-500", "bg-coral-300"];
+
+/** A short burst on a pass, about two seconds, using the app's own colours. The caller skips it when the user prefers reduced motion. */
+function Confetti() {
+  const [pieces] = useState(() => Array.from({ length: 22 }, (_, i) => ({
+    left: Math.random() * 96, delay: Math.random() * 0.6, spin: 120 + Math.random() * 240, start: Math.random() * 90, colour: CONFETTI_COLOURS[i % CONFETTI_COLOURS.length],
+  })));
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+      {pieces.map((p, i) => (
+        <motion.i key={i} className={cn("absolute top-0 block h-2 w-3 rounded-[2px]", p.colour)} style={{ left: `${p.left}%` }}
+          initial={{ y: -14, rotate: p.start, opacity: 1 }} animate={{ y: 260, rotate: p.start + p.spin, opacity: 0 }}
+          transition={{ duration: 2.2, delay: p.delay, ease: "easeIn" }} />
+      ))}
+    </div>
+  );
+}
+
 function Results({ r, id }: { r: Result; id: string }) {
   const api = useApi();
   const reduce = useReducedMotion();
@@ -399,7 +417,8 @@ function Results({ r, id }: { r: Result; id: string }) {
     <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col justify-center px-5 py-12">
       <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
         <Card className="overflow-hidden text-center">
-          <div className={cn("px-6 pb-8 pt-10", r.passed ? "bg-sage-50" : "bg-canvas")}>
+          <div className={cn("relative overflow-hidden px-6 pb-8 pt-10", r.passed ? "bg-sage-50" : "bg-canvas")}>
+            {r.passed && !reduce && <Confetti />}
             <ProgressRing value={r.accuracy} size={120} stroke={8} tone={r.passed ? "sage" : "coral"} label={`${pct}% accuracy`}>
               <span className="tabular text-3xl font-semibold tracking-[-0.03em] text-ink">{pct}<span className="text-lg text-muted">%</span></span>
             </ProgressRing>
