@@ -8,8 +8,8 @@
   "lessons": [
     {
       "id": "fr-a1-u3-l1",
-      "title": "I, you, he, she, part 1",
-      "theme": "i, you, he, she",
+      "title": "Pronouns, part 1",
+      "theme": "pronouns",
       "exercises": [
         {
           "id": "fr-a1u3-w1-te",
@@ -19,7 +19,7 @@
           "options": [
             "I",
             "he",
-            "they (women)",
+            "they",
             "we"
           ],
           "answer": 0,
@@ -28,7 +28,7 @@
         {
           "id": "fr-a1u3-w2-et",
           "type": "mc",
-          "prompt": "How do you say \"you (one friend)\"?",
+          "prompt": "How do you say \"you\" to a friend?",
           "options": [
             "vous",
             "tu",
@@ -41,7 +41,7 @@
         {
           "id": "fr-a1-u3-l1-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w1",
@@ -51,7 +51,7 @@
             {
               "wordId": "fr-a1u3-w2",
               "target": "tu",
-              "english": "you (one friend)"
+              "english": "you"
             },
             {
               "wordId": "fr-a1u3-w3",
@@ -72,9 +72,9 @@
           "speak": "il",
           "options": [
             "he",
-            "they (women)",
+            "you",
             "she",
-            "they (men or mixed)"
+            "they"
           ],
           "answer": 0,
           "wordId": "fr-a1u3-w3"
@@ -118,7 +118,7 @@
         },
         {
           "target": "tu",
-          "english": "you (one friend)"
+          "english": "you (informal)"
         },
         {
           "target": "il",
@@ -132,8 +132,8 @@
     },
     {
       "id": "fr-a1-u3-l2",
-      "title": "I, you, he, she, part 2",
-      "theme": "i, you, he, she",
+      "title": "Pronouns, part 2",
+      "theme": "pronouns",
       "exercises": [
         {
           "id": "fr-a1u3-w5-te",
@@ -142,8 +142,8 @@
           "speak": "nous",
           "options": [
             "I",
-            "they (men or mixed)",
-            "you (one friend)",
+            "they",
+            "you",
             "we"
           ],
           "answer": 3,
@@ -152,7 +152,7 @@
         {
           "id": "fr-a1u3-w6-et",
           "type": "mc",
-          "prompt": "How do you say \"you (more than one, or polite)\"?",
+          "prompt": "How do you say \"you\" to more than one person, or to someone you do not know?",
           "options": [
             "vous",
             "elle",
@@ -165,7 +165,7 @@
         {
           "id": "fr-a1-u3-l2-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w5",
@@ -175,7 +175,7 @@
             {
               "wordId": "fr-a1u3-w6",
               "target": "vous",
-              "english": "you (more than one, or polite)"
+              "english": "you"
             },
             {
               "wordId": "fr-a1u3-w7",
@@ -195,10 +195,10 @@
           "prompt": "What does \"ils\" mean?",
           "speak": "ils",
           "options": [
-            "you (more than one, or polite)",
-            "they (women)",
-            "they (men or mixed)",
-            "we"
+            "I",
+            "we",
+            "they",
+            "you"
           ],
           "answer": 2,
           "wordId": "fr-a1u3-w7"
@@ -206,7 +206,7 @@
         {
           "id": "fr-a1u3-w8-et",
           "type": "mc",
-          "prompt": "How do you say \"they (women)\"?",
+          "prompt": "How do you say \"they\" for a group of women?",
           "options": [
             "elles",
             "nous",
@@ -242,7 +242,7 @@
         },
         {
           "target": "vous",
-          "english": "you (more than one, or polite)"
+          "english": "you (polite or plural)"
         },
         {
           "target": "ils",
@@ -289,7 +289,7 @@
         {
           "id": "fr-a1-u3-l3-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w9",
@@ -413,7 +413,7 @@
         {
           "id": "fr-a1-u3-l4-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w13",
@@ -514,7 +514,7 @@
           "speak": "l'ami",
           "options": [
             "boy",
-            "friend (male)",
+            "friend",
             "neighbour",
             "woman"
           ],
@@ -524,7 +524,7 @@
         {
           "id": "fr-a1u3-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"friend (female)\"?",
+          "prompt": "How do you say \"friend\" for a female friend?",
           "options": [
             "le voisin",
             "l'enfant",
@@ -537,7 +537,7 @@
         {
           "id": "fr-a1-u3-l5-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w17",
@@ -640,7 +640,7 @@
           "speak": "le garçon",
           "options": [
             "boy",
-            "friend (female)",
+            "friend",
             "child",
             "people"
           ],
@@ -663,7 +663,7 @@
         {
           "id": "fr-a1-u3-l6-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w21",
@@ -696,7 +696,7 @@
             "child",
             "people",
             "boy",
-            "friend (female)"
+            "friend"
           ],
           "answer": 1,
           "wordId": "fr-a1u3-w23"
@@ -789,7 +789,7 @@
         {
           "id": "fr-a1-u3-l7-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w25",
@@ -913,7 +913,7 @@
         {
           "id": "fr-a1-u3-l8-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w29",
@@ -1004,8 +1004,8 @@
     },
     {
       "id": "fr-a1-u3-l9",
-      "title": "About me, part 1",
-      "theme": "about me",
+      "title": "Saying who you are, part 1",
+      "theme": "saying who you are",
       "exercises": [
         {
           "id": "fr-a1u3-w33-te",
@@ -1037,7 +1037,7 @@
         {
           "id": "fr-a1-u3-l9-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w33",
@@ -1128,8 +1128,8 @@
     },
     {
       "id": "fr-a1-u3-l10",
-      "title": "About me, part 2",
-      "theme": "about me",
+      "title": "Saying who you are, part 2",
+      "theme": "saying who you are",
       "exercises": [
         {
           "id": "fr-a1u3-w37-te",
@@ -1161,7 +1161,7 @@
         {
           "id": "fr-a1-u3-l10-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u3-w37",
@@ -1263,7 +1263,7 @@
         "prompt": "What does \"je\" mean?",
         "speak": "je",
         "options": [
-          "you (more than one, or polite)",
+          "you",
           "I speak",
           "France",
           "I"
@@ -1274,7 +1274,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w2",
         "type": "mc",
-        "prompt": "How do you say \"you (one friend)\"?",
+        "prompt": "How do you say \"you\" to a friend?",
         "options": [
           "la femme",
           "la famille",
@@ -1320,7 +1320,7 @@
           "people",
           "we",
           "I work",
-          "you (one friend)"
+          "you"
         ],
         "answer": 1,
         "wordId": "fr-a1u3-w5"
@@ -1328,7 +1328,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w6",
         "type": "mc",
-        "prompt": "How do you say \"you (more than one, or polite)\"?",
+        "prompt": "How do you say \"you\" to more than one person, or to someone you do not know?",
         "options": [
           "l'ami",
           "la mère",
@@ -1346,7 +1346,7 @@
         "options": [
           "France",
           "he",
-          "they (men or mixed)",
+          "they",
           "Spain"
         ],
         "answer": 2,
@@ -1355,7 +1355,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w8",
         "type": "mc",
-        "prompt": "How do you say \"they (women)\"?",
+        "prompt": "How do you say \"they\" for a group of women?",
         "options": [
           "elles",
           "l'espagnol",
@@ -1400,7 +1400,7 @@
         "options": [
           "Nigeria",
           "the United States",
-          "friend (male)",
+          "friend",
           "brother"
         ],
         "answer": 3,
@@ -1425,7 +1425,7 @@
         "prompt": "What does \"le fils\" mean?",
         "speak": "le fils",
         "options": [
-          "they (women)",
+          "they",
           "you are",
           "son",
           "I"
@@ -1479,7 +1479,7 @@
         "prompt": "What does \"l'ami\" mean?",
         "speak": "l'ami",
         "options": [
-          "friend (male)",
+          "friend",
           "English",
           "I am",
           "I speak"
@@ -1490,7 +1490,7 @@
       {
         "id": "fr-a1-u3-cp-fr-a1u3-w18",
         "type": "mc",
-        "prompt": "How do you say \"friend (female)\"?",
+        "prompt": "How do you say \"friend\" for a female friend?",
         "options": [
           "l'amie",
           "ils",
@@ -1641,7 +1641,7 @@
         "prompt": "What does \"le Ghana\" mean?",
         "speak": "le Ghana",
         "options": [
-          "friend (female)",
+          "friend",
           "I come from",
           "Ghana",
           "English"
@@ -1668,8 +1668,8 @@
         "prompt": "What does \"l'espagnol\" mean?",
         "speak": "l'espagnol",
         "options": [
-          "you (one friend)",
-          "friend (male)",
+          "you",
+          "friend",
           "Spanish",
           "I live"
         ],
@@ -1724,7 +1724,7 @@
         "options": [
           "I have",
           "I speak",
-          "they (women)",
+          "they",
           "I work"
         ],
         "answer": 0,
@@ -1777,7 +1777,7 @@
         "speak": "je suis étudiant",
         "options": [
           "people",
-          "you (one friend)",
+          "you",
           "Nigeria",
           "I am a student"
         ],
@@ -2078,7 +2078,7 @@
       {
         "id": "fr-a1-u3-cp-m1",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u3-w4",
@@ -2088,7 +2088,7 @@
           {
             "wordId": "fr-a1u3-w6",
             "target": "vous",
-            "english": "you (more than one, or polite)"
+            "english": "you (polite or plural)"
           },
           {
             "wordId": "fr-a1u3-w3",
@@ -2098,19 +2098,19 @@
           {
             "wordId": "fr-a1u3-w2",
             "target": "tu",
-            "english": "you (one friend)"
+            "english": "you (informal)"
           },
           {
             "wordId": "fr-a1u3-w7",
             "target": "ils",
-            "english": "they (men or mixed)"
+            "english": "they"
           }
         ]
       },
       {
         "id": "fr-a1-u3-cp-m2",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u3-w15",
@@ -2142,7 +2142,7 @@
       {
         "id": "fr-a1-u3-cp-m3",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u3-w17",
@@ -2174,7 +2174,7 @@
       {
         "id": "fr-a1-u3-cp-m4",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u3-w25",
@@ -2206,7 +2206,7 @@
       {
         "id": "fr-a1-u3-cp-m5",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u3-w33",

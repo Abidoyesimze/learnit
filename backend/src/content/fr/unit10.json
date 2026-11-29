@@ -17,7 +17,7 @@
           "prompt": "What does \"je vais\" mean?",
           "speak": "je vais",
           "options": [
-            "you are going to (polite or plural)",
+            "you are going to",
             "I am going to leave",
             "they are going to",
             "I am going to"
@@ -28,7 +28,7 @@
         {
           "id": "fr-a2u10-w2-et",
           "type": "mc",
-          "prompt": "How do you say \"you are going to\"?",
+          "prompt": "How do you say \"you are going to\" to a friend?",
           "options": [
             "tu vas",
             "il va",
@@ -41,7 +41,7 @@
         {
           "id": "fr-a2-u10-l1-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w1",
@@ -73,8 +73,8 @@
           "options": [
             "he is going to",
             "they are going to",
-            "you are going to (polite or plural)",
-            "you are going to"
+            "you are going to",
+            "I am going to leave"
           ],
           "answer": 0,
           "wordId": "fr-a2u10-w3"
@@ -122,7 +122,7 @@
         },
         {
           "target": "tu vas",
-          "english": "you are going to"
+          "english": "you are going to (informal)"
         },
         {
           "target": "il va",
@@ -134,8 +134,8 @@
         }
       ],
       "tip": {
-        "title": "Near future",
-        "body": "To say what you are going to do, use aller plus a verb. Je vais manger. Nous allons partir."
+        "title": "Plans with aller",
+        "body": "Use a form of aller plus a verb to say what you are going to do. Je vais manger. Nous allons partir."
       }
     },
     {
@@ -152,7 +152,7 @@
             "I am going to eat",
             "he is going to",
             "we are going to",
-            "you are going to (polite or plural)"
+            "you are going to"
           ],
           "answer": 3,
           "wordId": "fr-a2u10-w5"
@@ -173,12 +173,12 @@
         {
           "id": "fr-a2-u10-l2-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w5",
               "target": "vous allez",
-              "english": "you are going to (polite or plural)"
+              "english": "you are going to"
             },
             {
               "wordId": "fr-a2u10-w6",
@@ -206,7 +206,7 @@
             "they are going to",
             "I am going to",
             "I am going to eat",
-            "you are going to (polite or plural)"
+            "you are going to"
           ],
           "answer": 2,
           "wordId": "fr-a2u10-w7"
@@ -301,7 +301,7 @@
         {
           "id": "fr-a2-u10-l3-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w9",
@@ -397,7 +397,7 @@
       ],
       "tip": {
         "title": "In and ago",
-        "body": "Dans plus a time means in. Dans deux jours is in 2 days. Il y a deux jours is 2 days ago."
+        "body": "Dans plus a time means in: dans deux jours is in 2 days. Il y a plus a time means ago: il y a deux jours is 2 days ago."
       }
     },
     {
@@ -435,7 +435,7 @@
         {
           "id": "fr-a2-u10-l4-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w13",
@@ -544,7 +544,7 @@
             "good idea",
             "another time",
             "do you want to come",
-            "do you want (polite)"
+            "do you want"
           ],
           "answer": 2,
           "wordId": "fr-a2u10-w17"
@@ -552,7 +552,7 @@
         {
           "id": "fr-a2u10-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"can you come\"?",
+          "prompt": "How do you say \"can you come\" to a friend?",
           "options": [
             "tu veux venir",
             "je ne peux pas",
@@ -565,7 +565,7 @@
         {
           "id": "fr-a2-u10-l5-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w17",
@@ -580,7 +580,7 @@
             {
               "wordId": "fr-a2u10-w19",
               "target": "vous voulez",
-              "english": "do you want (polite)"
+              "english": "do you want"
             },
             {
               "wordId": "fr-a2u10-w20",
@@ -598,7 +598,7 @@
             "I can't",
             "good idea",
             "do you want to come",
-            "do you want (polite)"
+            "do you want"
           ],
           "answer": 3,
           "wordId": "fr-a2u10-w19"
@@ -619,7 +619,7 @@
         {
           "id": "fr-a2-u10-l5-s",
           "type": "translate",
-          "prompt": "Do you want to come to the park",
+          "prompt": "Do you want to come to the park?",
           "answer": [
             "Tu",
             "veux",
@@ -642,11 +642,11 @@
       "intro": [
         {
           "target": "tu veux venir",
-          "english": "do you want to come"
+          "english": "do you want to come (informal)"
         },
         {
           "target": "tu peux venir",
-          "english": "can you come"
+          "english": "can you come (informal)"
         },
         {
           "target": "vous voulez",
@@ -659,7 +659,7 @@
       ],
       "tip": {
         "title": "Want and can",
-        "body": "Vouloir and pouvoir are followed by a verb. Tu veux venir ? Tu peux venir ? To decline kindly, say désolé and offer une autre fois."
+        "body": "After tu veux or tu peux, add a verb, as in tu veux venir ? To say no kindly, say désolé and suggest une autre fois."
       }
     },
     {
@@ -674,7 +674,7 @@
           "speak": "bonne idée",
           "options": [
             "good idea",
-            "do you want (polite)",
+            "do you want",
             "sorry",
             "can you come"
           ],
@@ -697,7 +697,7 @@
         {
           "id": "fr-a2-u10-l6-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w21",
@@ -727,7 +727,7 @@
           "prompt": "What does \"je ne peux pas\" mean?",
           "speak": "je ne peux pas",
           "options": [
-            "do you want (polite)",
+            "do you want",
             "another time",
             "good idea",
             "I can't"
@@ -807,7 +807,7 @@
           "options": [
             "around noon",
             "at what time",
-            "appointment",
+            "the appointment",
             "at noon"
           ],
           "answer": 2,
@@ -829,12 +829,12 @@
         {
           "id": "fr-a2-u10-l7-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w25",
               "target": "le rendez-vous",
-              "english": "appointment"
+              "english": "the appointment"
             },
             {
               "wordId": "fr-a2u10-w26",
@@ -862,7 +862,7 @@
             "around noon",
             "at noon",
             "at what time",
-            "appointment"
+            "the appointment"
           ],
           "answer": 0,
           "wordId": "fr-a2u10-w27"
@@ -908,7 +908,7 @@
       "intro": [
         {
           "target": "le rendez-vous",
-          "english": "appointment"
+          "english": "the appointment"
         },
         {
           "target": "à quelle heure",
@@ -925,7 +925,7 @@
       ],
       "tip": {
         "title": "Telling the time",
-        "body": "À quelle heure asks what time. À midi is exactly noon. Vers midi is around noon."
+        "body": "À quelle heure asks what time. Use à for an exact time (à midi, à deux heures) and vers for around (vers midi)."
       }
     },
     {
@@ -963,7 +963,7 @@
         {
           "id": "fr-a2-u10-l8-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w29",
@@ -1017,7 +1017,7 @@
         {
           "id": "fr-a2-u10-l8-s",
           "type": "translate",
-          "prompt": "What time shall we meet",
+          "prompt": "What time shall we meet?",
           "answer": [
             "À",
             "quelle",
@@ -1071,7 +1071,7 @@
           "options": [
             "it will be windy",
             "the weather forecast",
-            "it will be cold",
+            "it is going to be cold",
             "it is going to snow"
           ],
           "answer": 1,
@@ -1093,7 +1093,7 @@
         {
           "id": "fr-a2-u10-l9-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w33",
@@ -1113,7 +1113,7 @@
             {
               "wordId": "fr-a2u10-w36",
               "target": "il va faire beau",
-              "english": "the weather will be nice"
+              "english": "it is going to be nice"
             }
           ]
         },
@@ -1123,10 +1123,10 @@
           "prompt": "What does \"il va neiger\" mean?",
           "speak": "il va neiger",
           "options": [
-            "it will be cold",
+            "it is going to be cold",
             "it is going to snow",
             "the weather forecast",
-            "it will be hot"
+            "it is going to be hot"
           ],
           "answer": 1,
           "wordId": "fr-a2u10-w35"
@@ -1134,7 +1134,7 @@
         {
           "id": "fr-a2u10-w36-et",
           "type": "mc",
-          "prompt": "How do you say \"the weather will be nice\"?",
+          "prompt": "How do you say \"it is going to be nice\"?",
           "options": [
             "il va faire beau",
             "il va pleuvoir",
@@ -1180,12 +1180,12 @@
         },
         {
           "target": "il va faire beau",
-          "english": "the weather will be nice"
+          "english": "it is going to be nice"
         }
       ],
       "tip": {
         "title": "Forecasts",
-        "body": "Il va plus a weather verb says what is coming. Il va pleuvoir. Il va faire beau."
+        "body": "Il va plus a verb says what is coming: il va pleuvoir, il va faire beau. Il y aura du soleil and il y aura du vent are set phrases for now."
       }
     },
     {
@@ -1200,7 +1200,7 @@
           "speak": "il va faire froid",
           "options": [
             "it will be windy",
-            "it will be cold",
+            "it is going to be cold",
             "it is going to snow",
             "it will be sunny"
           ],
@@ -1210,7 +1210,7 @@
         {
           "id": "fr-a2u10-w38-et",
           "type": "mc",
-          "prompt": "How do you say \"it will be hot\"?",
+          "prompt": "How do you say \"it is going to be hot\"?",
           "options": [
             "il va faire beau",
             "il va faire chaud",
@@ -1223,17 +1223,17 @@
         {
           "id": "fr-a2-u10-l10-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a2u10-w37",
               "target": "il va faire froid",
-              "english": "it will be cold"
+              "english": "it is going to be cold"
             },
             {
               "wordId": "fr-a2u10-w38",
               "target": "il va faire chaud",
-              "english": "it will be hot"
+              "english": "it is going to be hot"
             },
             {
               "wordId": "fr-a2u10-w39",
@@ -1254,9 +1254,9 @@
           "speak": "il y aura du soleil",
           "options": [
             "it will be sunny",
-            "it will be cold",
+            "it is going to be cold",
             "it is going to rain",
-            "it will be hot"
+            "it is going to be hot"
           ],
           "answer": 0,
           "wordId": "fr-a2u10-w39"
@@ -1277,7 +1277,7 @@
         {
           "id": "fr-a2-u10-l10-s",
           "type": "translate",
-          "prompt": "It will be nice this weekend",
+          "prompt": "It is going to be nice this weekend",
           "answer": [
             "Ce",
             "week-end",
@@ -1302,11 +1302,11 @@
       "intro": [
         {
           "target": "il va faire froid",
-          "english": "it will be cold"
+          "english": "it is going to be cold"
         },
         {
           "target": "il va faire chaud",
-          "english": "it will be hot"
+          "english": "it is going to be hot"
         },
         {
           "target": "il y aura du soleil",
@@ -1340,7 +1340,7 @@
       {
         "id": "fr-a2-u10-cp-fr-a2u10-w2",
         "type": "mc",
-        "prompt": "How do you say \"you are going to\"?",
+        "prompt": "How do you say \"you are going to\" to a friend?",
         "options": [
           "je vais partir",
           "vous voulez",
@@ -1359,7 +1359,7 @@
           "they are going to",
           "the weather forecast",
           "he is going to",
-          "appointment"
+          "the appointment"
         ],
         "answer": 2,
         "wordId": "fr-a2u10-w3"
@@ -1383,7 +1383,7 @@
         "prompt": "What does \"vous allez\" mean?",
         "speak": "vous allez",
         "options": [
-          "you are going to (polite or plural)",
+          "you are going to",
           "next week",
           "they are going to",
           "at half past 8"
@@ -1412,7 +1412,7 @@
         "options": [
           "I am going to eat",
           "it will be sunny",
-          "the weather will be nice",
+          "it is going to be nice",
           "I am going to"
         ],
         "answer": 0,
@@ -1437,7 +1437,7 @@
         "prompt": "What does \"demain\" mean?",
         "speak": "demain",
         "options": [
-          "appointment",
+          "the appointment",
           "the weather forecast",
           "tomorrow",
           "the day after tomorrow"
@@ -1464,7 +1464,7 @@
         "prompt": "What does \"ce soir\" mean?",
         "speak": "ce soir",
         "options": [
-          "you are going to (polite or plural)",
+          "you are going to",
           "the day after tomorrow",
           "it will be sunny",
           "tonight"
@@ -1556,7 +1556,7 @@
       {
         "id": "fr-a2-u10-cp-fr-a2u10-w18",
         "type": "mc",
-        "prompt": "How do you say \"can you come\"?",
+        "prompt": "How do you say \"can you come\" to a friend?",
         "options": [
           "nous allons",
           "une autre fois",
@@ -1573,7 +1573,7 @@
         "speak": "vous voulez",
         "options": [
           "next week",
-          "do you want (polite)",
+          "do you want",
           "you are going to",
           "another time"
         ],
@@ -1626,8 +1626,8 @@
         "prompt": "What does \"je ne peux pas\" mean?",
         "speak": "je ne peux pas",
         "options": [
-          "it will be cold",
-          "appointment",
+          "it is going to be cold",
+          "the appointment",
           "I can't",
           "another time"
         ],
@@ -1654,7 +1654,7 @@
         "speak": "le rendez-vous",
         "options": [
           "you are going to",
-          "appointment",
+          "the appointment",
           "around noon",
           "next week"
         ],
@@ -1799,7 +1799,7 @@
       {
         "id": "fr-a2-u10-cp-fr-a2u10-w36",
         "type": "mc",
-        "prompt": "How do you say \"the weather will be nice\"?",
+        "prompt": "How do you say \"it is going to be nice\"?",
         "options": [
           "le rendez-vous",
           "ce week-end",
@@ -1815,8 +1815,8 @@
         "prompt": "What does \"il va faire froid\" mean?",
         "speak": "il va faire froid",
         "options": [
-          "appointment",
-          "it will be cold",
+          "the appointment",
+          "it is going to be cold",
           "at half past 8",
           "it is going to snow"
         ],
@@ -1826,7 +1826,7 @@
       {
         "id": "fr-a2-u10-cp-fr-a2u10-w38",
         "type": "mc",
-        "prompt": "How do you say \"it will be hot\"?",
+        "prompt": "How do you say \"it is going to be hot\"?",
         "options": [
           "ce soir",
           "il va faire chaud",
@@ -1845,7 +1845,7 @@
           "they are going to",
           "it will be windy",
           "it will be sunny",
-          "the weather will be nice"
+          "it is going to be nice"
         ],
         "answer": 2,
         "wordId": "fr-a2u10-w39"
@@ -2002,7 +2002,7 @@
       {
         "id": "fr-a2-u10-cp-l3-s1",
         "type": "translate",
-        "prompt": "Do you want to come to the park",
+        "prompt": "Do you want to come to the park?",
         "answer": [
           "Tu",
           "veux",
@@ -2100,7 +2100,7 @@
       {
         "id": "fr-a2-u10-cp-l4-s2",
         "type": "translate",
-        "prompt": "What time shall we meet",
+        "prompt": "What time shall we meet?",
         "answer": [
           "À",
           "quelle",
@@ -2166,7 +2166,7 @@
       {
         "id": "fr-a2-u10-cp-l5-s2",
         "type": "translate",
-        "prompt": "It will be nice this weekend",
+        "prompt": "It is going to be nice this weekend",
         "answer": [
           "Ce",
           "week-end",
@@ -2214,7 +2214,7 @@
       {
         "id": "fr-a2-u10-cp-m1",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a2u10-w8",
@@ -2234,7 +2234,7 @@
           {
             "wordId": "fr-a2u10-w2",
             "target": "tu vas",
-            "english": "you are going to"
+            "english": "you are going to (informal)"
           },
           {
             "wordId": "fr-a2u10-w6",
@@ -2246,7 +2246,7 @@
       {
         "id": "fr-a2-u10-cp-m2",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a2u10-w16",
@@ -2278,7 +2278,7 @@
       {
         "id": "fr-a2-u10-cp-m3",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a2u10-w21",
@@ -2310,7 +2310,7 @@
       {
         "id": "fr-a2-u10-cp-m4",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a2u10-w27",
@@ -2342,7 +2342,7 @@
       {
         "id": "fr-a2-u10-cp-m5",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a2u10-w33",
@@ -2362,12 +2362,12 @@
           {
             "wordId": "fr-a2u10-w38",
             "target": "il va faire chaud",
-            "english": "it will be hot"
+            "english": "it is going to be hot"
           },
           {
             "wordId": "fr-a2u10-w36",
             "target": "il va faire beau",
-            "english": "the weather will be nice"
+            "english": "it is going to be nice"
           }
         ]
       }

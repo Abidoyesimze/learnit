@@ -11,7 +11,7 @@ import { createWalletClient, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { db } from "../src/db";
 import { publicClient } from "../src/identity";
-import { readCohort, progressFor } from "../src/cohorts";
+import { readCohort, progressFor, applyMercyDays } from "../src/cohorts";
 import { ADDR, CHAIN, RPC_URL } from "../src/chain";
 import { streakVaultAbi } from "../src/abis";
 
@@ -55,9 +55,15 @@ for (const m of members) {
   ]);
   seenStake += stake;
   const user = await db.user.findUnique({ where: { wallet: m } });
+  // Catches anyone who missed a single day and never came back to the app since: without this, their banked
+  // freeze would never get the chance to cover it, and they would be forfeited for bad timing alone.
+  // A dry run only reports the freezes it would use: spending them is a write, and a dry run must change nothing.
+  const mercyDays = user ? await applyMercyDays(user, c.start, c.end, { dryRun: !send }) : 0;
+  if (mercyDays) console.log(`  (${send ? "used" : "would use"} ${mercyDays} banked streak freeze${mercyDays > 1 ? "s" : ""} for ${m})`);
   const p = user ? await progressFor(user, c.start, c.end) : null;
-  const ok = !!p && p.required.length === days && p.completed === days;
-  console.log(m, p ? `${p.completed}/${days}` : "unknown user", ok ? "FINISHED" : "forfeit", marked ? "(already marked)" : "");
+  const completed = p ? p.completed + (send ? 0 : mercyDays) : 0;
+  const ok = !!p && p.required.length === days && completed === days;
+  console.log(m, p ? `${completed}/${days}` : "unknown user", ok ? "FINISHED" : "forfeit", marked ? "(already marked)" : "");
   if (marked && !ok) throw new Error(`${m} is marked finished on-chain but did not finish according to the database. Stopping, nothing sent.`);
   if (ok) { finishers.push(m); finishedStake += stake; if (!marked) toMark.push(m); }
 }

@@ -41,7 +41,7 @@
         {
           "id": "es-a2-u9-l1-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w1",
@@ -95,7 +95,7 @@
         {
           "id": "es-a2-u9-l1-s",
           "type": "translate",
-          "prompt": "I was here two days ago",
+          "prompt": "I was here 2 days ago",
           "answer": [
             "Hace",
             "dos",
@@ -135,7 +135,7 @@
       ],
       "tip": {
         "title": "Start with a time word",
-        "body": "Put a time word first to talk about the past. Ayer comí arroz means yesterday I ate rice. Hace dos días means two days ago."
+        "body": "A time word usually goes first. Ayer comí arroz means yesterday I ate rice. Hace plus a time means ago: hace dos días is 2 days ago."
       }
     },
     {
@@ -151,7 +151,7 @@
           "options": [
             "last week",
             "last night",
-            "two days ago",
+            "2 days ago",
             "an hour ago"
           ],
           "answer": 2,
@@ -173,12 +173,12 @@
         {
           "id": "es-a2-u9-l2-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w5",
               "target": "hace dos días",
-              "english": "two days ago"
+              "english": "2 days ago"
             },
             {
               "wordId": "es-a2u9-w6",
@@ -206,7 +206,7 @@
             "last weekend",
             "last night",
             "last year",
-            "two days ago"
+            "2 days ago"
           ],
           "answer": 0,
           "wordId": "es-a2u9-w7"
@@ -250,7 +250,7 @@
       "intro": [
         {
           "target": "hace dos días",
-          "english": "two days ago"
+          "english": "2 days ago"
         },
         {
           "target": "el año pasado",
@@ -288,7 +288,7 @@
         {
           "id": "es-a2u9-w10-et",
           "type": "mc",
-          "prompt": "How do you say \"you spoke\"?",
+          "prompt": "How do you say \"you spoke\" to a friend?",
           "options": [
             "hablé",
             "trabajé",
@@ -301,7 +301,7 @@
         {
           "id": "es-a2-u9-l3-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w9",
@@ -355,7 +355,7 @@
         {
           "id": "es-a2-u9-l3-s",
           "type": "translate",
-          "prompt": "You spoke with her",
+          "prompt": "You spoke to her",
           "answer": [
             "Hablaste",
             "con",
@@ -378,7 +378,7 @@
         },
         {
           "target": "hablaste",
-          "english": "you spoke"
+          "english": "you spoke (informal)"
         },
         {
           "target": "habló",
@@ -391,7 +391,7 @@
       ],
       "tip": {
         "title": "Past of -ar verbs",
-        "body": "Drop -ar and add -é for I, -aste for you and -ó for he or she. Hablé, hablaste, habló. The accent matters: hablo is now, habló is past."
+        "body": "Drop -ar and add -é for I, -aste for you and -ó for he or she: hablé, hablaste, habló. The accent matters: hablo is I speak, habló is he or she spoke. Llegar adds a u: llegué."
       }
     },
     {
@@ -429,7 +429,7 @@
         {
           "id": "es-a2-u9-l4-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w13",
@@ -536,7 +536,7 @@
             "I ate",
             "I lived",
             "I wrote",
-            "I learned"
+            "I learnt"
           ],
           "answer": 0,
           "wordId": "es-a2u9-w17"
@@ -544,7 +544,7 @@
         {
           "id": "es-a2u9-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"you ate\"?",
+          "prompt": "How do you say \"you ate\" to a friend?",
           "options": [
             "comí",
             "comiste",
@@ -557,7 +557,7 @@
         {
           "id": "es-a2-u9-l5-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w17",
@@ -590,7 +590,7 @@
             "I lived",
             "I ate",
             "he or she ate",
-            "I learned"
+            "I learnt"
           ],
           "answer": 2,
           "wordId": "es-a2u9-w19"
@@ -634,7 +634,7 @@
         },
         {
           "target": "comiste",
-          "english": "you ate"
+          "english": "you ate (informal)"
         },
         {
           "target": "comió",
@@ -663,7 +663,7 @@
           "options": [
             "I drank",
             "I ate",
-            "I went out",
+            "I left",
             "he or she ate"
           ],
           "answer": 2,
@@ -685,12 +685,12 @@
         {
           "id": "es-a2-u9-l6-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w21",
               "target": "salí",
-              "english": "I went out"
+              "english": "I left"
             },
             {
               "wordId": "es-a2u9-w22",
@@ -700,7 +700,7 @@
             {
               "wordId": "es-a2u9-w23",
               "target": "aprendí",
-              "english": "I learned"
+              "english": "I learnt"
             },
             {
               "wordId": "es-a2u9-w24",
@@ -715,9 +715,9 @@
           "prompt": "What does \"aprendí\" mean?",
           "speak": "aprendí",
           "options": [
-            "I went out",
+            "I left",
             "you ate",
-            "I learned",
+            "I learnt",
             "I wrote"
           ],
           "answer": 2,
@@ -739,7 +739,7 @@
         {
           "id": "es-a2-u9-l6-s",
           "type": "translate",
-          "prompt": "I left home at eight",
+          "prompt": "I left home at 8",
           "answer": [
             "Salí",
             "de",
@@ -764,7 +764,7 @@
       "intro": [
         {
           "target": "salí",
-          "english": "I went out"
+          "english": "I left"
         },
         {
           "target": "escribí",
@@ -772,7 +772,7 @@
         },
         {
           "target": "aprendí",
-          "english": "I learned"
+          "english": "I learnt"
         },
         {
           "target": "viví",
@@ -802,7 +802,7 @@
         {
           "id": "es-a2u9-w26-et",
           "type": "mc",
-          "prompt": "How do you say \"you went\"?",
+          "prompt": "How do you say \"you went\" to a friend?",
           "options": [
             "fuiste",
             "fue",
@@ -815,7 +815,7 @@
         {
           "id": "es-a2-u9-l7-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w25",
@@ -894,7 +894,7 @@
         },
         {
           "target": "fuiste",
-          "english": "you went"
+          "english": "you went (informal)"
         },
         {
           "target": "hice",
@@ -945,7 +945,7 @@
         {
           "id": "es-a2-u9-l8-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w29",
@@ -1055,7 +1055,7 @@
           "options": [
             "where did you go",
             "what did you do",
-            "I was tired (said by a man)",
+            "I was tired",
             "I had a good time"
           ],
           "answer": 1,
@@ -1064,7 +1064,7 @@
         {
           "id": "es-a2u9-w34-et",
           "type": "mc",
-          "prompt": "How do you say \"where did you go\"?",
+          "prompt": "How do you say \"where did you go\" to a friend?",
           "options": [
             "adónde fuiste",
             "hacía calor",
@@ -1077,7 +1077,7 @@
         {
           "id": "es-a2-u9-l9-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w33",
@@ -1131,7 +1131,7 @@
         {
           "id": "es-a2-u9-l9-s",
           "type": "translate",
-          "prompt": "What did you do last weekend",
+          "prompt": "What did you do last weekend?",
           "answer": [
             "Qué",
             "hiciste",
@@ -1158,11 +1158,11 @@
       "intro": [
         {
           "target": "qué hiciste",
-          "english": "what did you do"
+          "english": "what did you do (informal)"
         },
         {
           "target": "adónde fuiste",
-          "english": "where did you go"
+          "english": "where did you go (informal)"
         },
         {
           "target": "cómo estuvo",
@@ -1175,7 +1175,7 @@
       ],
       "tip": {
         "title": "Ask about someone's day",
-        "body": "Use the tú form to ask: ¿Qué hiciste ayer? means what did you do yesterday. For how things were, learn chunks like hacía calor and estaba cansado."
+        "body": "To ask a friend, say ¿Qué hiciste ayer? (what did you do yesterday?). For how things were, learn hacía calor and estaba cansado as set phrases."
       }
     },
     {
@@ -1213,7 +1213,7 @@
         {
           "id": "es-a2-u9-l10-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a2u9-w37",
@@ -1228,7 +1228,7 @@
             {
               "wordId": "es-a2u9-w39",
               "target": "estaba cansado",
-              "english": "I was tired (said by a man)"
+              "english": "I was tired"
             },
             {
               "wordId": "es-a2u9-w40",
@@ -1244,7 +1244,7 @@
           "speak": "estaba cansado",
           "options": [
             "what did you do",
-            "I was tired (said by a man)",
+            "I was tired",
             "it was fun",
             "where did you go"
           ],
@@ -1374,7 +1374,7 @@
           "I was there",
           "last weekend",
           "I had",
-          "two days ago"
+          "2 days ago"
         ],
         "answer": 3,
         "wordId": "es-a2u9-w5"
@@ -1436,7 +1436,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w10",
         "type": "mc",
-        "prompt": "How do you say \"you spoke\"?",
+        "prompt": "How do you say \"you spoke\" to a friend?",
         "options": [
           "hablaste",
           "la semana pasada",
@@ -1544,7 +1544,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w18",
         "type": "mc",
-        "prompt": "How do you say \"you ate\"?",
+        "prompt": "How do you say \"you ate\" to a friend?",
         "options": [
           "comiste",
           "escribí",
@@ -1587,7 +1587,7 @@
         "prompt": "What does \"salí\" mean?",
         "speak": "salí",
         "options": [
-          "I went out",
+          "I left",
           "I was there",
           "and then",
           "I spoke"
@@ -1616,8 +1616,8 @@
         "options": [
           "last week",
           "it was hot",
-          "I learned",
-          "two days ago"
+          "I learnt",
+          "2 days ago"
         ],
         "answer": 2,
         "wordId": "es-a2u9-w23"
@@ -1652,7 +1652,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w26",
         "type": "mc",
-        "prompt": "How do you say \"you went\"?",
+        "prompt": "How do you say \"you went\" to a friend?",
         "options": [
           "esta mañana",
           "el fin de semana pasado",
@@ -1668,7 +1668,7 @@
         "prompt": "What does \"hice\" mean?",
         "speak": "hice",
         "options": [
-          "two days ago",
+          "2 days ago",
           "I went",
           "you ate",
           "I did"
@@ -1696,7 +1696,7 @@
         "speak": "vi",
         "options": [
           "he or she spoke",
-          "two days ago",
+          "2 days ago",
           "I was there",
           "I saw"
         ],
@@ -1725,7 +1725,7 @@
           "I was there",
           "I had a good time",
           "you spoke",
-          "I learned"
+          "I learnt"
         ],
         "answer": 0,
         "wordId": "es-a2u9-w31"
@@ -1751,7 +1751,7 @@
         "options": [
           "I spoke",
           "what did you do",
-          "I was tired (said by a man)",
+          "I was tired",
           "I cooked"
         ],
         "answer": 1,
@@ -1760,7 +1760,7 @@
       {
         "id": "es-a2-u9-cp-es-a2u9-w34",
         "type": "mc",
-        "prompt": "How do you say \"where did you go\"?",
+        "prompt": "How do you say \"where did you go\" to a friend?",
         "options": [
           "caminé",
           "adónde fuiste",
@@ -1830,7 +1830,7 @@
         "prompt": "What does \"estaba cansado\" mean?",
         "speak": "estaba cansado",
         "options": [
-          "I was tired (said by a man)",
+          "I was tired",
           "he or she ate",
           "I ate",
           "it was"
@@ -1872,7 +1872,7 @@
       {
         "id": "es-a2-u9-cp-l1-s2",
         "type": "translate",
-        "prompt": "I was here two days ago",
+        "prompt": "I was here 2 days ago",
         "answer": [
           "Hace",
           "dos",
@@ -1916,7 +1916,7 @@
       {
         "id": "es-a2-u9-cp-l2-s1",
         "type": "translate",
-        "prompt": "I spoke with my mother",
+        "prompt": "I spoke to my mother",
         "answer": [
           "Hablé",
           "con",
@@ -1958,7 +1958,7 @@
       {
         "id": "es-a2-u9-cp-l2-s3",
         "type": "translate",
-        "prompt": "You spoke with her",
+        "prompt": "You spoke to her",
         "answer": [
           "Hablaste",
           "con",
@@ -2014,7 +2014,7 @@
       {
         "id": "es-a2-u9-cp-l3-s3",
         "type": "translate",
-        "prompt": "I left home at eight",
+        "prompt": "I left home at 8",
         "answer": [
           "Salí",
           "de",
@@ -2108,7 +2108,7 @@
       {
         "id": "es-a2-u9-cp-l5-s1",
         "type": "translate",
-        "prompt": "What did you do last weekend",
+        "prompt": "What did you do last weekend?",
         "answer": [
           "Qué",
           "hiciste",
@@ -2182,7 +2182,7 @@
       {
         "id": "es-a2-u9-cp-m1",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a2u9-w2",
@@ -2192,7 +2192,7 @@
           {
             "wordId": "es-a2u9-w5",
             "target": "hace dos días",
-            "english": "two days ago"
+            "english": "2 days ago"
           },
           {
             "wordId": "es-a2u9-w6",
@@ -2214,7 +2214,7 @@
       {
         "id": "es-a2-u9-cp-m2",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a2u9-w16",
@@ -2246,7 +2246,7 @@
       {
         "id": "es-a2-u9-cp-m3",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a2u9-w24",
@@ -2278,7 +2278,7 @@
       {
         "id": "es-a2-u9-cp-m4",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a2u9-w29",
@@ -2310,7 +2310,7 @@
       {
         "id": "es-a2-u9-cp-m5",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a2u9-w33",

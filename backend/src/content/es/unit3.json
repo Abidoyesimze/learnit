@@ -8,8 +8,8 @@
   "lessons": [
     {
       "id": "es-a1-u3-l1",
-      "title": "I, you, he, she, part 1",
-      "theme": "i, you, he, she",
+      "title": "Pronouns, part 1",
+      "theme": "pronouns",
       "exercises": [
         {
           "id": "es-a1u3-w1-te",
@@ -17,10 +17,10 @@
           "prompt": "What does \"yo\" mean?",
           "speak": "yo",
           "options": [
-            "you (one friend)",
+            "we",
             "I",
-            "they (men or mixed)",
-            "you (polite)"
+            "they",
+            "you"
           ],
           "answer": 1,
           "wordId": "es-a1u3-w1"
@@ -28,7 +28,7 @@
         {
           "id": "es-a1u3-w2-et",
           "type": "mc",
-          "prompt": "How do you say \"you (one friend)\"?",
+          "prompt": "How do you say \"you\" to a friend?",
           "options": [
             "tú",
             "yo",
@@ -41,7 +41,7 @@
         {
           "id": "es-a1-u3-l1-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w1",
@@ -51,7 +51,7 @@
             {
               "wordId": "es-a1u3-w2",
               "target": "tú",
-              "english": "you (one friend)"
+              "english": "you"
             },
             {
               "wordId": "es-a1u3-w3",
@@ -73,8 +73,8 @@
           "options": [
             "he",
             "I",
-            "they (men or mixed)",
-            "you (one friend)"
+            "they",
+            "you"
           ],
           "answer": 0,
           "wordId": "es-a1u3-w3"
@@ -118,7 +118,7 @@
         },
         {
           "target": "tú",
-          "english": "you (one friend)"
+          "english": "you (informal)"
         },
         {
           "target": "él",
@@ -132,8 +132,8 @@
     },
     {
       "id": "es-a1-u3-l2",
-      "title": "I, you, he, she, part 2",
-      "theme": "i, you, he, she",
+      "title": "Pronouns, part 2",
+      "theme": "pronouns",
       "exercises": [
         {
           "id": "es-a1u3-w5-te",
@@ -142,9 +142,9 @@
           "speak": "nosotros",
           "options": [
             "we",
-            "they (women)",
+            "they",
             "I",
-            "you (one friend)"
+            "you"
           ],
           "answer": 0,
           "wordId": "es-a1u3-w5"
@@ -152,7 +152,7 @@
         {
           "id": "es-a1u3-w6-et",
           "type": "mc",
-          "prompt": "How do you say \"you (polite)\"?",
+          "prompt": "How do you say \"you\" to someone you do not know?",
           "options": [
             "ellas",
             "él",
@@ -165,7 +165,7 @@
         {
           "id": "es-a1-u3-l2-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w5",
@@ -175,7 +175,7 @@
             {
               "wordId": "es-a1u3-w6",
               "target": "usted",
-              "english": "you (polite)"
+              "english": "you"
             },
             {
               "wordId": "es-a1u3-w7",
@@ -195,10 +195,10 @@
           "prompt": "What does \"ellos\" mean?",
           "speak": "ellos",
           "options": [
+            "you",
+            "they",
             "he",
-            "they (men or mixed)",
-            "she",
-            "they (women)"
+            "she"
           ],
           "answer": 1,
           "wordId": "es-a1u3-w7"
@@ -206,7 +206,7 @@
         {
           "id": "es-a1u3-w8-et",
           "type": "mc",
-          "prompt": "How do you say \"they (women)\"?",
+          "prompt": "How do you say \"they\" for a group of women?",
           "options": [
             "ellas",
             "tú",
@@ -289,7 +289,7 @@
         {
           "id": "es-a1-u3-l3-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w9",
@@ -413,7 +413,7 @@
         {
           "id": "es-a1-u3-l4-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w13",
@@ -515,10 +515,10 @@
           "prompt": "What does \"el amigo\" mean?",
           "speak": "el amigo",
           "options": [
-            "friend (female)",
-            "neighbour",
             "woman",
-            "friend (male)"
+            "child",
+            "neighbour",
+            "friend"
           ],
           "answer": 3,
           "wordId": "es-a1u3-w17"
@@ -526,7 +526,7 @@
         {
           "id": "es-a1u3-w18-et",
           "type": "mc",
-          "prompt": "How do you say \"friend (female)\"?",
+          "prompt": "How do you say \"friend\" for a female friend?",
           "options": [
             "la mujer",
             "el hombre",
@@ -539,7 +539,7 @@
         {
           "id": "es-a1-u3-l5-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w17",
@@ -569,7 +569,7 @@
           "prompt": "What does \"el hombre\" mean?",
           "speak": "el hombre",
           "options": [
-            "friend (male)",
+            "friend",
             "boy",
             "man",
             "child"
@@ -643,7 +643,7 @@
           "options": [
             "boy",
             "child",
-            "friend (female)",
+            "friend",
             "neighbour"
           ],
           "answer": 0,
@@ -665,7 +665,7 @@
         {
           "id": "es-a1-u3-l6-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w21",
@@ -793,7 +793,7 @@
         {
           "id": "es-a1-u3-l7-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w25",
@@ -917,7 +917,7 @@
         {
           "id": "es-a1-u3-l8-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w29",
@@ -1008,8 +1008,8 @@
     },
     {
       "id": "es-a1-u3-l9",
-      "title": "About me, part 1",
-      "theme": "about me",
+      "title": "Saying who you are, part 1",
+      "theme": "saying who you are",
       "exercises": [
         {
           "id": "es-a1u3-w33-te",
@@ -1041,7 +1041,7 @@
         {
           "id": "es-a1-u3-l9-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w33",
@@ -1132,8 +1132,8 @@
     },
     {
       "id": "es-a1-u3-l10",
-      "title": "About me, part 2",
-      "theme": "about me",
+      "title": "Saying who you are, part 2",
+      "theme": "saying who you are",
       "exercises": [
         {
           "id": "es-a1u3-w37-te",
@@ -1165,7 +1165,7 @@
         {
           "id": "es-a1-u3-l10-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "es-a1u3-w37",
@@ -1274,7 +1274,7 @@
       {
         "id": "es-a1-u3-cp-es-a1u3-w2",
         "type": "mc",
-        "prompt": "How do you say \"you (one friend)\"?",
+        "prompt": "How do you say \"you\" to a friend?",
         "options": [
           "España",
           "tú",
@@ -1328,7 +1328,7 @@
       {
         "id": "es-a1-u3-cp-es-a1u3-w6",
         "type": "mc",
-        "prompt": "How do you say \"you (polite)\"?",
+        "prompt": "How do you say \"you\" to someone you do not know?",
         "options": [
           "vivo",
           "usted",
@@ -1344,10 +1344,10 @@
         "prompt": "What does \"ellos\" mean?",
         "speak": "ellos",
         "options": [
-          "they (men or mixed)",
+          "they",
           "I live",
-          "you (one friend)",
-          "friend (male)"
+          "you",
+          "friend"
         ],
         "answer": 0,
         "wordId": "es-a1u3-w7"
@@ -1355,7 +1355,7 @@
       {
         "id": "es-a1-u3-cp-es-a1u3-w8",
         "type": "mc",
-        "prompt": "How do you say \"they (women)\"?",
+        "prompt": "How do you say \"they\" for a group of women?",
         "options": [
           "el inglés",
           "el vecino",
@@ -1371,7 +1371,7 @@
         "prompt": "What does \"la madre\" mean?",
         "speak": "la madre",
         "options": [
-          "they (men or mixed)",
+          "they",
           "mother",
           "France",
           "boy"
@@ -1481,8 +1481,8 @@
         "options": [
           "I am",
           "I am a student",
-          "they (men or mixed)",
-          "friend (male)"
+          "they",
+          "friend"
         ],
         "answer": 3,
         "wordId": "es-a1u3-w17"
@@ -1490,7 +1490,7 @@
       {
         "id": "es-a1-u3-cp-es-a1u3-w18",
         "type": "mc",
-        "prompt": "How do you say \"friend (female)\"?",
+        "prompt": "How do you say \"friend\" for a female friend?",
         "options": [
           "tú",
           "eres",
@@ -1695,9 +1695,9 @@
         "prompt": "What does \"soy\" mean?",
         "speak": "soy",
         "options": [
-          "friend (female)",
+          "friend",
           "I am",
-          "you (one friend)",
+          "you",
           "people"
         ],
         "answer": 1,
@@ -1778,7 +1778,7 @@
         "options": [
           "you are",
           "French",
-          "friend (male)",
+          "friend",
           "I am a student"
         ],
         "answer": 3,
@@ -2076,12 +2076,12 @@
       {
         "id": "es-a1-u3-cp-m1",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a1u3-w6",
             "target": "usted",
-            "english": "you (polite)"
+            "english": "you"
           },
           {
             "wordId": "es-a1u3-w3",
@@ -2101,14 +2101,14 @@
           {
             "wordId": "es-a1u3-w7",
             "target": "ellos",
-            "english": "they (men or mixed)"
+            "english": "they"
           }
         ]
       },
       {
         "id": "es-a1-u3-cp-m2",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a1u3-w12",
@@ -2140,7 +2140,7 @@
       {
         "id": "es-a1-u3-cp-m3",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a1u3-w22",
@@ -2172,7 +2172,7 @@
       {
         "id": "es-a1-u3-cp-m4",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a1u3-w31",
@@ -2204,7 +2204,7 @@
       {
         "id": "es-a1-u3-cp-m5",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "es-a1u3-w37",

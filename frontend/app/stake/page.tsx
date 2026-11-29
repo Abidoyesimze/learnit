@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
 import { erc20Abi, formatUnits, parseUnits } from "viem";
-import { CalendarDays, Check, ChevronDown, Flame, Minus, SlidersHorizontal, Trophy, Users, PiggyBank } from "@/components/icons";
+import { CalendarDays, Check, ChevronDown, Flame, Minus, SlidersHorizontal, Snowflake, Trophy, Users, PiggyBank } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { useMe } from "@/lib/useMe";
 import { friendlyError } from "@/lib/txErrors";
@@ -20,7 +20,7 @@ import { StakeSkeleton } from "@/components/Skeletons";
 type Cohort = {
   id: number; start: number; end: number; min: string; max: string; pot: string; settled: boolean; voided: boolean; resultsFinal: boolean; bonusBps: number; voidableAt: number | null; joinable: boolean; members: number | null;
   mine: { stake: string; finished: boolean; withdrawn: boolean; payout: string } | null;
-  progress: { required: string[]; done: boolean[]; completed: number } | null;
+  progress: { required: string[]; done: boolean[]; frozen: boolean[]; completed: number } | null;
 };
 type Step = null | "checking" | "approve" | "stake" | "withdraw" | "cancel";
 
@@ -61,7 +61,7 @@ export default function Stake() {
   const live = Boolean(ADDR.streakVault);
   const busy = step !== null;
 
-  const { data, isError, refetch, isFetching } = useQuery({ queryKey: ["cohorts"], queryFn: () => api<{ cohorts: Cohort[] }>("/api/cohorts/open"), enabled: ok, retry: 3 });
+  const { data, isError, refetch, isFetching } = useQuery({ queryKey: ["cohorts"], queryFn: () => api<{ cohorts: Cohort[] }>("/api/cohorts/open"), enabled: ok, retry: 3, staleTime: 10_000, refetchOnWindowFocus: true }); // a challenge can settle while the page sits open, so look again when you come back
   // Checked before the stake form is shown, so nobody hits a revert.
   const paused = useQuery({ queryKey: ["paused", "vault"], enabled: ok && live && !!pc, staleTime: 30_000,
     queryFn: () => pc!.readContract({ address: ADDR.streakVault, abi: streakVaultAbi, functionName: "paused" }) });
@@ -217,9 +217,9 @@ export default function Stake() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow="Rewards and staking" title="Streak challenge" description={`Finish ${days} days, get your stake back.`} action={<RewardsTabs />} />
+      <PageHeader eyebrow="Rewards and staking" title="Streak challenge" description={`Finish ${days} days and get your stake back. Miss a day and you lose it.`} action={<RewardsTabs />} />
 
-      {isPaused && <Notice tone="paused" className="mt-6" title="Staking is paused">Your stake is safe. It will resume soon.</Notice>}
+      {isPaused && <Notice tone="paused" className="mt-6" title="Staking is paused">You cannot add a new stake for now. Stakes you have already made are not affected.</Notice>}
 
       <div className="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8">
         <div className="grid min-w-0 grid-cols-1 content-start gap-6">
@@ -289,14 +289,15 @@ export default function Stake() {
                     <ol className="mt-5 grid grid-cols-7 gap-2" aria-label="Daily progress">
                       {c.progress.done.map((d, i) => {
                         const day = c.progress!.required[i];
+                        const frozen = c.progress!.frozen[i];
                         const missed = !d && (ended || day < new Date().toLocaleDateString("en-CA"));
                         const name = new Date(`${day}T12:00:00`).toLocaleDateString(undefined, { weekday: "short" });
-                        const state = d ? "done" : missed ? "missed" : "still to come";
+                        const state = frozen ? "Mercy day: a streak freeze covered it" : d ? "done" : missed ? "missed" : "still to come";
                         return (
                           <li key={i} className="flex flex-col items-center gap-1.5">
-                            <span className={cn("grid aspect-square w-full max-w-[52px] place-items-center rounded-input transition",
+                            <span title={frozen ? "Mercy day: a streak freeze covered it" : undefined} className={cn("grid aspect-square w-full max-w-[52px] place-items-center rounded-input transition",
                               d ? "bg-sage-600 text-white" : missed ? "border border-coral-100 bg-coral-50 text-coral-700" : "border border-dashed border-line-strong bg-canvas text-muted")}>
-                              {d ? <Check size={18} strokeWidth={3} aria-hidden /> : missed ? <Minus size={18} strokeWidth={3} aria-hidden /> : null}
+                              {frozen ? <Snowflake size={18} strokeWidth={3} aria-hidden /> : d ? <Check size={18} strokeWidth={3} aria-hidden /> : missed ? <Minus size={18} strokeWidth={3} aria-hidden /> : null}
                               <span className="sr-only">{name}: {state}</span>
                             </span>
                             <span className="text-[11px] text-muted" aria-hidden>{name}</span>
@@ -304,6 +305,13 @@ export default function Stake() {
                         );
                       })}
                     </ol>
+                    {/* The snowflake alone is easy to miss, and its tooltip never shows on a phone. */}
+                    {c.progress.frozen.some(Boolean) && (
+                      <p className="mt-4 flex items-start gap-2 text-sm text-ink-2">
+                        <Snowflake size={16} className="mt-0.5 shrink-0 text-sage-700" aria-hidden />
+                        <span>{c.progress.frozen.filter(Boolean).length === 1 ? "Mercy day: you missed a day and a streak freeze covered it. It counts as done." : `Mercy days: streak freezes covered ${c.progress.frozen.filter(Boolean).length} missed days. They count as done.`}</span>
+                      </p>
+                    )}
                     {(() => {
                       if (c.settled || ended) return null;
                       const i = c.progress.required.indexOf(new Date().toLocaleDateString("en-CA"));
@@ -362,7 +370,7 @@ export default function Stake() {
                     </div>
                   );
                 })()}
-                {staked && c.settled && !c.mine!.finished && <Notice tone="warning" className="mt-6" title="You missed a day">Your stake was shared out, mostly to the people who finished.</Notice>}
+                {staked && c.settled && !c.mine!.finished && <Notice tone="warning" className="mt-6" title="You missed a day">Your stake was not returned. Most of it went to the people who finished.</Notice>}
                 {staked && c.mine!.withdrawn && <Notice tone="success" className="mt-6" >Withdrawn to your wallet.</Notice>}
                 {staked && c.voided && !c.mine!.withdrawn && (
                   <div className="mt-6 rounded-card bg-sunken p-5 ring-1 ring-inset ring-line">

@@ -41,7 +41,7 @@
         {
           "id": "fr-a1-u1-l1-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w1",
@@ -167,7 +167,7 @@
         {
           "id": "fr-a1-u1-l2-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w5",
@@ -293,7 +293,7 @@
         {
           "id": "fr-a1-u1-l3-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w9",
@@ -323,7 +323,7 @@
           "prompt": "What does \"merci beaucoup\" mean?",
           "speak": "merci beaucoup",
           "options": [
-            "with pleasure",
+            "gladly",
             "thank you",
             "excuse me",
             "thank you very much"
@@ -415,7 +415,7 @@
         {
           "id": "fr-a1-u1-l4-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w13",
@@ -430,12 +430,12 @@
             {
               "wordId": "fr-a1u1-w15",
               "target": "ce n'est pas grave",
-              "english": "it's okay"
+              "english": "it's fine"
             },
             {
               "wordId": "fr-a1u1-w16",
               "target": "avec plaisir",
-              "english": "with pleasure"
+              "english": "gladly"
             }
           ]
         },
@@ -445,9 +445,9 @@
           "prompt": "What does \"ce n'est pas grave\" mean?",
           "speak": "ce n'est pas grave",
           "options": [
-            "with pleasure",
+            "gladly",
             "thank you very much",
-            "it's okay",
+            "it's fine",
             "sorry"
           ],
           "answer": 2,
@@ -456,7 +456,7 @@
         {
           "id": "fr-a1u1-w16-et",
           "type": "mc",
-          "prompt": "How do you say \"with pleasure\"?",
+          "prompt": "How do you say \"gladly\"?",
           "options": [
             "avec plaisir",
             "de rien",
@@ -494,11 +494,11 @@
         },
         {
           "target": "ce n'est pas grave",
-          "english": "it's okay"
+          "english": "it's fine"
         },
         {
           "target": "avec plaisir",
-          "english": "with pleasure"
+          "english": "gladly"
         }
       ]
     },
@@ -537,7 +537,7 @@
         {
           "id": "fr-a1-u1-l5-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w17",
@@ -659,7 +659,7 @@
         {
           "id": "fr-a1-u1-l6-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w21",
@@ -770,7 +770,7 @@
         {
           "id": "fr-a1u1-w26-et",
           "type": "mc",
-          "prompt": "How do you say \"what is your name\"?",
+          "prompt": "How do you say \"what is your name\" to someone you do not know?",
           "options": [
             "moi",
             "comment vous appelez-vous",
@@ -783,7 +783,7 @@
         {
           "id": "fr-a1-u1-l7-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w25",
@@ -837,7 +837,7 @@
         {
           "id": "fr-a1-u1-l7-s",
           "type": "translate",
-          "prompt": "What is your name",
+          "prompt": "What is your name?",
           "answer": [
             "Comment",
             "vous",
@@ -860,7 +860,7 @@
         },
         {
           "target": "comment vous appelez-vous",
-          "english": "what is your name"
+          "english": "what is your name (polite)"
         },
         {
           "target": "enchanté",
@@ -907,7 +907,7 @@
         {
           "id": "fr-a1-u1-l8-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w29",
@@ -980,7 +980,7 @@
       "intro": [
         {
           "target": "et toi",
-          "english": "and you"
+          "english": "and you (informal)"
         },
         {
           "target": "voici",
@@ -1007,7 +1007,7 @@
           "prompt": "What does \"comment allez-vous\" mean?",
           "speak": "comment allez-vous",
           "options": [
-            "and you (polite)",
+            "and you",
             "how are you",
             "I am fine",
             "how is it going"
@@ -1031,7 +1031,7 @@
         {
           "id": "fr-a1-u1-l9-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w33",
@@ -1104,7 +1104,7 @@
       "intro": [
         {
           "target": "comment allez-vous",
-          "english": "how are you"
+          "english": "how are you (polite)"
         },
         {
           "target": "ça va",
@@ -1134,7 +1134,7 @@
             "so-so",
             "how are you",
             "how is it going",
-            "and you (polite)"
+            "and you"
           ],
           "answer": 0,
           "wordId": "fr-a1u1-w37"
@@ -1155,7 +1155,7 @@
         {
           "id": "fr-a1-u1-l10-m",
           "type": "match",
-          "prompt": "Match the pairs",
+          "prompt": "Match each pair",
           "pairs": [
             {
               "wordId": "fr-a1u1-w37",
@@ -1170,7 +1170,7 @@
             {
               "wordId": "fr-a1u1-w39",
               "target": "et vous",
-              "english": "and you (polite)"
+              "english": "and you"
             },
             {
               "wordId": "fr-a1u1-w40",
@@ -1188,7 +1188,7 @@
             "how are you",
             "very well",
             "bad",
-            "and you (polite)"
+            "and you"
           ],
           "answer": 3,
           "wordId": "fr-a1u1-w39"
@@ -1209,7 +1209,7 @@
         {
           "id": "fr-a1-u1-l10-s",
           "type": "translate",
-          "prompt": "How are you",
+          "prompt": "How are you?",
           "answer": [
             "Comment",
             "allez-vous"
@@ -1361,7 +1361,7 @@
         "prompt": "What does \"s'il vous plaît\" mean?",
         "speak": "s'il vous plaît",
         "options": [
-          "with pleasure",
+          "gladly",
           "welcome",
           "of course",
           "please"
@@ -1443,7 +1443,7 @@
         "speak": "ce n'est pas grave",
         "options": [
           "nice to meet you",
-          "it's okay",
+          "it's fine",
           "how are you",
           "yes"
         ],
@@ -1453,7 +1453,7 @@
       {
         "id": "fr-a1-u1-cp-fr-a1u1-w16",
         "type": "mc",
-        "prompt": "How do you say \"with pleasure\"?",
+        "prompt": "How do you say \"gladly\"?",
         "options": [
           "comment allez-vous",
           "bonjour",
@@ -1577,7 +1577,7 @@
         "prompt": "What does \"je m'appelle\" mean?",
         "speak": "je m'appelle",
         "options": [
-          "it's okay",
+          "it's fine",
           "sir",
           "please",
           "my name is"
@@ -1588,7 +1588,7 @@
       {
         "id": "fr-a1-u1-cp-fr-a1u1-w26",
         "type": "mc",
-        "prompt": "How do you say \"what is your name\"?",
+        "prompt": "How do you say \"what is your name\" to someone you do not know?",
         "options": [
           "comment vous appelez-vous",
           "à bientôt",
@@ -1632,7 +1632,7 @@
         "speak": "et toi",
         "options": [
           "and you",
-          "it's okay",
+          "it's fine",
           "see you soon",
           "very well"
         ],
@@ -1713,7 +1713,7 @@
         "speak": "ça va bien",
         "options": [
           "hi",
-          "with pleasure",
+          "gladly",
           "it is going well",
           "no"
         ],
@@ -1767,7 +1767,7 @@
         "speak": "et vous",
         "options": [
           "hello",
-          "and you (polite)",
+          "and you",
           "sorry",
           "yes"
         ],
@@ -1988,7 +1988,7 @@
       {
         "id": "fr-a1-u1-cp-l4-s3",
         "type": "translate",
-        "prompt": "What is your name",
+        "prompt": "What is your name?",
         "answer": [
           "Comment",
           "vous",
@@ -2024,7 +2024,7 @@
       {
         "id": "fr-a1-u1-cp-l5-s2",
         "type": "translate",
-        "prompt": "How are you",
+        "prompt": "How are you?",
         "answer": [
           "Comment",
           "allez-vous"
@@ -2040,7 +2040,7 @@
       {
         "id": "fr-a1-u1-cp-l5-s3",
         "type": "translate",
-        "prompt": "Very well, and you",
+        "prompt": "Very well, and you?",
         "answer": [
           "Très",
           "bien",
@@ -2060,7 +2060,7 @@
       {
         "id": "fr-a1-u1-cp-m1",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u1-w3",
@@ -2092,7 +2092,7 @@
       {
         "id": "fr-a1-u1-cp-m2",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u1-w13",
@@ -2117,14 +2117,14 @@
           {
             "wordId": "fr-a1u1-w16",
             "target": "avec plaisir",
-            "english": "with pleasure"
+            "english": "gladly"
           }
         ]
       },
       {
         "id": "fr-a1-u1-cp-m3",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u1-w24",
@@ -2156,7 +2156,7 @@
       {
         "id": "fr-a1-u1-cp-m4",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u1-w32",
@@ -2188,12 +2188,12 @@
       {
         "id": "fr-a1-u1-cp-m5",
         "type": "match",
-        "prompt": "Match the pairs",
+        "prompt": "Match each pair",
         "pairs": [
           {
             "wordId": "fr-a1u1-w39",
             "target": "et vous",
-            "english": "and you (polite)"
+            "english": "and you"
           },
           {
             "wordId": "fr-a1u1-w35",
