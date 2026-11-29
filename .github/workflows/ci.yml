@@ -1,0 +1,72 @@
+# Runs on every pull request and on every push to main. Nothing here needs a secret, a database or a network call to the chain,
+# so it is safe on pull requests from forks. Run the same commands locally with: npm ci && npm run check && npm test
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request makes the older run pointless.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: Types, tests and content
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The frontend type check reads the generated Prisma client, so it has to exist first.
+      - run: npm run prisma:generate -w @learnit/backend
+      - name: Type check (backend and frontend)
+        run: npm run check
+      - name: Backend tests
+        run: npm test
+      # The lesson JSON is generated from scripts/a1 and scripts/a2. If someone edits one side and not the other,
+      # learners get stale content, so rebuilding must change nothing.
+      - name: Lesson content is up to date
+        run: |
+          npm run content
+          git diff --exit-code -- backend/src/content || {
+            echo "::error::Lesson content is out of date. Run 'npm run content' and commit the result."
+            exit 1
+          }
+
+  build:
+    name: Production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Runs prisma generate and next build. It needs no secrets, so a build that breaks here would also break on Cloudflare.
+      - run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  contracts:
+    name: Contract tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: foundry-rs/foundry-toolchain@v1
+      - run: forge test -vv
+        working-directory: contracts
