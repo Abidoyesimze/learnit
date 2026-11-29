@@ -1,21 +1,27 @@
 "use client";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Medal, Trophy, Users } from "@/components/icons";
+import { CalendarDays, Check, Medal, Trophy, Users } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { useMe } from "@/lib/useMe";
 import { AppShell } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
 import { useAuthGate } from "@/components/useAuthGate";
-import { ButtonLink, Card, EmptyState, PageHeader } from "@/components/ui";
+import { ButtonLink, Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { Sk } from "@/components/ui/Sk";
 import { cn } from "@/lib/cn";
 
-type Tab = "week" | "all";
+type Tab = "contest" | "all";
+type Parts = { lessons: number; claims: number; referrals: number };
 type Row = { you: boolean; wallet: string; name: string; avatarUrl: string | null; points: number; rank: number };
-type WeekBoard = { joined: false } | { joined: true; weekKey: string; endsAt: string; size: number; rows: Row[] };
-type AllBoard = { scope: "all"; rows: Row[]; you: { rank: number; points: number } | null; ahead: { name: string; points: number } | null; page: number; pages: number; total: number };
-const WEEK_SHOWN = 15;
+type ContestRow = { you: boolean; name: string; avatarUrl: string | null; points: number; days: number; qualified: boolean; rank: number; prize: number | null };
+type Progress = { days: number; claimDays: number; referrals: number };
+type ContestBoard = {
+  contest: { index: number; start: string; end: string; endsAt: string; status: "upcoming" | "live" | "ended"; today: string; dates: string[] };
+  poolG: number; prizeRanks: number; entered: number; qualified: number; need: Progress; rows: ContestRow[];
+  me: { verified: boolean; points: number; parts: Parts; progress: Progress; qualified: boolean; rank: number | null; prize: number | null; attended: (boolean | null)[] };
+};
+type AllBoard = { scope: "all"; rows: Row[]; you: { rank: number; points: number; parts: Parts } | null; ahead: { name: string; points: number } | null; page: number; pages: number; total: number };
 
 // Gold, silver and bronze, softened to sit with the rest of the palette.
 const MEDAL: Record<number, string> = { 1: "bg-[#f3e3b5] text-[#7a5a12]", 2: "bg-[#e3e6ea] text-[#475163]", 3: "bg-[#f0d9c8] text-[#87502c]" };
@@ -31,6 +37,12 @@ function timeLeft(endsAt: string) {
 
 const pts = (n: number) => n.toLocaleString("en");
 const word = (n: number) => (n === 1 ? "point" : "points");
+
+/** Where your points come from, on one quiet line. Claims and referrals only show once they have added something. */
+function PointsParts({ parts }: { parts: Parts }) {
+  const bits = [`Lessons ${pts(parts.lessons)}`, ...(parts.claims ? [`G$ claims ${pts(parts.claims)}`] : []), ...(parts.referrals ? [`Referrals ${pts(parts.referrals)}`] : [])];
+  return <p className="tabular mt-3 text-[13px] text-muted">{bits.join(" · ")}</p>;
+}
 
 /** One line of direction: how far to the next rank, or how far you lead. */
 function nudgeFor(rows: Row[], me: Row | undefined) {
@@ -72,8 +84,8 @@ export default function Leaderboard() {
   const api = useApi();
   const { data: me } = useMe();
   // The tab lives in the address (?tab=all) so a link or a refresh keeps it. The server never renders the lists, so this cannot mismatch.
-  const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "all" ? "all" : "week"));
-  const week = useQuery({ queryKey: ["leaderboard", "week"], queryFn: () => api<WeekBoard>("/api/leaderboard"), enabled: ok && tab === "week" });
+  const [tab, setTab] = useState<Tab>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "all" ? "all" : "contest"));
+  const contest = useQuery({ queryKey: ["contest"], queryFn: () => api<ContestBoard>("/api/contest"), enabled: ok && tab === "contest", staleTime: 30_000 });
   const [page, setPage] = useState(1);
   const all = useQuery({ queryKey: ["leaderboard", "all", page], queryFn: () => api<AllBoard>(`/api/leaderboard?scope=all&page=${page}`), enabled: ok && tab === "all", staleTime: 30_000, placeholderData: (prev) => prev });
 
@@ -84,7 +96,7 @@ export default function Leaderboard() {
 
   const switcher = (
     <div role="group" aria-label="Leaderboard period" className="flex w-full rounded-btn bg-sunken p-1 ring-1 ring-inset ring-line sm:inline-flex sm:w-auto">
-      {([["week", "This week", CalendarDays], ["all", "All time", Trophy]] as const).map(([t, label, Icon]) => (
+      {([["contest", "Two weeks", CalendarDays], ["all", "Overall", Trophy]] as const).map(([t, label, Icon]) => (
         <button key={t} type="button" aria-pressed={tab === t} onClick={() => pick(t)}
           className={cn("inline-flex flex-1 items-center justify-center gap-2 rounded-[9px] px-4 py-2.5 text-sm font-medium transition duration-200 sm:flex-none sm:py-2",
             tab === t ? "bg-surface text-ink shadow-card ring-1 ring-line" : "text-muted hover:text-ink")}>
@@ -95,47 +107,110 @@ export default function Leaderboard() {
   );
 
   const header = (
-    <PageHeader eyebrow={tab === "week" ? "This week" : "All time"} title="Leaderboard" action={switcher}
-      description={tab === "week" ? "Every finished lesson earns points, and the higher your accuracy, the more you earn. The top 3 share a G$ bonus when the week ends." : "Every lesson and checkpoint you have finished, at your best score. Only the weekly top 3 earn a bonus."} />
+    <PageHeader eyebrow={tab === "contest" ? undefined : "Overall"} title="Leaderboard" action={switcher}
+      description={tab === "contest" ? "Win by learning and inviting: lessons on 7 days, G$ claims on 3 days and 1 friend who counts. The top 10 who do all three share the prize." : "Every lesson and checkpoint you have finished, at your best score. Only the weekly top 3 earn a bonus."} />
   );
 
   return (
     <AppShell width="narrow">
       {header}
-      {tab === "week" ? <Weekly data={week.data} /> : <AllTime data={all.data} onPage={setPage} who={{ name: me?.displayName || me?.username || "You", avatarUrl: me?.avatarUrl ?? null }} />}
+      {tab === "contest" ? <Contest data={contest.data} /> : <AllTime data={all.data} onPage={setPage} who={{ name: me?.displayName || me?.username || "You", avatarUrl: me?.avatarUrl ?? null }} />}
     </AppShell>
   );
 }
 
-function Weekly({ data }: { data: WeekBoard | undefined }) {
+const dayLabel = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const gd = (n: number) => `${n.toLocaleString("en", { maximumFractionDigits: 2 })} G$`;
+
+/** One row of the contest, as a fine ledger line: rank, name, the prize for the top 10 who qualify, points. Everyone is ranked by points. */
+function ContestRowItem({ r }: { r: ContestRow }) {
+  return (
+    <li className={cn("flex items-center gap-3 px-4 py-2.5 sm:px-5", r.you && "bg-sage-50 shadow-[inset_2px_0_0_var(--sage-600)]")}>
+      <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-muted">{r.rank}</span>
+      <Avatar src={r.avatarUrl} name={r.name} size={28} className="shrink-0" />
+      <span className={cn("min-w-0 flex-1 truncate text-sm text-ink", r.you ? "font-semibold" : "font-medium")}>{r.you ? "You" : r.name}</span>
+      {r.prize !== null && <span className="tabular shrink-0 rounded-full bg-sage-100 px-2 py-px text-[11px] font-semibold text-sage-700">{gd(r.prize)}</span>}
+      <span className="tabular w-10 shrink-0 text-right text-sm font-semibold text-ink">{pts(r.points)}<span className="sr-only"> points</span></span>
+    </li>
+  );
+}
+
+/** One thing a prize needs: a tick when it is done, and how far along you are. */
+function Need({ done, label, value }: { done: boolean; label: string; value: string }) {
+  return (
+    <li className="flex items-center justify-between gap-3 text-sm">
+      <span className="flex items-center gap-2 text-ink-2">
+        <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-full", done ? "bg-sage-600 text-white" : "border border-line-strong")}>{done && <Check size={11} strokeWidth={3} aria-hidden />}</span>
+        {label}
+      </span>
+      <span className="tabular font-medium text-ink">{value}<span className="sr-only">{done ? ", done" : ""}</span></span>
+    </li>
+  );
+}
+
+function Contest({ data }: { data: ContestBoard | undefined }) {
   if (!data) return <ListSkeleton />;
-  if (!data.joined) {
+  const { contest, me } = data;
+  const startsIn = Math.max(1, Math.round((Date.parse(`${contest.start}T00:00:00Z`) - Date.parse(`${contest.today}T00:00:00Z`)) / 86400_000));
+  if (contest.status === "upcoming") {
     return (
-      <EmptyState icon={Users} title="You are not in a group yet" className="mt-8" action={<ButtonLink href="/learn">Start a lesson</ButtonLink>}>
-        Finish a lesson today to join this week&apos;s group.
-      </EmptyState>
+      <Card className="mt-8 p-5 sm:p-6">
+        <p className="text-[13px] font-medium text-muted">Next contest</p>
+        <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink">Starts in {startsIn} day{startsIn === 1 ? "" : "s"}</p>
+        <p className="mt-2 text-sm text-ink-2">Lessons on 7 of the 14 days, a G$ claim on 3 days and 1 friend who counts.{data.poolG > 0 ? ` The top ${data.prizeRanks} share ${gd(data.poolG)}.` : ""}</p>
+        {!me.verified && <Notice tone="info" className="mt-4" title="Verify to enter">Only verified people can win. A quick GoodDollar face check takes a minute.</Notice>}
+      </Card>
     );
   }
-  const me = data.rows.find((r) => r.you);
-  const left = timeLeft(data.endsAt);
-  const nudge = nudgeFor(data.rows, me);
+  if (contest.status === "ended") {
+    return (
+      <Card className="mt-8 p-5 sm:p-6">
+        <p className="text-[13px] font-medium text-muted">Contest</p>
+        <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink">The last contest has ended</p>
+        <p className="mt-2 text-sm text-ink-2">The next one has not been scheduled yet. Your points still count on Overall.</p>
+      </Card>
+    );
+  }
+  const left = timeLeft(contest.endsAt);
+  const need = data.need;
+  const status = !me.verified ? null : me.qualified ? (me.prize ? `On course for ${gd(me.prize)}` : `You qualify. Reach the top ${data.prizeRanks} of those who do to win.`) : "Finish the list below to qualify for a prize.";
   return (
     <>
       <Card className="mt-8 p-5 sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-[13px] font-medium text-muted">Your rank</p>
-            <p className="tabular mt-1.5 text-[2.5rem] font-semibold leading-none tracking-[-0.03em] text-ink">{me ? `#${me.rank}` : "Not ranked"} {me && <span className="text-sm font-medium tracking-normal text-muted">of {data.size}</span>}</p>
+                        <p className="tabular text-[2.5rem] font-semibold leading-none tracking-[-0.03em] text-ink">{me.verified && me.rank !== null ? `#${me.rank}` : me.verified ? "Not ranked" : "Not entered"}{me.verified && me.rank !== null && <span className="text-sm font-medium tracking-normal text-muted"> of {data.entered}</span>}</p>
           </div>
-          <p aria-label={`Ends in ${left.n} ${left.unit}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-sm font-semibold text-ink"><CalendarDays size={18} strokeWidth={1.75} aria-hidden className="text-muted" /><span className="tabular" aria-hidden>{left.n} {left.unit} left</span></p>
+          <p aria-label={`Ends in ${left.n} ${left.unit}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-sm font-semibold text-ink"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /><span className="tabular">{left.n}</span> {left.unit} left</p>
         </div>
-        {nudge && <p className="mt-4 border-t border-line pt-3 text-sm font-medium text-sage-700">{nudge}</p>}
+        <PointsParts parts={me.parts} />
+        {status && <p className="mt-4 border-t border-line pt-3 text-sm font-medium text-sage-700">{status}</p>}
+        {!me.verified && <Notice tone="info" className="mt-4" title="Verify to enter">Only verified people can win. Your points still count on Overall.</Notice>}
+        {me.verified && (
+          <ul className="mt-4 grid gap-2" aria-label="What you need to win a prize">
+            <Need done={me.progress.days >= need.days} label="Days with a lesson" value={`${me.progress.days} of ${need.days}`} />
+            <Need done={me.progress.claimDays >= need.claimDays} label="Days with a G$ claim" value={`${me.progress.claimDays} of ${need.claimDays}`} />
+            {need.referrals > 0 && <Need done={me.progress.referrals >= need.referrals} label="Friends who count" value={`${me.progress.referrals} of ${need.referrals}`} />}
+          </ul>
+        )}
+        {me.verified && (
+          <div className="mt-4">
+            <ul className="flex gap-1" aria-label="Your 14 days">
+              {me.attended.map((x, i) => (
+                <li key={i} aria-label={`${dayLabel(contest.dates[i])}: ${x === null ? "not yet" : x ? "had a lesson" : "no lesson"}`}
+                  className={cn("h-2 flex-1 rounded-full", x === true ? "bg-sage-600" : "bg-line-strong/60")} />
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="mt-3 text-xs text-muted">{data.poolG > 0 ? `${gd(data.poolG)} shared by the top ${data.prizeRanks}` : "Prize to be announced"}</p>
       </Card>
 
-      {/* overflow-clip keeps the rounded corners without stopping the "You" row from sticking while you scroll. */}
-      <Card className="mt-6 overflow-clip">
-        <ol className="divide-y divide-line">{data.rows.filter((r) => r.rank <= WEEK_SHOWN || r.you).map((r) => <RankRow key={r.wallet + r.rank} r={r} bonusLine />)}</ol>
-      </Card>
+      {data.rows.length === 0 ? (
+        <EmptyState icon={Users} title="Nobody is in yet" className="mt-6" action={<ButtonLink href="/learn">Start a lesson</ButtonLink>}>Pass a lesson today to be first on the board.</EmptyState>
+      ) : (
+        <ul className="mt-5 divide-y divide-line/70 overflow-clip rounded-card border border-line bg-surface">{data.rows.map((r, i) => <ContestRowItem key={i} r={r} />)}</ul>
+      )}
     </>
   );
 }
@@ -165,6 +240,7 @@ function AllTime({ data, who, onPage }: { data: AllBoard | undefined; onPage: (n
               </div>
               <p className="shrink-0 text-right text-[13px] font-medium text-muted">Points<span className="tabular mt-1.5 block text-base font-semibold text-ink">{pts(mine.points)}</span></p>
             </div>
+            <PointsParts parts={mine.parts} />
             {nudge && <p className="mt-4 border-t border-line pt-3 text-sm font-medium text-sage-700">{nudge}</p>}
           </>
         ) : (

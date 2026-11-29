@@ -3,6 +3,8 @@ import { db } from "./db";
 import { weekKey } from "./streak";
 import { nameFor, avatarUrlFor } from "./profile";
 import { POINTS_PER_CHECKPOINT, POINTS_PER_LESSON, pointsFor } from "./points";
+import { CLAIM_POINTS, REFERRAL_CAP, REFERRAL_POINTS, partsOf, type Parts } from "./boardPoints";
+import { referralsEnabled } from "./referrals";
 
 export { POINTS_PER_CHECKPOINT, POINTS_PER_LESSON };
 
@@ -79,37 +81,63 @@ export const ALL_TIME_PAGE = 20;
 /** The weekly board shows the top of the group only; the learner's own row is added when they are lower. */
 export const WEEK_SHOWN = 15;
 const ALL_TIME_TTL_MS = 60_000;
-let allTimeCache: { at: number; rows: { userId: string; wallet: string; name: string; avatarUrl: string | null; points: number }[] } | null = null;
+let allTimeCache: { at: number; rows: { userId: string; wallet: string; name: string; avatarUrl: string | null; points: number; parts: Parts }[] } | null = null;
 
-/** Same points as a league week, summed over every lesson and checkpoint ever finished, each counted once at its best score. Mirrors pointsFor. */
-const POINTS_SQL = `SELECT "userId", SUM(pts)::bigint AS points
-  FROM (SELECT "userId", GREATEST(1, ROUND((CASE WHEN kind = 'checkpoint' THEN ${POINTS_PER_CHECKPOINT} ELSE ${POINTS_PER_LESSON} END) * LEAST(1, GREATEST(0, MAX(score)))::numeric)) AS pts
-        FROM lesson_attempts WHERE passed GROUP BY "userId", "lessonId", kind) t GROUP BY "userId"`;
+type PointsRow = { userId: string; lessons: bigint; claimdays: bigint; refs: bigint; points: bigint };
+const partsFromRow = (r: PointsRow) => partsOf(Number(r.lessons), Number(r.claimdays), Number(r.refs));
+
+/**
+ * The points on the Overall board, one row per learner: lessons + claims + referrals, the same formula as the contest (see boardPoints.ts, keep the numbers the same).
+ * - lessons: every lesson and checkpoint ever finished, each counted once at its best score. Mirrors pointsFor.
+ * - claims: one point for each day with a daily G$ claim (a UTC day).
+ * - referrals: invited people who count (they have claimed and passed a lesson, so they are verified), at most REFERRAL_CAP of them. None while referrals are off.
+ * Only people with a passed lesson are rows: claims and referrals add to a learner, they do not put anyone on the board alone.
+ */
+const pointsSql = () => {
+  const invites = referralsEnabled()
+    ? `(SELECT rf."referrerId" AS "userId", COUNT(*)::bigint AS n FROM referrals rf
+        WHERE rf."referrerId" IS NOT NULL
+          AND EXISTS (SELECT 1 FROM ubi_claims u WHERE u."userId" = rf."userId")
+          AND EXISTS (SELECT 1 FROM lesson_attempts a WHERE a."userId" = rf."userId" AND a.passed)
+          AND (SELECT "createdAt" FROM users WHERE id = rf."referrerId") < (SELECT "createdAt" FROM users WHERE id = rf."userId")
+        GROUP BY rf."referrerId")`
+    : `(SELECT NULL::text AS "userId", 0::bigint AS n WHERE false)`;
+  return `WITH l AS (
+      SELECT "userId", SUM(pts)::bigint AS lessons
+      FROM (SELECT "userId", GREATEST(1, ROUND((CASE WHEN kind = 'checkpoint' THEN ${POINTS_PER_CHECKPOINT} ELSE ${POINTS_PER_LESSON} END) * LEAST(1, GREATEST(0, MAX(score)))::numeric)) AS pts
+            FROM lesson_attempts WHERE passed GROUP BY "userId", "lessonId", kind) t GROUP BY "userId"),
+    c AS (SELECT "userId", COUNT(DISTINCT ("claimedAt" AT TIME ZONE 'UTC')::date)::bigint AS claimdays FROM ubi_claims GROUP BY "userId"),
+    r AS ${invites}
+    SELECT l."userId", l.lessons, COALESCE(c.claimdays, 0)::bigint AS claimdays, COALESCE(r.n, 0)::bigint AS refs,
+      (l.lessons + COALESCE(c.claimdays, 0) * ${CLAIM_POINTS} + LEAST(${REFERRAL_CAP}, COALESCE(r.n, 0)) * ${REFERRAL_POINTS})::bigint AS points
+    FROM l LEFT JOIN c USING ("userId") LEFT JOIN r USING ("userId")`;
+};
 
 /** The all-time board, 20 to a page over the top 200, plus the learner's own rank and who is just ahead of them. No prizes: only the weekly top 3 earn a bonus. */
 export async function allTimeLeaderboard(user: User, page = 1) {
   if (!allTimeCache || Date.now() - allTimeCache.at > ALL_TIME_TTL_MS) {
-    const top = await db.$queryRawUnsafe<{ userId: string; points: bigint }[]>(`${POINTS_SQL} ORDER BY points DESC, "userId" LIMIT ${ALL_TIME_LIMIT}`);
+    const top = await db.$queryRawUnsafe<PointsRow[]>(`${pointsSql()} ORDER BY points DESC, "userId" LIMIT ${ALL_TIME_LIMIT}`);
     const users = await db.user.findMany({ where: { id: { in: top.map((t) => t.userId) } }, select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true } });
     const byId = new Map(users.map((u) => [u.id, u]));
     allTimeCache = {
       at: Date.now(),
       rows: top.flatMap((t) => {
         const u = byId.get(t.userId);
-        return u ? [{ userId: t.userId, wallet: u.wallet, name: nameFor(u), avatarUrl: avatarUrlFor(u), points: Number(t.points) }] : [];
+        return u ? [{ userId: t.userId, wallet: u.wallet, name: nameFor(u), avatarUrl: avatarUrlFor(u), points: Number(t.points), parts: partsFromRow(t) }] : [];
       }),
     };
   }
   const all = allTimeCache.rows.map((r, i) => ({ ...r, rank: i + 1 }));
   const pages = Math.max(1, Math.ceil(all.length / ALL_TIME_PAGE));
   const at = Math.min(Math.max(1, Math.floor(page) || 1), pages);
-  const rows = all.slice((at - 1) * ALL_TIME_PAGE, at * ALL_TIME_PAGE);
+  // The breakdown is only for the person asking (below), so the rows of the list stay as they were.
+  const rows = all.slice((at - 1) * ALL_TIME_PAGE, at * ALL_TIME_PAGE).map(({ parts: _parts, ...r }) => r);
   const inList = all.find((r) => r.userId === user.id);
-  let you: { rank: number; points: number } | null = inList ? { rank: inList.rank, points: inList.points } : null;
+  let you: { rank: number; points: number; parts: Parts } | null = inList ? { rank: inList.rank, points: inList.points, parts: inList.parts } : null;
   if (!you) {
-    const mine = await db.$queryRawUnsafe<{ points: bigint; rank: bigint }[]>(
-      `WITH p AS (${POINTS_SQL}) SELECT points, (SELECT COUNT(*) FROM p p2 WHERE p2.points > p.points) + 1 AS rank FROM p WHERE "userId" = $1`, user.id);
-    if (mine[0]) you = { rank: Number(mine[0].rank), points: Number(mine[0].points) };
+    const mine = await db.$queryRawUnsafe<(PointsRow & { rank: bigint })[]>(
+      `WITH p AS (${pointsSql()}) SELECT *, (SELECT COUNT(*) FROM p p2 WHERE p2.points > p.points) + 1 AS rank FROM p WHERE "userId" = $1`, user.id);
+    if (mine[0]) you = { rank: Number(mine[0].rank), points: Number(mine[0].points), parts: partsFromRow(mine[0]) };
   }
   const ahead = inList && inList.rank > 1 ? all[inList.rank - 2] : null;
   return { rows, you, inList: Boolean(inList), page: at, pages, total: all.length, ahead: ahead ? { name: ahead.name, points: ahead.points } : null };
