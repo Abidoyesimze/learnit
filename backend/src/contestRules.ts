@@ -133,7 +133,7 @@ export function adviceFor(i: AdviceInput): Advice {
   const left = i.daysLeft, p = i.progress, n = i.need;
   const needD = Math.max(0, n.days - p.days), needC = Math.max(0, n.claimDays - p.claimDays), needI = Math.max(0, n.referrals - p.referrals);
   const reachable = needD <= left && needC <= left && (needI === 0 || left >= 2);
-  if (!reachable) return { kind: "out", text: "This contest is out of reach, but your points still count on Overall. The next one starts fresh.", cta: null };
+  if (!reachable) return { kind: "out", text: "Your points still count on Overall, and the next contest starts fresh.", cta: null };
   const options: { id: Cta; slack: number; order: number }[] = [];
   if (needD) options.push({ id: "lesson", slack: left - needD, order: 0 });
   if (needI) options.push({ id: "invite", slack: left - 2, order: 1 });
@@ -142,7 +142,7 @@ export function adviceFor(i: AdviceInput): Advice {
   const top = options[0].id;
   if (top === "lesson") return { kind: "next", cta: i.todayLesson ? null : "lesson", text: i.todayLesson ? `Come back tomorrow for a lesson. You need ${plural(needD, "more lesson day")}.` : `Do a lesson today. You need ${plural(needD, "more lesson day")} and have ${plural(left, "day")} left.` };
   if (top === "claim") return { kind: "next", cta: i.todayClaim ? null : "claim", text: i.todayClaim ? `Claim your daily UBI again tomorrow. You need ${plural(needC, "more claim day")}.` : `Claim your daily UBI today. You need ${plural(needC, "more claim day")}.` };
-  return { kind: "next", cta: "invite", text: `Invite a friend. They have to verify, claim and take a lesson, so start soon: ${plural(left, "day")} left.` };
+  return { kind: "next", cta: "invite", text: `Invite a friend: they need to verify, claim and take a lesson. ${plural(left, "day")} left.` };
 }
 
 export type Entry = { userId: string; points: number; days: number; qualified: boolean };

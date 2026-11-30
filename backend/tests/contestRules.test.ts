@@ -152,12 +152,12 @@ describe("adviceFor: what to tell a person about their own contest", () => {
   it("asks for an invite when that has the least room, judged on about 2 days for a friend to get going", () => {
     const r = a({ progress: { days: 7, claimDays: 3, referrals: 0 }, daysLeft: 2 });
     expect(r).toMatchObject({ kind: "next", cta: "invite" });
-    expect(r.text).toContain("2 days left");
+    expect(r.text).toBe("Invite a friend: they need to verify, claim and take a lesson. 2 days left.");
   });
   it("says a prize is out of reach once there are not enough days left", () => {
     const r = a({ progress: { days: 2, claimDays: 1, referrals: 0 }, daysLeft: 3 }); // needs 5 more lesson days in 3
     expect(r).toMatchObject({ kind: "out", cta: null });
-    expect(r.text).toContain("still count on Overall");
+    expect(r.text).toBe("Your points still count on Overall, and the next contest starts fresh.");
   });
   it("cannot invite anyone with a single day left", () => {
     expect(a({ progress: { days: 7, claimDays: 3, referrals: 0 }, daysLeft: 1 }).kind).toBe("out");

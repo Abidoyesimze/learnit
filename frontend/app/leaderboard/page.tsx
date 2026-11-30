@@ -102,7 +102,7 @@ export default function Leaderboard() {
 
   const header = (
     <PageHeader eyebrow={tab === "contest" ? undefined : "Overall"} title="Leaderboard" action={switcher}
-      description={tab === "contest" ? "To win a prize, do all three. Do a lesson on at least 7 days. Claim your daily UBI on at least 3 days. Invite at least 1 friend who verifies, claims and takes a lesson. The top 10 who do all three share the prize." : "Points from every lesson and checkpoint, at your best score. Add 1 point for each day you claim your daily UBI, and 5 for each friend who counts, up to 3 friends."} />
+      description={tab === "contest" ? "To win, do all three: a lesson on at least 7 days, a UBI claim on at least 3 days, and at least 1 friend." : "Lessons and checkpoints at your best score, 1 point for each daily UBI claim, 5 for each friend who counts (up to 3)."} />
   );
 
   return (
@@ -170,7 +170,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
       <Card className="mt-8 p-5 sm:p-6">
         <p className="text-[13px] font-medium text-muted">Next contest</p>
         <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink">Starts in {startsIn} day{startsIn === 1 ? "" : "s"}</p>
-        <p className="mt-2 text-sm text-ink-2">Do a lesson on at least 7 days, claim your daily UBI on at least 3 days and invite at least 1 friend. The top {data.prizeRanks} who do all three share a pool of {gd(data.prizeG)}.</p>
+        <p className="mt-2 text-sm text-ink-2">The top {data.prizeRanks} who do all three share {gd(data.prizeG)}.</p>
         {!me.verified && <Notice tone="info" className="mt-4" title="Verify to enter">Only verified people can win. A quick GoodDollar face check takes a minute.</Notice>}
       </Card>
     );
@@ -212,7 +212,8 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
             {need.referrals > 0 && <Bar label="Friends" n={me.progress.referrals} total={need.referrals} />}
           </ul>
         )}
-        <p className="mt-4 text-xs text-muted">A pool of {gd(data.prizeG)} shared by the top {data.prizeRanks}. Paid after the contest ends.</p>
+        {me.verified && need.referrals > 0 && me.progress.referrals < need.referrals && <p className="mt-2 text-xs text-muted">A friend counts once they verify, claim and take a lesson.</p>}
+        <p className="mt-4 text-xs text-muted">{gd(data.prizeG)} shared by the top {data.prizeRanks}, paid after the contest ends.</p>
       </Card>
 
       {data.rows.length === 0 ? (
