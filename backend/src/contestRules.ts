@@ -89,10 +89,11 @@ export type Progress = { days: number; claimDays: number; referrals: number };
 export const qualified = (p: Progress, need: Needs) => p.days >= need.days && p.claimDays >= need.claimDays && p.referrals >= need.referrals;
 
 /**
- * The prize is a fixed 500,000 G$, shared by the top 10 who qualify. That is $50 at about 10,000 G$ to the dollar. It is set here and not in an
- * environment setting, so the page, the email and the payout script cannot disagree. To change it, change it here, and update the email and the flyer.
+ * The prize is a fixed 400,000 G$, shared by the top 10 who qualify. That is about $50: the G$ price was about $0.000125 on 30 Nov 2026, or roughly 8,000 G$
+ * to the dollar. It is set here and not in an environment setting, so the page, the email and the payout script cannot disagree. The price moves, so
+ * 400,000 G$ will not stay exactly $50. To change it, change it here, and update the email and the flyer.
  */
-export const CONTEST_PRIZE_G = 500_000;
+export const CONTEST_PRIZE_G = 400_000;
 
 export type Cta = "verify" | "lesson" | "claim" | "invite";
 export type Advice = { kind: "next" | "qualified" | "out"; text: string; cta: Cta | null };

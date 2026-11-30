@@ -177,12 +177,12 @@ describe("adviceFor: what to tell a person about their own contest", () => {
 });
 
 describe("the prize", () => {
-  it("is a fixed 500,000 G$ ($50 at about 10,000 G$ to the dollar), with no setting to change it", () => {
-    expect(CONTEST_PRIZE_G).toBe(500_000);
+  it("is a fixed 400,000 G$ (about $50 at the 30 Nov 2026 price of roughly 8,000 G$ to the dollar), with no setting to change it", () => {
+    expect(CONTEST_PRIZE_G).toBe(400_000);
   });
-  it("splits 500,000 G$ across the top 10 exactly", () => {
+  it("splits 400,000 G$ across the top 10 exactly", () => {
     const parts = prizeAmounts(CONTEST_PRIZE_G);
-    expect(parts).toEqual([125000, 90000, 70000, 55000, 45000, 35000, 30000, 25000, 15000, 10000]);
-    expect(parts.reduce((x, y) => x + y, 0)).toBe(500_000);
+    expect(parts).toEqual([100000, 72000, 56000, 44000, 36000, 28000, 24000, 20000, 12000, 8000]);
+    expect(parts.reduce((x, y) => x + y, 0)).toBe(400_000);
   });
 });

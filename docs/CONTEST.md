@@ -19,7 +19,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
   - Only people who passed a lesson are on a board. A claim or an invite alone does not put anyone on it.
 - **A day** is the day on the learner's own clock (the same day their streak uses), taken from each passed attempt's local date. It counts toward the 7 if the learner passed a lesson or checkpoint that day.
 - **Ranking:** everyone is ranked by points, then by days with a lesson, then by id so ties never flip. The prize goes by place among the people who qualify: the first qualifier gets the top share, and so on. A day missed costs nothing except that it is one fewer of the 7.
-- **Prizes:** the prize is a fixed **500,000 G$** (`CONTEST_PRIZE_G` in `contestRules.ts`, about $50 at 10,000 G$ to the dollar), shown on the page in G$ and paid after the contest ends. It is set in code, not in an environment setting, so the page, the email and the payout script cannot disagree. `prizeAmounts(total)` splits it by the shares, rounded down to 2 decimals. The ten prizes are 125,000, 90,000, 70,000, 55,000, 45,000, 35,000, 30,000, 25,000, 15,000 and 10,000 G$. If fewer than 10 people qualify, the unused shares are not paid out.
+- **Prizes:** the prize is a fixed **400,000 G$** (`CONTEST_PRIZE_G` in `contestRules.ts`, about $50: the G$ price was about $0.000125 on 30 Nov 2026, roughly 8,000 G$ to the dollar, and it moves), shown on the page in G$ and paid after the contest ends. It is set in code, not in an environment setting, so the page, the email and the payout script cannot disagree. `prizeAmounts(total)` splits it by the shares, rounded down to 2 decimals. The ten prizes are 100,000, 72,000, 56,000, 44,000, 36,000, 28,000, 24,000, 20,000, 12,000 and 8,000 G$. If fewer than 10 people qualify, the unused shares are not paid out.
 
 ## The leaderboard page
 
@@ -47,7 +47,7 @@ npx tsx --env-file=../.env scripts/finalize-contest.mts --start 2026-11-30 --sen
 
 Only people who qualify are considered. Winners are checked on-chain at that moment (a winner who is no longer verified, or is flagged, is skipped and the next person moves up). Prizes are paid as reward-pool vouchers, one per person per contest, so running it twice never pays twice.
 
-**Voucher caps.** The rewards pool limits one person to 950 G$ a day and 1,400 G$ a week. A prize above the daily cap is capped on the voucher and the rest is listed for you to pay by hand. The prize is 500,000 G$, so every prize is above the cap (the smallest is 10,000 G$). The pool also has to hold 500,000 G$, and its daily budget has to allow it. Decide how to pay: raise the pool's caps for the contest, or send the G$ directly.
+**Voucher caps.** The rewards pool limits one person to 950 G$ a day and 1,400 G$ a week. A prize above the daily cap is capped on the voucher and the rest is listed for you to pay by hand. The prize is 400,000 G$, so every prize is above the cap (the smallest is 8,000 G$). The pool also has to hold 400,000 G$, and its daily budget has to allow it. Decide how to pay: raise the pool's caps for the contest, or send the G$ directly.
 
 ## Open questions
 
