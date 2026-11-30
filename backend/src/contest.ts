@@ -4,12 +4,12 @@ import { nameFor, avatarUrlFor } from "./profile";
 import { pointsFor } from "./points";
 import { partsOf, totalOf, type Parts } from "./boardPoints";
 import { countedReferrals, referralsEnabled } from "./referrals";
-import { addDays, adviceFor, contestPrizeUsd, contestWindow, needs, prizeAmounts, qualified, rankContest, utcDay, PRIZE_RANKS, type ContestWindow, type Progress } from "./contestRules";
+import { addDays, adviceFor, CONTEST_PRIZE_G, contestWindow, needs, prizeAmounts, qualified, rankContest, utcDay, PRIZE_RANKS, type ContestWindow, type Progress } from "./contestRules";
 
 export const CONTEST_SHOWN = 25; // rows sent to the app: the top of the board, plus the person asking
 
 /** `rank` is the place on the board, for everyone. `prizeRank` is the place among the people who qualify for a prize, and the prize goes by that. */
-/** `prize` is in US dollars (see contestPrizeUsd): the share this person is on course for, for the top 10 who qualify. */
+/** `prize` is in G$ (see CONTEST_PRIZE_G): the share this person is on course for, for the top 10 who qualify. */
 export type ContestRow = { userId: string; name: string; avatarUrl: string | null; points: number; days: number; qualified: boolean; rank: number; prizeRank: number | null; prize: number | null };
 
 /**
@@ -78,7 +78,7 @@ export async function rankedContest(w: ContestWindow, now: Date) {
   const entered = ids.filter((id) => verified.has(id));
   const users = await db.user.findMany({ where: { id: { in: entered } }, select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true } });
   const byId = new Map(users.map((u) => [u.id, u]));
-  const prizes = prizeAmounts(contestPrizeUsd());
+  const prizes = prizeAmounts(CONTEST_PRIZE_G);
   const ranked = rankContest(entered.map((id) => {
     const p = progress.get(id) ?? { days: 0, claimDays: 0, referrals: 0 };
     return { userId: id, points: points.get(id) ?? 0, days: p.days, qualified: qualified(p, need) };
@@ -114,7 +114,7 @@ export async function contestBoard(user: User, now = new Date()) {
   const near = (r: ContestRow) => r.rank <= CONTEST_SHOWN || (mine !== null && Math.abs(r.rank - mine.rank) <= 2);
   return {
     contest: { index: w.index, start: w.start, end: w.end, endsAt: w.endsAt, status: w.status, today: todayUtc, dates: w.dates },
-    prizeUsd: contestPrizeUsd(),
+    prizeG: CONTEST_PRIZE_G,
     prizeRanks: PRIZE_RANKS,
     entered: rows.length,
     qualified: qualifiers.length,

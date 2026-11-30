@@ -18,7 +18,7 @@ type Progress = { days: number; claimDays: number; referrals: number };
 type Advice = { kind: "next" | "qualified" | "out"; text: string; cta: "verify" | "lesson" | "claim" | "invite" | null };
 type ContestBoard = {
   contest: { index: number; start: string; end: string; endsAt: string; status: "upcoming" | "live" | "ended"; today: string; dates: string[] };
-  prizeUsd: number; prizeRanks: number; entered: number; qualified: number; need: Progress; rows: ContestRow[];
+  prizeG: number; prizeRanks: number; entered: number; qualified: number; need: Progress; rows: ContestRow[];
   me: { verified: boolean; points: number; progress: Progress; qualified: boolean; rank: number | null; prize: number | null; advice: Advice };
 };
 type AllBoard = { scope: "all"; rows: Row[]; you: { rank: number; points: number } | null; ahead: { name: string; points: number } | null; page: number; pages: number; total: number };
@@ -113,7 +113,7 @@ export default function Leaderboard() {
   );
 }
 
-const usd = (n: number, cents = false) => n.toLocaleString("en", { style: "currency", currency: "USD", minimumFractionDigits: cents || !Number.isInteger(n) ? 2 : 0, maximumFractionDigits: 2 });
+const gd = (n: number) => `${n.toLocaleString("en")} G$`;
 
 /** One row of the contest, as a fine ledger line: rank, name, the money on course for the top 10 who qualify, points. Everyone is ranked by points. */
 function ContestRowItem({ r }: { r: ContestRow }) {
@@ -122,7 +122,7 @@ function ContestRowItem({ r }: { r: ContestRow }) {
       <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-muted">{r.rank}</span>
       <Avatar src={r.avatarUrl} name={r.name} size={28} className="shrink-0" />
       <span className={cn("min-w-0 flex-1 truncate text-sm text-ink", r.you ? "font-semibold" : "font-medium")}>{r.you ? "You" : r.name}</span>
-      {r.prize !== null && <span className="tabular shrink-0 rounded-full bg-sage-100 px-2 py-px text-[11px] font-semibold text-sage-700">{usd(r.prize, true)}</span>}
+      {r.prize !== null && <span className="tabular shrink-0 rounded-full bg-sage-100 px-2 py-px text-[11px] font-semibold text-sage-700">{gd(r.prize)}</span>}
       <span className="tabular w-10 shrink-0 text-right text-sm font-semibold text-ink">{pts(r.points)}<span className="sr-only"> points</span></span>
     </li>
   );
@@ -170,7 +170,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
       <Card className="mt-8 p-5 sm:p-6">
         <p className="text-[13px] font-medium text-muted">Next contest</p>
         <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink">Starts in {startsIn} day{startsIn === 1 ? "" : "s"}</p>
-        <p className="mt-2 text-sm text-ink-2">Learn on 7 of the 14 days, claim your G$ on 3 days and invite 1 friend. The top {data.prizeRanks} who do all three share {usd(data.prizeUsd)} in G$.</p>
+        <p className="mt-2 text-sm text-ink-2">Learn on 7 of the 14 days, claim your G$ on 3 days and invite 1 friend. The top {data.prizeRanks} who do all three share {gd(data.prizeG)}.</p>
         {!me.verified && <Notice tone="info" className="mt-4" title="Verify to enter">Only verified people can win. A quick GoodDollar face check takes a minute.</Notice>}
       </Card>
     );
@@ -201,7 +201,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
         </div>
         <div className={cn("mt-4 rounded-card border p-4", a.kind === "out" || !me.verified ? "border-line bg-sunken" : "border-sage-100 bg-sage-50")}>
           <p className={cn("text-[11px] font-semibold uppercase tracking-[0.08em]", a.kind === "out" || !me.verified ? "text-muted" : "text-sage-700")}>{ADVICE_TITLE[a.kind]}</p>
-          {me.prize !== null && <p className="mt-1 text-[15px] font-semibold text-ink">On course for {usd(me.prize, true)}</p>}
+          {me.prize !== null && <p className="mt-1 text-[15px] font-semibold text-ink">On course for {gd(me.prize)}</p>}
           <p className={cn("text-[15px] text-ink", me.prize !== null ? "mt-0.5 font-normal text-ink-2" : "mt-1 font-semibold")}>{a.text}</p>
           {a.cta && <ButtonLink href={CTA[a.cta].href} size="md" className="mt-3">{CTA[a.cta].label}</ButtonLink>}
         </div>
@@ -212,7 +212,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
             {need.referrals > 0 && <Bar label="Friends" n={me.progress.referrals} total={need.referrals} />}
           </ul>
         )}
-        <p className="mt-4 text-xs text-muted">{usd(data.prizeUsd)} in G$ shared by the top {data.prizeRanks}. Paid after the contest ends.</p>
+        <p className="mt-4 text-xs text-muted">{gd(data.prizeG)} shared by the top {data.prizeRanks}. Paid after the contest ends.</p>
       </Card>
 
       {data.rows.length === 0 ? (

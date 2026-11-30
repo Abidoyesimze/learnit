@@ -20,8 +20,6 @@ export function contestStarts(raw = process.env.CONTEST_STARTS || process.env.CO
   for (const d of dates) if (!out.length || ms(d) - ms(out[out.length - 1]) >= CONTEST_DAYS * DAY_MS) out.push(d);
   return out.length ? out : ["2026-11-30"];
 }
-/** The total G$ to share, per contest. 0 until it is set. */
-export const contestPoolG = () => { const n = Number(process.env.CONTEST_POOL_G); return Number.isFinite(n) && n > 0 ? n : 0; };
 export const contestShares = () => {
   const raw = (process.env.CONTEST_SHARES ?? "").split(",").map((x) => Number(x.trim())).filter((x) => Number.isFinite(x) && x > 0);
   return raw.length === PRIZE_RANKS ? raw : DEFAULT_SHARES;
@@ -91,10 +89,10 @@ export type Progress = { days: number; claimDays: number; referrals: number };
 export const qualified = (p: Progress, need: Needs) => p.days >= need.days && p.claimDays >= need.claimDays && p.referrals >= need.referrals;
 
 /**
- * The prize in US dollars, as shown on the page. The G$ amount is worked out from the G$ price on the day the winners are paid, so the page never
- * promises a G$ figure that the price can move. CONTEST_PRIZE_USD overrides it.
+ * The prize is a fixed 500,000 G$, shared by the top 10 who qualify. That is $50 at about 10,000 G$ to the dollar. It is set here and not in an
+ * environment setting, so the page, the email and the payout script cannot disagree. To change it, change it here, and update the email and the flyer.
  */
-export const contestPrizeUsd = () => { const n = Number(process.env.CONTEST_PRIZE_USD); return Number.isFinite(n) && n > 0 ? n : 50; };
+export const CONTEST_PRIZE_G = 500_000;
 
 export type Cta = "verify" | "lesson" | "claim" | "invite";
 export type Advice = { kind: "next" | "qualified" | "out"; text: string; cta: Cta | null };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { CONTEST_DAYS, DEFAULT_SHARES, adviceFor, contestPrizeUsd, type AdviceInput, MIN_CLAIM_DAYS, MIN_DAYS, MIN_REFERRALS, PRIZE_RANKS, contestStarts, contestWindow, lastEndedWindow, needs, prizeAmounts, qualified, rankContest, windowStarting } from "../src/contestRules";
+import { CONTEST_DAYS, DEFAULT_SHARES, adviceFor, CONTEST_PRIZE_G, type AdviceInput, MIN_CLAIM_DAYS, MIN_DAYS, MIN_REFERRALS, PRIZE_RANKS, contestStarts, contestWindow, lastEndedWindow, needs, prizeAmounts, qualified, rankContest, windowStarting } from "../src/contestRules";
 
 const A = ["2026-11-30", "2027-01-11"]; // two contests, with a gap of four weeks between them
 
@@ -176,20 +176,13 @@ describe("adviceFor: what to tell a person about their own contest", () => {
   });
 });
 
-describe("contestPrizeUsd", () => {
-  it("is $50 unless CONTEST_PRIZE_USD says otherwise", () => {
-    const old = process.env.CONTEST_PRIZE_USD;
-    delete process.env.CONTEST_PRIZE_USD;
-    expect(contestPrizeUsd()).toBe(50);
-    process.env.CONTEST_PRIZE_USD = "80";
-    expect(contestPrizeUsd()).toBe(80);
-    process.env.CONTEST_PRIZE_USD = "nope";
-    expect(contestPrizeUsd()).toBe(50);
-    if (old === undefined) delete process.env.CONTEST_PRIZE_USD; else process.env.CONTEST_PRIZE_USD = old;
+describe("the prize", () => {
+  it("is a fixed 500,000 G$ ($50 at about 10,000 G$ to the dollar), with no setting to change it", () => {
+    expect(CONTEST_PRIZE_G).toBe(500_000);
   });
-  it("splits $50 across the top 10 exactly, in dollars", () => {
-    const parts = prizeAmounts(50);
-    expect(parts).toEqual([12.5, 9, 7, 5.5, 4.5, 3.5, 3, 2.5, 1.5, 1]);
-    expect(parts.reduce((x, y) => x + y, 0)).toBe(50);
+  it("splits 500,000 G$ across the top 10 exactly", () => {
+    const parts = prizeAmounts(CONTEST_PRIZE_G);
+    expect(parts).toEqual([125000, 90000, 70000, 55000, 45000, 35000, 30000, 25000, 15000, 10000]);
+    expect(parts.reduce((x, y) => x + y, 0)).toBe(500_000);
   });
 });
