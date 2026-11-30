@@ -7,7 +7,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 - **Two weeks, on the dates you set.** A contest is 14 days. It runs only on the start dates in `CONTEST_STARTS`. A contest does not start when the last one ends: add the next date when you want it, and nothing runs in between. In a gap the app shows when the next one starts, and after the last scheduled one it says the contest has ended.
 - **Everyone with points is on the board.** Only people with a valid GoodDollar verification (or a daily claim, which needs one) are listed, and only they can win. Unverified people see a prompt to verify.
 - **A prize takes both learning and inviting.** To be eligible you need all three: a lesson or checkpoint passed on at least **7 of the 14 days** (not in a row), a daily G$ claim on at least **3 days**, and at least **1 counted invite** made during the contest. Nobody wins by lessons alone or invites alone. While referrals are switched off the invite is waived. Everyone still gets points and a place on the board.
-- **Top 10 who qualify share the pool.** The ten highest-ranked people who qualify win a share of the pool. Shares, rank 1 first: 25, 18, 14, 11, 9, 7, 6, 5, 3, 2 percent.
+- **Top 10 who qualify share the pool.** The ten highest-ranked people who qualify win a share of the pool. Shares, rank 1 first: 15, 13, 12, 11, 10, 9, 8, 8, 7, 7 percent, so first place gets 60,000 G$ and tenth gets 28,000 G$.
 - **Leaderboard tabs:** "Two weeks" is this contest. "Overall" is the all-time board. The weekly group league is gone: its payout and its midweek nudge no longer run.
 
 ## How it is calculated
@@ -19,7 +19,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
   - Only people who passed a lesson are on a board. A claim or an invite alone does not put anyone on it.
 - **A day** is the day on the learner's own clock (the same day their streak uses), taken from each passed attempt's local date. It counts toward the 7 if the learner passed a lesson or checkpoint that day.
 - **Ranking:** everyone is ranked by points, then by days with a lesson, then by id so ties never flip. The prize goes by place among the people who qualify: the first qualifier gets the top share, and so on. A day missed costs nothing except that it is one fewer of the 7.
-- **Prizes:** the prize is a fixed **400,000 G$** (`CONTEST_PRIZE_G` in `contestRules.ts`, about $50: the G$ price was about $0.000125 on 30 Nov 2026, roughly 8,000 G$ to the dollar, and it moves), shown on the page in G$ and paid after the contest ends. It is set in code, not in an environment setting, so the page, the email and the payout script cannot disagree. `prizeAmounts(total)` splits it by the shares, rounded down to 2 decimals. The ten prizes are 100,000, 72,000, 56,000, 44,000, 36,000, 28,000, 24,000, 20,000, 12,000 and 8,000 G$. If fewer than 10 people qualify, the unused shares are not paid out.
+- **Prizes:** the prize is a fixed **400,000 G$** (`CONTEST_PRIZE_G` in `contestRules.ts`, about $50: the G$ price was about $0.000125 on 30 Nov 2026, roughly 8,000 G$ to the dollar, and it moves), shown on the page in G$ and paid after the contest ends. It is set in code, not in an environment setting, so the page, the email and the payout script cannot disagree. `prizeAmounts(total)` splits it by the shares, rounded down to 2 decimals. The ten prizes are 60,000, 52,000, 48,000, 44,000, 40,000, 36,000, 32,000, 32,000, 28,000 and 28,000 G$. If fewer than 10 people qualify, the unused shares are not paid out.
 
 ## The leaderboard page
 
@@ -34,7 +34,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 | Setting | What it does | Default |
 |---|---|---|
 | `CONTEST_STARTS` | Start dates of the contests, comma-separated `YYYY-MM-DD`. A date that falls inside the 14 days of the one before it is ignored. `CONTEST_START` (one date) still works. | `2026-11-30` |
-| `CONTEST_SHARES` | Ten comma-separated percentages, rank 1 first | `25,18,14,11,9,7,6,5,3,2` |
+| `CONTEST_SHARES` | Ten comma-separated percentages, rank 1 first | `15,13,12,11,10,9,8,8,7,7` |
 
 ## Paying the winners
 
@@ -48,7 +48,7 @@ npx tsx --env-file=../.env scripts/finalize-contest.mts --start 2026-11-30 --sen
 
 Only people who qualify are considered. Winners are checked on-chain at that moment (a winner who is no longer verified, or is flagged, is skipped and the next person moves up). Prizes are paid as reward-pool vouchers, one per person per contest, so running it twice never pays twice.
 
-**Voucher caps.** The rewards pool limits one person to 950 G$ a day and 1,400 G$ a week. A prize above the daily cap is capped on the voucher and the rest is listed for you to pay by hand. The prize is 400,000 G$, so every prize is above the cap (the smallest is 8,000 G$). The pool also has to hold 400,000 G$, and its daily budget has to allow it. Decide how to pay: raise the pool's caps for the contest, or send the G$ directly.
+**Voucher caps.** The rewards pool limits one person to 950 G$ a day and 1,400 G$ a week. A prize above the daily cap is capped on the voucher and the rest is listed for you to pay by hand. The prize is 400,000 G$, so every prize is above the cap (the smallest is 28,000 G$). The pool also has to hold 400,000 G$, and its daily budget has to allow it. Decide how to pay: raise the pool's caps for the contest, or send the G$ directly.
 
 ## Open questions
 
