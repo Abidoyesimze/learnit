@@ -112,11 +112,11 @@ describe("prizeAmounts", () => {
   it("splits the pool across the top 10 by the shares and never goes over", () => {
     const p = prizeAmounts(1000);
     expect(p).toHaveLength(PRIZE_RANKS);
-    expect(p[0]).toBe(250);
+    expect(p[0]).toBe(150);
     expect(p.reduce((s, x) => s + x, 0)).toBeLessThanOrEqual(1000);
     expect(p.reduce((s, x) => s + x, 0)).toBeGreaterThan(999.8);
   });
-  it("pays rank 1 the most and every rank less than the one before", () => {
+  it("pays rank 1 the most and no rank more than the one before", () => {
     const p = prizeAmounts(500);
     for (let i = 1; i < p.length; i++) expect(p[i]).toBeLessThanOrEqual(p[i - 1]);
   });
@@ -182,7 +182,7 @@ describe("the prize", () => {
   });
   it("splits 400,000 G$ across the top 10 exactly", () => {
     const parts = prizeAmounts(CONTEST_PRIZE_G);
-    expect(parts).toEqual([100000, 72000, 56000, 44000, 36000, 28000, 24000, 20000, 12000, 8000]);
+    expect(parts).toEqual([60000, 52000, 48000, 44000, 40000, 36000, 32000, 32000, 28000, 28000]);
     expect(parts.reduce((x, y) => x + y, 0)).toBe(400_000);
   });
 });

@@ -6,7 +6,7 @@
 export const CONTEST_DAYS = 14;
 export const PRIZE_RANKS = 10;
 /** Each rank's share of the pool, in percent. Rank 1 first. Adds up to 100. CONTEST_SHARES overrides it, as comma-separated numbers. */
-export const DEFAULT_SHARES = [25, 18, 14, 11, 9, 7, 6, 5, 3, 2];
+export const DEFAULT_SHARES = [15, 13, 12, 11, 10, 9, 8, 8, 7, 7];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /**
