@@ -13,9 +13,9 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 ## How it is calculated
 
 - **Points** are `lessons + claims + referrals`, the same formula on this board and on Overall (`backend/src/boardPoints.ts`). Inside the contest only the 14 days count; Overall counts everything.
-  - **Lessons:** each lesson counts once, at its best score: up to 3 points, scaled by accuracy, never below 1. Checkpoints are not scored (a checkpoint still counts as a day with a lesson).
+  - **Lessons:** each lesson counts once, at its best score: up to 5 points, scaled by accuracy (5 times your accuracy, rounded), never below 1. Checkpoints are not scored (a checkpoint still counts as a day with a lesson).
   - **Claims:** 1 point for each day with a daily G$ claim (a UTC day).
-  - **Referrals:** 10 points for each invited person who counts, up to 5 people. A person counts once they are verified, have made a G$ claim and have passed a lesson. In a contest, only people invited during the contest count. The inviter's account must also be older than the invited person's, so friends cannot swap invites or form a ring. Nothing is added while referrals are switched off.
+  - **Referrals:** 8 points for each invited person who counts, up to 5 people. A person counts once they are verified, have made a G$ claim and have passed a lesson. In a contest, only people invited during the contest count. The inviter's account must also be older than the invited person's, so friends cannot swap invites or form a ring. Nothing is added while referrals are switched off.
   - Only people who passed a lesson are on a board. A claim or an invite alone does not put anyone on it.
 - **A day** is the day on the learner's own clock (the same day their streak uses), taken from each passed attempt's local date. It counts toward the 7 if the learner passed a lesson or checkpoint that day.
 - **Ranking:** everyone is ranked by points, then by days with a lesson, then by id so ties never flip. The prize goes by place among the people who qualify: the first qualifier gets the top share, and so on. A day missed costs nothing except that it is one fewer of the 7.

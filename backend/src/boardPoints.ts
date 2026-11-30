@@ -5,13 +5,13 @@
  *
  * - lessons: each lesson or checkpoint counts once, at its best score (see points.ts).
  * - claims: 1 point for each day the learner made their daily G$ claim in the app.
- * - referrals: 10 points for each invited person who counts, up to 5 people. A person counts once they are verified,
+ * - referrals: 8 points for each invited person who counts, up to 5 people. A person counts once they are verified,
  *   have made a G$ claim and have passed a lesson (see referralCounts in referrals.ts).
  *
  * The Overall board adds these up in SQL (leagues.ts), so keep the numbers here and in that query the same.
  */
 export const CLAIM_POINTS = 1;
-export const REFERRAL_POINTS = 10;
+export const REFERRAL_POINTS = 8;
 export const REFERRAL_CAP = 5;
 
 export type Parts = { lessons: number; claims: number; referrals: number };
