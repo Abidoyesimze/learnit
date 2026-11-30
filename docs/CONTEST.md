@@ -27,6 +27,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 - If a prize is out of reach (not enough days left for what is still missing), it says so and points to Overall.
 - Three small bars show lesson days, claim days and friends against what a prize needs. The prize line is one sentence under them.
 - The list shows the top 3 and the people just above and below you. "Show the full board" opens the rest.
+- **The rules page** (`/contest`, public, no sign-in) lists the dates, the three things a prize takes, how points work and the prize split. Every number comes from the same constants as the scoring, so it cannot drift. The leaderboard header links to it, and it links back. It is the page to link from emails and posts.
 
 ## Settings
 
