@@ -26,7 +26,7 @@ async function standings(w: ContestWindow) {
   for (const a of attempts) {
     const k = `${a.userId}:${a.kind}:${a.lessonId}`;
     const cur = best.get(k);
-    if (!cur || a.score > cur.score) best.set(k, { userId: a.userId, kind: a.kind, score: a.score });
+    if (a.kind !== "checkpoint" && (!cur || a.score > cur.score)) best.set(k, { userId: a.userId, kind: a.kind, score: a.score }); // checkpoints are not scored
     (days.get(a.userId) ?? days.set(a.userId, new Set()).get(a.userId)!).add(a.localDate);
   }
   const lessonPoints = new Map<string, number>();

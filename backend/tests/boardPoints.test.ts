@@ -33,24 +33,24 @@ describe("board points", () => {
     expect(claimPoints(9)).toBe(9);
   });
 
-  it("gives 5 points for each counted referral, up to 3 people", () => {
-    expect(REFERRAL_POINTS).toBe(5);
-    expect(REFERRAL_CAP).toBe(3);
+  it("gives 10 points for each counted referral, up to 5 people", () => {
+    expect(REFERRAL_POINTS).toBe(10);
+    expect(REFERRAL_CAP).toBe(5);
     expect(referralPoints(0)).toBe(0);
-    expect(referralPoints(2)).toBe(10);
-    expect(referralPoints(3)).toBe(15);
-    expect(referralPoints(10)).toBe(15);
+    expect(referralPoints(2)).toBe(20);
+    expect(referralPoints(5)).toBe(50);
+    expect(referralPoints(10)).toBe(50);
   });
 
   it("adds lessons, claims and referrals into one total", () => {
-    const p = partsOf(207, 9, 2);
-    expect(p).toEqual({ lessons: 207, claims: 9, referrals: 10 });
-    expect(totalOf(p)).toBe(226);
+    const p = partsOf(52, 9, 2);
+    expect(p).toEqual({ lessons: 52, claims: 9, referrals: 20 });
+    expect(totalOf(p)).toBe(81);
   });
 
   it("ignores negative, fractional and non-numeric input", () => {
     expect(partsOf(-5, -1, -2)).toEqual({ lessons: 0, claims: 0, referrals: 0 });
-    expect(partsOf(10.9, 2.7, 1.9)).toEqual({ lessons: 10, claims: 2, referrals: 5 });
+    expect(partsOf(10.9, 2.7, 1.9)).toEqual({ lessons: 10, claims: 2, referrals: 10 });
     expect(partsOf(NaN, Infinity, NaN)).toEqual({ lessons: 0, claims: 0, referrals: 0 });
   });
 

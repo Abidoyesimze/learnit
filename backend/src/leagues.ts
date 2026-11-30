@@ -88,7 +88,7 @@ const partsFromRow = (r: PointsRow) => partsOf(Number(r.lessons), Number(r.claim
 
 /**
  * The points on the Overall board, one row per learner: lessons + claims + referrals, the same formula as the contest (see boardPoints.ts, keep the numbers the same).
- * - lessons: every lesson and checkpoint ever finished, each counted once at its best score. Mirrors pointsFor.
+ * - lessons: every lesson ever finished, each counted once at its best score. Checkpoints are not scored. Mirrors pointsFor.
  * - claims: one point for each day with a daily G$ claim (a UTC day).
  * - referrals: invited people who count (they have claimed and passed a lesson, so they are verified), at most REFERRAL_CAP of them. None while referrals are off.
  * Only people with a passed lesson are rows: claims and referrals add to a learner, they do not put anyone on the board alone.
@@ -104,8 +104,8 @@ const pointsSql = () => {
     : `(SELECT NULL::text AS "userId", 0::bigint AS n WHERE false)`;
   return `WITH l AS (
       SELECT "userId", SUM(pts)::bigint AS lessons
-      FROM (SELECT "userId", GREATEST(1, ROUND((CASE WHEN kind = 'checkpoint' THEN ${POINTS_PER_CHECKPOINT} ELSE ${POINTS_PER_LESSON} END) * LEAST(1, GREATEST(0, MAX(score)))::numeric)) AS pts
-            FROM lesson_attempts WHERE passed GROUP BY "userId", "lessonId", kind) t GROUP BY "userId"),
+      FROM (SELECT "userId", GREATEST(1, ROUND(${POINTS_PER_LESSON} * LEAST(1, GREATEST(0, MAX(score)))::numeric)) AS pts
+            FROM lesson_attempts WHERE passed AND kind <> 'checkpoint' GROUP BY "userId", "lessonId", kind) t GROUP BY "userId"),
     c AS (SELECT "userId", COUNT(DISTINCT ("claimedAt" AT TIME ZONE 'UTC')::date)::bigint AS claimdays FROM ubi_claims GROUP BY "userId"),
     r AS ${invites}
     SELECT l."userId", l.lessons, COALESCE(c.claimdays, 0)::bigint AS claimdays, COALESCE(r.n, 0)::bigint AS refs,
