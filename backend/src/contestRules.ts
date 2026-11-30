@@ -141,7 +141,7 @@ export function adviceFor(i: AdviceInput): Advice {
   options.sort((a, b) => a.slack - b.slack || a.order - b.order);
   const top = options[0].id;
   if (top === "lesson") return { kind: "next", cta: i.todayLesson ? null : "lesson", text: i.todayLesson ? `Come back tomorrow for a lesson. You need ${plural(needD, "more lesson day")}.` : `Do a lesson today. You need ${plural(needD, "more lesson day")} and have ${plural(left, "day")} left.` };
-  if (top === "claim") return { kind: "next", cta: i.todayClaim ? null : "claim", text: i.todayClaim ? `Claim your G$ again tomorrow. You need ${plural(needC, "more claim day")}.` : `Claim your G$ today. You need ${plural(needC, "more claim day")}.` };
+  if (top === "claim") return { kind: "next", cta: i.todayClaim ? null : "claim", text: i.todayClaim ? `Claim your daily UBI again tomorrow. You need ${plural(needC, "more claim day")}.` : `Claim your daily UBI today. You need ${plural(needC, "more claim day")}.` };
   return { kind: "next", cta: "invite", text: `Invite a friend. They have to verify, claim and take a lesson, so start soon: ${plural(left, "day")} left.` };
 }
 

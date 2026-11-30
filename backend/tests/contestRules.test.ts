@@ -147,7 +147,7 @@ describe("adviceFor: what to tell a person about their own contest", () => {
   });
   it("asks for a claim when that has the least room", () => {
     const r = a({ progress: { days: 7, claimDays: 0, referrals: 1 }, daysLeft: 3 });
-    expect(r).toMatchObject({ kind: "next", cta: "claim", text: "Claim your G$ today. You need 3 more claim days." });
+    expect(r).toMatchObject({ kind: "next", cta: "claim", text: "Claim your daily UBI today. You need 3 more claim days." });
   });
   it("asks for an invite when that has the least room, judged on about 2 days for a friend to get going", () => {
     const r = a({ progress: { days: 7, claimDays: 3, referrals: 0 }, daysLeft: 2 });

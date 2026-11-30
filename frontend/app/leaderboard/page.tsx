@@ -102,7 +102,7 @@ export default function Leaderboard() {
 
   const header = (
     <PageHeader eyebrow={tab === "contest" ? undefined : "Overall"} title="Leaderboard" action={switcher}
-      description={tab === "contest" ? "To win a prize, do all three. Learn on 7 of the 14 days. Claim your G$ on 3 days. Invite 1 friend who verifies, claims and takes a lesson. The top 10 who do all three share the prize." : "Every lesson and checkpoint you have finished, at your best score. Only the weekly top 3 earn a bonus."} />
+      description={tab === "contest" ? "To win a prize, do all three. Do a lesson on at least 7 days. Claim your daily UBI on at least 3 days. Invite at least 1 friend who verifies, claims and takes a lesson. The top 10 who do all three share the prize." : "Points from every lesson and checkpoint, at your best score. Add 1 point for each day you claim your daily UBI, and 5 for each friend who counts, up to 3 friends."} />
   );
 
   return (
@@ -131,7 +131,7 @@ function ContestRowItem({ r }: { r: ContestRow }) {
 /** The one button under the next-step line: lessons are on Learn, and the claim, invite and verify cards are all on Home. */
 const CTA: Record<NonNullable<Advice["cta"]>, { label: string; href: string }> = {
   lesson: { label: "Start a lesson", href: "/learn" },
-  claim: { label: "Claim G$", href: "/home" },
+  claim: { label: "Claim your G$", href: "/home" },
   invite: { label: "Invite a friend", href: "/home" },
   verify: { label: "Verify now", href: "/home" },
 };
@@ -170,7 +170,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
       <Card className="mt-8 p-5 sm:p-6">
         <p className="text-[13px] font-medium text-muted">Next contest</p>
         <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink">Starts in {startsIn} day{startsIn === 1 ? "" : "s"}</p>
-        <p className="mt-2 text-sm text-ink-2">Learn on 7 of the 14 days, claim your G$ on 3 days and invite 1 friend. The top {data.prizeRanks} who do all three share {gd(data.prizeG)}.</p>
+        <p className="mt-2 text-sm text-ink-2">Do a lesson on at least 7 days, claim your daily UBI on at least 3 days and invite at least 1 friend. The top {data.prizeRanks} who do all three share a pool of {gd(data.prizeG)}.</p>
         {!me.verified && <Notice tone="info" className="mt-4" title="Verify to enter">Only verified people can win. A quick GoodDollar face check takes a minute.</Notice>}
       </Card>
     );
@@ -212,7 +212,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
             {need.referrals > 0 && <Bar label="Friends" n={me.progress.referrals} total={need.referrals} />}
           </ul>
         )}
-        <p className="mt-4 text-xs text-muted">{gd(data.prizeG)} shared by the top {data.prizeRanks}. Paid after the contest ends.</p>
+        <p className="mt-4 text-xs text-muted">A pool of {gd(data.prizeG)} shared by the top {data.prizeRanks}. Paid after the contest ends.</p>
       </Card>
 
       {data.rows.length === 0 ? (
