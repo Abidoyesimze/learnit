@@ -102,7 +102,7 @@ export default function Leaderboard() {
 
   const header = (
     <PageHeader eyebrow={tab === "contest" ? undefined : "Overall"} title="Leaderboard" action={switcher}
-      description={tab === "contest" ? "To win, do all three: a lesson on at least 7 days, a UBI claim on at least 3 days, and at least 1 friend." : "Up to 5 points for each lesson, 1 for each daily UBI claim, 8 for each friend who counts (up to 5)."} />
+      description={tab === "contest" ? "To win, do all three: a lesson on at least 7 days, a UBI claim on at least 3 days, and at least 1 friend." : "Up to 5 points for each lesson, 1 for each daily UBI claim, 8 for each friend who counts."} />
   );
 
   return (

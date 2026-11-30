@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLAIM_POINTS, REFERRAL_CAP, REFERRAL_POINTS, claimPoints, invitedInOrder, partsOf, referralPoints, totalOf } from "../src/boardPoints";
+import { CLAIM_POINTS, REFERRAL_POINTS, claimPoints, invitedInOrder, partsOf, referralPoints, totalOf } from "../src/boardPoints";
 
 describe("invitedInOrder: swaps and rings of friends do not count", () => {
   const day = (n: number) => new Date(Date.UTC(2026, 11, n, 12));
@@ -33,13 +33,13 @@ describe("board points", () => {
     expect(claimPoints(9)).toBe(9);
   });
 
-  it("gives 8 points for each counted referral, up to 5 people", () => {
+  it("gives 8 points for each counted referral, with no cap", () => {
     expect(REFERRAL_POINTS).toBe(8);
-    expect(REFERRAL_CAP).toBe(5);
     expect(referralPoints(0)).toBe(0);
     expect(referralPoints(2)).toBe(16);
     expect(referralPoints(5)).toBe(40);
-    expect(referralPoints(10)).toBe(40);
+    expect(referralPoints(10)).toBe(80);
+    expect(referralPoints(25)).toBe(200);
   });
 
   it("adds lessons, claims and referrals into one total", () => {
