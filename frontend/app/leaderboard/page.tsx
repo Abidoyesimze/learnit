@@ -41,7 +41,7 @@ const word = (n: number) => (n === 1 ? "point" : "points");
 /** Where your points come from, on one quiet line. Claims and referrals only show once they have added something. */
 function PointsParts({ parts }: { parts: Parts }) {
   const bits = [`Lessons ${pts(parts.lessons)}`, ...(parts.claims ? [`G$ claims ${pts(parts.claims)}`] : []), ...(parts.referrals ? [`Referrals ${pts(parts.referrals)}`] : [])];
-  return <p className="tabular mt-3 text-[13px] text-muted">{bits.join(" · ")}</p>;
+  return <p className="tabular mt-3 text-[13px] text-pretty text-muted">{bits.join(" · ")}</p>;
 }
 
 /** One line of direction: how far to the next rank, or how far you lead. */
@@ -173,15 +173,17 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
   }
   const left = timeLeft(contest.endsAt);
   const need = data.need;
+  const hasRank = me.verified && me.rank !== null;
+  const rankText = hasRank ? `#${me.rank}` : me.verified ? "Not ranked" : "Not entered";
   const status = !me.verified ? null : me.qualified ? (me.prize ? `On course for ${gd(me.prize)}` : `You qualify. Reach the top ${data.prizeRanks} of those who do to win.`) : "Finish the list below to qualify for a prize.";
   return (
     <>
       <Card className="mt-8 p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-                        <p className="tabular text-[2.5rem] font-semibold leading-none tracking-[-0.03em] text-ink">{me.verified && me.rank !== null ? `#${me.rank}` : me.verified ? "Not ranked" : "Not entered"}{me.verified && me.rank !== null && <span className="text-sm font-medium tracking-normal text-muted"> of {data.entered}</span>}</p>
-          </div>
-          <p aria-label={`Ends in ${left.n} ${left.unit}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-sunken px-3 py-1.5 text-sm font-semibold text-ink"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /><span className="tabular">{left.n}</span> {left.unit} left</p>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <p className={cn("tabular min-w-0 whitespace-nowrap font-semibold leading-none tracking-[-0.03em] text-ink", hasRank ? "text-[2rem] sm:text-[2.5rem]" : "text-xl sm:text-[2rem]")}>
+            {rankText}{hasRank && <span className="text-sm font-medium tracking-normal text-muted"> of {data.entered}</span>}
+          </p>
+          <p aria-label={`Ends in ${left.n} ${left.unit}`} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-sunken px-3 py-1.5 text-sm font-semibold text-ink"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /><span className="tabular">{left.n}</span> {left.unit} left</p>
         </div>
         <PointsParts parts={me.parts} />
         {status && <p className="mt-4 border-t border-line pt-3 text-sm font-medium text-sage-700">{status}</p>}
@@ -236,7 +238,7 @@ function AllTime({ data, who, onPage }: { data: AllBoard | undefined; onPage: (n
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-[13px] font-medium text-muted">Your rank</p>
-                <p className="tabular mt-1.5 text-[2.5rem] font-semibold leading-none tracking-[-0.03em] text-ink">#{pts(mine.rank)}</p>
+                <p className="tabular mt-1.5 whitespace-nowrap text-[2rem] font-semibold leading-none tracking-[-0.03em] text-ink sm:text-[2.5rem]">#{pts(mine.rank)}</p>
               </div>
               <p className="shrink-0 text-right text-[13px] font-medium text-muted">Points<span className="tabular mt-1.5 block text-base font-semibold text-ink">{pts(mine.points)}</span></p>
             </div>
