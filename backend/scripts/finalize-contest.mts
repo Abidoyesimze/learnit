@@ -4,10 +4,10 @@
 //   npx tsx --env-file=../.env scripts/finalize-contest.mts --start 2026-11-30 --send   (issue the vouchers)
 // Winners are checked on the chain at this moment. Nobody is paid twice (a prize row is unique per person and contest, and a voucher per row).
 // A voucher cannot be bigger than the pool's per-person daily cap, so a prize above it is capped and the rest is listed to pay by hand.
-// Needs CONTEST_POOL_G. Rules live in src/contestRules.ts.
+// The prize is the fixed CONTEST_PRIZE_G in src/contestRules.ts, which is also where the rules live.
 import { db } from "../src/db";
 import { rankedContest } from "../src/contest";
-import { contestPoolG, contestStarts, lastEndedWindow, windowStarting, addDays, prizeAmounts, utcDay, PRIZE_RANKS } from "../src/contestRules";
+import { CONTEST_PRIZE_G, contestStarts, lastEndedWindow, windowStarting, addDays, prizeAmounts, utcDay, PRIZE_RANKS } from "../src/contestRules";
 import { readVerification } from "../src/identity";
 import { isVerifiedNow } from "../src/verifiedGate";
 import { issueLeagueVoucher, rewardConfig } from "../src/vouchers";
@@ -15,8 +15,7 @@ import { parseUnits } from "viem";
 
 const arg = (n: string) => { const i = process.argv.indexOf(`--${n}`); return i > -1 ? process.argv[i + 1] : undefined; };
 const send = process.argv.includes("--send");
-const pool = contestPoolG();
-if (!pool) throw new Error("Set CONTEST_POOL_G (the total G$ to share) first.");
+const pool = CONTEST_PRIZE_G;
 
 const now = new Date();
 const today = utcDay(now);
