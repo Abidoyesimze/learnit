@@ -1,5 +1,6 @@
 "use client";
 import { Fragment, useState } from "react";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Check, Medal, Trophy, Users } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
@@ -36,6 +37,9 @@ function timeLeft(endsAt: string) {
 }
 
 const pts = (n: number) => n.toLocaleString("en");
+/** The link to the public rules page, so the points are explained once and the header stays short. */
+const RulesLink = ({ children }: { children: React.ReactNode }) => <Link href="/contest" className="font-medium text-sage-700 underline underline-offset-4">{children}</Link>;
+
 const word = (n: number) => (n === 1 ? "point" : "points");
 
 /** One line of direction: how far to the next rank, or how far you lead. */
@@ -102,7 +106,9 @@ export default function Leaderboard() {
 
   const header = (
     <PageHeader eyebrow={tab === "contest" ? undefined : "Overall"} title="Leaderboard" action={switcher}
-      description={tab === "contest" ? "To win, do all three: a lesson on at least 7 days, a UBI claim on at least 3 days, and at least 1 friend." : "Up to 5 points for each lesson, 1 for each daily UBI claim, 8 for each friend who counts."} />
+      description={tab === "contest"
+        ? <>To win, do all three: a lesson on at least 7 days, a UBI claim on at least 3 days, and at least 1 friend. Ranked by points. <RulesLink>How points work</RulesLink></>
+        : <>Up to 5 points for each lesson, 1 for each daily UBI claim, 8 for each friend who counts. <RulesLink>Full rules</RulesLink></>} />
   );
 
   return (
