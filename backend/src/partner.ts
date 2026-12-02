@@ -6,7 +6,7 @@ import { countedSeconds } from "./learningTime";
  * claimed G$ UBI, passed a lesson and voted for LearnIt. This file only turns rows into numbers; the reading is in handlers/partnerBlocstreet.ts.
  * Public on purpose: usernames and step ticks only, never a wallet, an email or a flag.
  */
-export const DEFAULT_GOAL = 800;
+export const DEFAULT_GOAL = 1000;
 const DAY_MS = 86_400_000;
 
 /** Usernames of the partner's agents, from a comma separated setting. Blank and repeated entries are dropped. */

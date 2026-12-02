@@ -12,12 +12,10 @@ const DAY_MS = 86_400_000;
 const n = (v: number) => v.toLocaleString("en");
 const STEPS = ["Verify", "Claim G$", "Pass a lesson", "Vote"] as const;
 
-/** Seat colours, from fully onboarded down to signed up only. Index matches PartnerStats.stages read backwards. */
+/** Seat colours. Three is all the eye can tell apart at this size, so 1 to 3 steps share one shade. */
 const STAGES = [
   { label: "Fully onboarded", cls: "bg-ink" },
-  { label: "3 of 4 steps", cls: "bg-sage-600" },
-  { label: "2 of 4 steps", cls: "bg-sage-500" },
-  { label: "1 of 4 steps", cls: "bg-sage-300" },
+  { label: "On the way", cls: "bg-sage-500" },
   { label: "Signed up only", cls: "bg-sage-100" },
 ] as const;
 
@@ -93,8 +91,8 @@ export default function BlocstreetPage() {
   const d = data, e = d.engagement;
   const goalPct = Math.min(100, Math.round((d.fullyDone / d.goal) * 100));
   const open = Math.max(0, d.goal - d.brought);
-  // Seats run from fully onboarded down to signed up only, then the open ones.
-  const seatCounts = [...d.stages].reverse();
+  // Seats run from fully onboarded, to on the way (1 to 3 steps), to signed up only, then the open ones.
+  const seatCounts = [d.stages[4], d.stages[1] + d.stages[2] + d.stages[3], d.stages[0]];
   const steps: [string, number][] = [["Verified with GoodDollar", d.funnel.verified], ["Claimed G$ UBI", d.funnel.claimed], ["Passed a lesson", d.funnel.lesson], ["Voted for LearnIt", d.funnel.voted]];
   const gaps = steps.map(([label, count]) => [label, d.brought - count] as const);
   const biggest = gaps.reduce((m, g) => (g[1] > m[1] ? g : m), gaps[0]);
@@ -138,9 +136,9 @@ export default function BlocstreetPage() {
           <li className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-sunken shadow-inset-line" aria-hidden />Open <b className="tabular font-semibold">{n(open)}</b></li>
         </ul>
         <div role="img" aria-label={`${n(d.fullyDone)} of ${n(d.goal)} fully onboarded, ${n(d.brought)} signed up`}
-          className="mt-4 grid grid-cols-[repeat(25,minmax(0,1fr))] gap-0.5 sm:grid-cols-[repeat(40,minmax(0,1fr))] sm:gap-[3px]">
-          {STAGES.flatMap((s, i) => Array.from({ length: seatCounts[i] }, (_, k) => <span key={`${i}-${k}`} className={cn("aspect-square rounded-[3px]", s.cls)} />))}
-          {Array.from({ length: open }, (_, k) => <span key={`o-${k}`} className="aspect-square rounded-[3px] bg-sunken" />)}
+          className="mt-4 grid grid-cols-[repeat(40,minmax(0,1fr))] gap-px sm:grid-cols-[repeat(50,minmax(0,1fr))] sm:gap-[3px]">
+          {STAGES.flatMap((s, i) => Array.from({ length: seatCounts[i] }, (_, k) => <span key={`${i}-${k}`} className={cn("aspect-square rounded-[1.5px] sm:rounded-[3px]", s.cls)} />))}
+          {Array.from({ length: open }, (_, k) => <span key={`o-${k}`} className="aspect-square rounded-[1.5px] bg-sunken sm:rounded-[3px]" />)}
         </div>
       </Card>
 
@@ -156,7 +154,6 @@ export default function BlocstreetPage() {
               <li key={label} className="mt-4">
                 <div className="flex items-baseline justify-between gap-3 text-sm"><span className="text-ink">{label}</span><span className="tabular font-semibold text-ink">{n(count)} <span className="font-normal text-muted">{d.brought ? Math.round((count / d.brought) * 100) : 0}%</span></span></div>
                 <Progress className="mt-1.5" value={d.brought ? count / d.brought : 0} tone={i === steps.length - 1 ? "navy" : "sage"} label={label} />
-                {d.brought - count > 0 && <p className="tabular mt-1 text-[13px] text-coral-700">{n(d.brought - count)} not yet</p>}
               </li>
             ))}
           </ul>
@@ -183,9 +180,8 @@ export default function BlocstreetPage() {
 
       <Card className="mt-4 p-6">
         <CardHeader title="Are people sticking around?" description="This week, compared with last week." />
-        <dl className="mt-4 grid grid-cols-2 gap-5 sm:grid-cols-4">
+        <dl className="mt-4 grid grid-cols-2 gap-5 sm:grid-cols-3">
           {([
-            ["Active this week", n(e.activeWeek), undefined, change(e.activeWeek, e.activePrevWeek)],
             ["Lessons passed", n(e.lessonsPassed), undefined, null],
             ["Came back after a week", e.cameBackPct === null ? "–" : String(e.cameBackPct), e.cameBackPct === null ? undefined : "%", null],
             ["Learning time this week", n(Math.round(e.hoursWeek)), "h", change(e.hoursWeek, e.hoursPrevWeek)],
