@@ -14,7 +14,8 @@ export function parseAgents(raw: string | undefined): string[] {
   return [...new Set((raw ?? "").split(",").map((s) => s.trim().toLowerCase().replace(/^@/, "")).filter(Boolean))];
 }
 
-export type PartnerPerson = { username: string; verified: boolean; claimed: boolean; lesson: boolean; voted: boolean; lastActive: string | null };
+/** `agent` is the agent who brought them in, `joined` when they signed up. Both public on purpose: the members page already shows join dates. */
+export type PartnerPerson = { username: string; agent: string; joined: string; verified: boolean; claimed: boolean; lesson: boolean; voted: boolean; lastActive: string | null };
 
 export type PartnerStats = {
   generatedAt: string;
@@ -23,7 +24,11 @@ export type PartnerStats = {
   since: string | null;
   day: number;
   brought: number;
+  /** Signed up in the last 7 days. */
+  broughtWeek: number;
   fullyDone: number;
+  /** People by how many of the four steps they have done: index 0 is none (signed up only), index 4 is fully done. Always adds up to `brought`. */
+  stages: [number, number, number, number, number];
   funnel: { signedUp: number; verified: number; claimed: number; lesson: number; voted: number };
   engagement: { activeWeek: number; activePrevWeek: number; lessonsPassed: number; cameBackPct: number | null; hoursWeek: number; hoursPrevWeek: number };
   agents: { username: string; brought: number; fullyDone: number }[];
@@ -65,7 +70,8 @@ export function buildPartnerStats(i: PartnerInput, now = Date.now()): PartnerSta
   const funnel = { signedUp: ids.length, verified: 0, claimed: 0, lesson: 0, voted: 0 };
   const perAgent = new Map(i.agents.map((a) => [a.id, { username: a.username, brought: 0, fullyDone: 0 }]));
   const people: (PartnerPerson & { at: number })[] = [];
-  let fullyDone = 0, lessonsPassed = 0, eligible = 0, cameBack = 0;
+  let fullyDone = 0, lessonsPassed = 0, eligible = 0, cameBack = 0, broughtWeek = 0;
+  const stages: PartnerStats["stages"] = [0, 0, 0, 0, 0];
 
   for (const id of ids) {
     const u = byUser.get(id)!;
@@ -81,12 +87,14 @@ export function buildPartnerStats(i: PartnerInput, now = Date.now()): PartnerSta
     if (lesson) funnel.lesson++;
     if (voted) funnel.voted++;
     if (done) fullyDone++;
+    stages[[verified, claimed, lesson, voted].filter(Boolean).length]++;
+    if (inWeek(u.createdAt)) broughtWeek++;
     lessonsPassed += passed;
     if (now - u.createdAt.getTime() >= week) { eligible++; if (last && last.getTime() - u.createdAt.getTime() >= week) cameBack++; }
     const a = perAgent.get(credited.get(id)!)!;
     a.brought++;
     if (done) a.fullyDone++;
-    if (u.username) people.push({ username: u.username, verified, claimed, lesson, voted, lastActive: last ? last.toISOString() : null, at: u.createdAt.getTime() });
+    if (u.username) people.push({ username: u.username, agent: a.username, joined: u.createdAt.toISOString(), verified, claimed, lesson, voted, lastActive: last ? last.toISOString() : null, at: u.createdAt.getTime() });
   }
 
   const first = i.referrals.filter((r) => credited.get(r.userId) === r.referrerId).reduce<number | null>((m, r) => (m === null || r.createdAt.getTime() < m ? r.createdAt.getTime() : m), null);
@@ -96,7 +104,9 @@ export function buildPartnerStats(i: PartnerInput, now = Date.now()): PartnerSta
     since: first === null ? null : new Date(first).toISOString(),
     day: first === null ? 1 : Math.floor((now - first) / DAY_MS) + 1,
     brought: ids.length,
+    broughtWeek,
     fullyDone,
+    stages,
     funnel,
     engagement: {
       activeWeek: active(inWeek), activePrevWeek: active(inPrev), lessonsPassed,
