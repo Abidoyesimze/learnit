@@ -3,6 +3,8 @@ import { isAddress } from "viem";
 /** GoodDollar's GoodBuilders Flow Council on Celo. A verified wallet gets voting power by signing a free claim message. */
 export const FLOW_COUNCIL = "0x889e0aadaa3f8b28a794ef70da147827c620a590";
 export const FLOW_CHAIN = 42220;
+/** LearnIt's own address as a recipient in that council: the wallet a vote for LearnIt is counted against. */
+export const FLOW_RECIPIENT = "0x6dd5bf59f6bc4b2776c6891bf5c54198bffa14c3";
 const MAX_AGE_MS = 180_000;
 
 /** The exact message Flow State asks a wallet to sign to claim voting rights. It claims membership only; voting is a separate transaction. */
