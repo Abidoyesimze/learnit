@@ -1,13 +1,19 @@
 import { countedSeconds } from "./learningTime";
 
 /**
- * The numbers behind the public partner page (Blocstreet). A person counts when they signed up with one of the partner's agents' codes
- * (an agent is an ordinary LearnIt user and their code is their username). They are "fully done" once they have verified with GoodDollar,
- * claimed G$ UBI, passed a lesson and voted for LearnIt. This file only turns rows into numbers; the reading is in handlers/partnerBlocstreet.ts.
- * Public on purpose: usernames and step ticks only, never a wallet, an email or a flag.
+ * The numbers behind the partner dashboards (Blocstreet). A person counts when they signed up with one of the partner's agents' codes. They are "fully
+ * done" once they have verified with GoodDollar, claimed G$ UBI, passed a lesson and voted for LearnIt. This file only turns rows into numbers; the
+ * reading is in handlers/partnerBlocstreet.ts. An agent here is `{ id, username }` where `id` is the agent record and `username` is their code.
+ * People are shown by username and step ticks only, never a wallet, an email or a flag.
  */
-export const DEFAULT_GOAL = 1000;
 const DAY_MS = 86_400_000;
+/** How many days the charts look back. */
+export const SERIES_DAYS = 30;
+
+/** The last `n` UTC days as YYYY-MM-DD, oldest first, ending today. */
+export function dayKeys(now: number, n: number = SERIES_DAYS): string[] {
+  return Array.from({ length: n }, (_, k) => new Date(now - (n - 1 - k) * DAY_MS).toISOString().slice(0, 10));
+}
 
 /** Usernames of the partner's agents, from a comma separated setting. Blank and repeated entries are dropped. */
 export function parseAgents(raw: string | undefined): string[] {
@@ -19,7 +25,6 @@ export type PartnerPerson = { username: string; agent: string; joined: string; v
 
 export type PartnerStats = {
   generatedAt: string;
-  goal: number;
   /** When the first person signed up through an agent, or null before anyone has. */
   since: string | null;
   day: number;
@@ -32,6 +37,8 @@ export type PartnerStats = {
   funnel: { signedUp: number; verified: number; claimed: number; lesson: number; voted: number };
   engagement: { activeWeek: number; activePrevWeek: number; lessonsPassed: number; cameBackPct: number | null; hoursWeek: number; hoursPrevWeek: number };
   agents: { username: string; brought: number; fullyDone: number }[];
+  /** Signups per UTC day for the last SERIES_DAYS days, oldest first, with zeros filled in. */
+  daily: { date: string; signups: number }[];
   people: PartnerPerson[];
 };
 
@@ -45,7 +52,6 @@ export type PartnerInput = {
   /** Attempts from the last 14 days, for the week against week numbers. */
   recent: { userId: string; createdAt: Date; durationS: number }[];
   voted: Set<string>;
-  goal?: number;
 };
 
 /** A claim needs verification, so a claim also shows the person is verified (covers an expired or unsynced verifiedUntil). Same rule as referrals.ts. */
@@ -97,10 +103,12 @@ export function buildPartnerStats(i: PartnerInput, now = Date.now()): PartnerSta
     if (u.username) people.push({ username: u.username, agent: a.username, joined: u.createdAt.toISOString(), verified, claimed, lesson, voted, lastActive: last ? last.toISOString() : null, at: u.createdAt.getTime() });
   }
 
+  const signupDay = new Map<string, number>();
+  for (const r of i.referrals) if (credited.get(r.userId) === r.referrerId) { const d = r.createdAt.toISOString().slice(0, 10); signupDay.set(d, (signupDay.get(d) ?? 0) + 1); }
+
   const first = i.referrals.filter((r) => credited.get(r.userId) === r.referrerId).reduce<number | null>((m, r) => (m === null || r.createdAt.getTime() < m ? r.createdAt.getTime() : m), null);
   return {
     generatedAt: new Date(now).toISOString(),
-    goal: i.goal ?? DEFAULT_GOAL,
     since: first === null ? null : new Date(first).toISOString(),
     day: first === null ? 1 : Math.floor((now - first) / DAY_MS) + 1,
     brought: ids.length,
@@ -114,6 +122,7 @@ export function buildPartnerStats(i: PartnerInput, now = Date.now()): PartnerSta
       hoursWeek: hours(inWeek), hoursPrevWeek: hours(inPrev),
     },
     agents: [...perAgent.values()].sort((a, b) => a.username.localeCompare(b.username)),
+    daily: dayKeys(now).map((date) => ({ date, signups: signupDay.get(date) ?? 0 })),
     people: people.sort((a, b) => b.at - a.at).map(({ at: _at, ...p }) => p),
   };
 }
