@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildPartnerStats, parseAgents, type PartnerInput } from "../src/partner";
+import { SERIES_DAYS, buildPartnerStats, dayKeys, parseAgents, type PartnerInput } from "../src/partner";
 
 const NOW = Date.parse("2026-12-10T12:00:00Z");
 const day = (n: number) => new Date(NOW - n * 86_400_000);
@@ -93,5 +93,36 @@ describe("buildPartnerStats", () => {
     expect(Object.keys(s.people[0]).sort()).toEqual(["claimed", "lastActive", "lesson", "username", "verified", "voted"]);
     expect(s.people[0].lastActive).toBe(day(1).toISOString());
     expect(s.people[1].lastActive).toBeNull();
+  });
+});
+
+describe("daily signups", () => {
+  it("lists the last 30 UTC days, oldest first, ending today", () => {
+    const k = dayKeys(NOW);
+    expect(k).toHaveLength(SERIES_DAYS);
+    expect(k[0]).toBe("2026-11-11");
+    expect(k.at(-1)).toBe("2026-12-10");
+  });
+  it("counts each person once, on the day they signed up, with zeros between", () => {
+    const s = buildPartnerStats(input({
+      referrals: [
+        { userId: "u1", referrerId: "a1", createdAt: day(5) }, { userId: "u2", referrerId: "a2", createdAt: day(5) },
+        { userId: "u3", referrerId: "a1", createdAt: day(0) }, { userId: "u3", referrerId: "a2", createdAt: day(9) }, // credited to the first agent only, on the first day
+      ],
+      users: [user("u1", 5), user("u2", 5), user("u3", 0)],
+    }), NOW);
+    const by = Object.fromEntries(s.daily.map((d) => [d.date, d.signups]));
+    expect(by["2026-12-05"]).toBe(2);
+    expect(by["2026-12-10"]).toBe(1);
+    expect(by["2026-12-01"]).toBe(0);
+    expect(s.daily.reduce((t, d) => t + d.signups, 0)).toBe(s.brought);
+  });
+  it("leaves out signups older than the window and everyone who is not an agent's", () => {
+    const s = buildPartnerStats(input({
+      referrals: [{ userId: "u1", referrerId: "a1", createdAt: day(40) }, { userId: "u2", referrerId: "someone-else", createdAt: day(1) }],
+      users: [user("u1", 40), user("u2", 1)],
+    }), NOW);
+    expect(s.daily.reduce((t, d) => t + d.signups, 0)).toBe(0);
+    expect(s.brought).toBe(1);
   });
 });

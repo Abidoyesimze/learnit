@@ -1,9 +1,9 @@
 import { db } from "../db";
 import { publicClient } from "../identity";
 import { FLOW_COUNCIL, FLOW_RECIPIENT } from "../flowClaim";
-import { DEFAULT_GOAL, buildPartnerStats, type PartnerStats } from "../partner";
+import { DEFAULT_GOAL, SERIES_DAYS, buildPartnerStats, dayKeys, type PartnerStats } from "../partner";
 import { partnerFail, requirePartner } from "../partnerAuth";
-import { buildBoard, sortBoard } from "../partnerRoles";
+import { buildBoard, mergeSeries, sortBoard, type LogTotals } from "../partnerRoles";
 
 const TTL_MS = 5 * 60_000;
 const CHUNK = 150;
@@ -76,35 +76,47 @@ export async function GET(req: Request) {
   try {
     const s = await requirePartner(req);
     const noStore = { "cache-control": "private, no-store" };
+    const since = dayKeys(Date.now(), SERIES_DAYS)[0];
+    const talksByDay = async (agentIds: string[]) => {
+      const rows = await db.agentLog.groupBy({ by: ["day"], where: { agentId: { in: agentIds }, kind: "talk", day: { gte: since } }, _sum: { count: true } });
+      return new Map(rows.map((r) => [r.day, r._sum.count ?? 0]));
+    };
     if (s.role === "agent") {
-      const [stats, logs] = await Promise.all([
+      const [stats, logs, talks, byDay] = await Promise.all([
         loadBlocstreet(s.agent.userId ? [s.agent.userId] : []),
         db.agentLog.findMany({ where: { agentId: s.agent.id }, orderBy: { createdAt: "desc" }, take: 200 }),
+        db.agentLog.aggregate({ where: { agentId: s.agent.id, kind: "talk" }, _sum: { count: true } }),
+        talksByDay([s.agent.id]),
       ]);
-      const talks = logs.filter((l) => l.kind === "talk").reduce((t, l) => t + l.count, 0);
       return Response.json({
-        role: "agent", me: { id: s.agent.id, name: s.agent.name, code: s.user.username, talks },
-        stats, logs: logs.map((l) => ({ id: l.id, kind: l.kind, count: l.count, text: l.text, day: l.day, createdAt: l.createdAt.toISOString() })),
+        role: "agent", me: { id: s.agent.id, name: s.agent.name, code: s.user.username, talks: talks._sum.count ?? 0 },
+        stats, series: mergeSeries(stats.daily, byDay),
+        logs: logs.map((l) => ({ id: l.id, kind: l.kind, count: l.count, text: l.text, day: l.day, createdAt: l.createdAt.toISOString() })),
       }, { headers: noStore });
     }
 
     const agents = await db.partnerAgent.findMany({ where: { partner: "blocstreet" }, orderBy: { createdAt: "asc" } });
     const linked = agents.filter((a) => a.active && a.userId).map((a) => a.userId as string);
     const everLinked = agents.flatMap((a) => (a.userId ? [a.userId] : []));
-    const [stats, users, logs] = await Promise.all([
+    const ids = agents.map((a) => a.id);
+    const [stats, users, talkRows, lastRows, noteRows, byDay] = await Promise.all([
       loadBlocstreet(linked),
       everLinked.length ? db.user.findMany({ where: { id: { in: everLinked } }, select: { id: true, username: true } }) : [],
-      agents.length ? db.agentLog.findMany({ where: { agentId: { in: agents.map((a) => a.id) } }, orderBy: { createdAt: "desc" }, take: 500 }) : [],
+      ids.length ? db.agentLog.groupBy({ by: ["agentId"], where: { agentId: { in: ids }, kind: "talk" }, _sum: { count: true } }) : [],
+      ids.length ? db.agentLog.groupBy({ by: ["agentId"], where: { agentId: { in: ids } }, _max: { createdAt: true } }) : [],
+      ids.length ? db.agentLog.findMany({ where: { agentId: { in: ids }, kind: "note" }, orderBy: { createdAt: "desc" }, take: 50 }) : [],
+      ids.length ? talksByDay(ids) : new Map<string, number>(),
     ]);
+    const totals = new Map<string, LogTotals>(ids.map((id) => [id, { talks: talkRows.find((r) => r.agentId === id)?._sum.count ?? 0, lastLogAt: lastRows.find((r) => r.agentId === id)?._max.createdAt ?? null }]));
     const names = new Map(users.map((u) => [u.id, u.username]));
     const byName = new Map(stats.agents.map((a) => [a.username, a]));
     const signups = new Map(agents.flatMap((a) => { const un = a.userId ? names.get(a.userId) : null; const r = un ? byName.get(un) : null; return a.userId && r ? [[a.userId, { brought: r.brought, fullyDone: r.fullyDone }] as const] : []; }));
-    const board = sortBoard(buildBoard(agents, names, signups, logs), "name");
+    const board = sortBoard(buildBoard(agents, names, signups, totals), "name");
     const agentName = new Map(agents.map((a) => [a.id, a.name]));
     return Response.json({
-      role: "lead", stats, board,
+      role: "lead", stats, board, series: mergeSeries(stats.daily, byDay),
       talks: board.reduce((t, a) => t + a.talks, 0),
-      notes: logs.filter((l) => l.kind === "note").slice(0, 50).map((l) => ({ id: l.id, agent: agentName.get(l.agentId) ?? "", text: l.text, day: l.day, createdAt: l.createdAt.toISOString() })),
+      notes: noteRows.map((l) => ({ id: l.id, agent: agentName.get(l.agentId) ?? "", text: l.text, day: l.day, createdAt: l.createdAt.toISOString() })),
     }, { headers: noStore });
   } catch (e) {
     return partnerFail(e);

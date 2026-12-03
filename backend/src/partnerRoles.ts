@@ -67,25 +67,33 @@ export type BoardAgent = {
   talks: number; brought: number; fullyDone: number; lastLogAt: string | null;
 };
 
+/** What the log adds up to for one agent: all the talks they logged, and when they last logged anything. */
+export type LogTotals = { talks: number; lastLogAt: Date | null };
+
 /** One row per agent for the lead's board: who they are, their code, and their numbers, with the log totals alongside the signup numbers. */
 export function buildBoard(
   agents: { id: string; name: string; email: string; active: boolean; userId: string | null }[],
   userNames: Map<string, string | null>,
   signups: Map<string, { brought: number; fullyDone: number }>,
-  logs: { agentId: string; kind: string; count: number; createdAt: Date }[],
+  totals: Map<string, LogTotals>,
 ): BoardAgent[] {
   return agents.map((a) => {
-    const mine = logs.filter((l) => l.agentId === a.id);
+    const t = totals.get(a.id);
     const code = a.userId ? userNames.get(a.userId) ?? null : null;
     const s = (a.userId && signups.get(a.userId)) || { brought: 0, fullyDone: 0 };
-    const last = mine.reduce<number | null>((m, l) => (m === null || l.createdAt.getTime() > m ? l.createdAt.getTime() : m), null);
     return {
       id: a.id, name: a.name, email: a.email, active: a.active, code,
       status: !a.active ? "removed" : !a.userId ? "invited" : !code ? "no-code" : "active",
-      talks: mine.filter((l) => l.kind === "talk").reduce((t, l) => t + l.count, 0),
-      brought: s.brought, fullyDone: s.fullyDone, lastLogAt: last === null ? null : new Date(last).toISOString(),
+      talks: t?.talks ?? 0, brought: s.brought, fullyDone: s.fullyDone, lastLogAt: t?.lastLogAt ? t.lastLogAt.toISOString() : null,
     };
   });
+}
+
+export type DayPoint = { date: string; signups: number; talks: number };
+
+/** Signups and talks on one shared list of days, so a chart can plot both against the same axis. Talks outside the window are ignored. */
+export function mergeSeries(signups: { date: string; signups: number }[], talksByDay: Map<string, number>): DayPoint[] {
+  return signups.map((d) => ({ date: d.date, signups: d.signups, talks: talksByDay.get(d.date) ?? 0 }));
 }
 
 export type SortKey = "name" | "talks" | "brought" | "fullyDone" | "lastLogAt";

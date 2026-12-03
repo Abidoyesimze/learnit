@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildBoard, cleanEmail, cleanName, isLead, leadEmails, sortBoard, validateLog } from "../src/partnerRoles";
+import { buildBoard, cleanEmail, cleanName, isLead, leadEmails, mergeSeries, sortBoard, validateLog } from "../src/partnerRoles";
 
 describe("lead emails", () => {
   it("reads a comma or space separated list, lowercased, ignoring junk and repeats", () => {
@@ -62,13 +62,11 @@ describe("board", () => {
   ];
   const names = new Map<string, string | null>([["u1", "ada_o"], ["u3", "chi"], ["u4", null]]);
   const signups = new Map([["u1", { brought: 5, fullyDone: 2 }], ["u3", { brought: 9, fullyDone: 9 }]]);
-  const logs = [
-    { agentId: "a1", kind: "talk", count: 3, createdAt: new Date("2026-12-01T10:00:00Z") },
-    { agentId: "a1", kind: "talk", count: 4, createdAt: new Date("2026-12-02T10:00:00Z") },
-    { agentId: "a1", kind: "note", count: 0, createdAt: new Date("2026-12-03T10:00:00Z") },
-    { agentId: "a2", kind: "talk", count: 1, createdAt: new Date("2026-12-02T09:00:00Z") },
-  ];
-  const board = buildBoard(agents, names, signups, logs);
+  const totals = new Map([
+    ["a1", { talks: 7, lastLogAt: new Date("2026-12-03T10:00:00Z") }],
+    ["a2", { talks: 1, lastLogAt: new Date("2026-12-02T09:00:00Z") }],
+  ]);
+  const board = buildBoard(agents, names, signups, totals);
   const by = (id: string) => board.find((b) => b.id === id)!;
 
   it("shows each agent's status", () => {
@@ -77,7 +75,7 @@ describe("board", () => {
   it("shows the code only once they have signed in and picked a username", () => {
     expect([by("a1").code, by("a2").code, by("a4").code]).toEqual(["ada_o", null, null]);
   });
-  it("adds talks up, ignores notes in the talk total, and finds the latest log", () => {
+  it("carries each agent's talk total and latest log, and zero for an agent who has logged nothing", () => {
     expect(by("a1").talks).toBe(7);
     expect(by("a1").lastLogAt).toBe("2026-12-03T10:00:00.000Z");
     expect(by("a4").lastLogAt).toBeNull();
@@ -91,5 +89,14 @@ describe("board", () => {
     expect(sortBoard(board, "talks").map((r) => r.id)).toEqual(["a1", "a2", "a3", "a4"]);
     expect(sortBoard(board, "talks", "asc").map((r) => r.id)).toEqual(["a3", "a4", "a2", "a1"]);
     expect(sortBoard(board, "lastLogAt").map((r) => r.id)).toEqual(["a1", "a2", "a3", "a4"]);
+  });
+});
+
+describe("mergeSeries", () => {
+  it("puts talks on the same days as signups, with zero where nothing was logged", () => {
+    const days = [{ date: "2026-12-01", signups: 2 }, { date: "2026-12-02", signups: 0 }, { date: "2026-12-03", signups: 5 }];
+    expect(mergeSeries(days, new Map([["2026-12-02", 4], ["2026-11-01", 9]]))).toEqual([
+      { date: "2026-12-01", signups: 2, talks: 0 }, { date: "2026-12-02", signups: 0, talks: 4 }, { date: "2026-12-03", signups: 5, talks: 0 },
+    ]);
   });
 });
