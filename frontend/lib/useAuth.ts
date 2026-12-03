@@ -5,5 +5,5 @@ import { usePrivy } from "@privy-io/react-auth";
  *  `usePrivy` directly, so adding or swapping a provider later is a change to this file alone. */
 export function useAuth() {
   const { ready, authenticated, login, logout, getAccessToken, user } = usePrivy();
-  return { ready, authenticated, login, logout, getAccessToken, userId: user?.id ?? null };
+  return { ready, authenticated, login, logout, getAccessToken, userId: user?.id ?? null, email: user?.email?.address ?? null };
 }

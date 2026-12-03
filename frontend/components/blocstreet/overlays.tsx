@@ -9,8 +9,10 @@ import { Button, Notice, fieldClass } from "@/components/ui";
 import { useApi } from "@/lib/useApi";
 
 const overlay = "fixed inset-0 z-40 bg-ink/40";
-const panel = "fixed left-1/2 top-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-card border border-line bg-surface p-5 shadow-float focus:outline-none";
-const menuItem = "flex cursor-pointer select-none items-center rounded-lg px-3 py-2 text-[13px] text-ink outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-sunken";
+/** Near the top on a phone, so the on-screen keyboard does not cover the field; centred on a larger screen. Scrolls if it is taller than the screen. */
+const panel = "fixed left-1/2 top-4 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 overflow-y-auto rounded-card border border-line bg-surface p-4 shadow-float focus:outline-none sm:top-1/2 sm:-translate-y-1/2 sm:p-5";
+const input = `${fieldClass} max-sm:!text-base`;
+const menuItem = "flex min-h-10 cursor-pointer select-none items-center rounded-lg px-3 py-2 text-[13px] text-ink outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-40 data-[highlighted]:bg-sunken";
 
 /** A small "what does this mean" tooltip. Wrap the text that needs explaining; it also opens on keyboard focus. */
 export function Hint({ text, children }: { text: string; children: ReactNode }) {
@@ -37,9 +39,9 @@ export function ConfirmDialog({ open, onOpenChange, title, body, action, onConfi
         <AlertDialog.Content className={panel}>
           <AlertDialog.Title className="text-[17px] font-semibold text-ink">{title}</AlertDialog.Title>
           <AlertDialog.Description className="mt-2 text-sm leading-relaxed text-muted">{body}</AlertDialog.Description>
-          <div className="mt-5 flex justify-end gap-2">
-            <AlertDialog.Cancel asChild><Button variant="outline" size="sm">Cancel</Button></AlertDialog.Cancel>
-            <Button variant="secondary" size="sm" loading={busy} onClick={onConfirm}>{action}</Button>
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <AlertDialog.Cancel asChild><Button variant="outline" size="sm" className="max-sm:h-11">Cancel</Button></AlertDialog.Cancel>
+            <Button variant="secondary" size="sm" className="max-sm:h-11" loading={busy} onClick={onConfirm}>{action}</Button>
           </div>
         </AlertDialog.Content>
       </AlertDialog.Portal>
@@ -69,11 +71,11 @@ export function AddAgentDialog({ trigger, onAdded }: { trigger: ReactNode; onAdd
           <Dialog.Title className="text-[17px] font-semibold text-ink">Add an agent</Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-muted">They get their link as soon as you add them, and they do not need a LearnIt account first. The email is for signing in to this dashboard.</Dialog.Description>
           <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); if (name.trim() && email.trim()) add.mutate(); }}>
-            <div><label htmlFor="agent-name" className="text-sm font-medium text-ink">Name</label><input id="agent-name" className={`${fieldClass} mt-1`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="off" autoFocus /></div>
-            <div><label htmlFor="agent-email" className="text-sm font-medium text-ink">Email</label><input id="agent-email" type="email" className={`${fieldClass} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></div>
+            <div><label htmlFor="agent-name" className="text-sm font-medium text-ink">Name</label><input id="agent-name" className={`${input} mt-1`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="off" autoFocus /></div>
+            <div><label htmlFor="agent-email" className="text-sm font-medium text-ink">Email</label><input id="agent-email" type="email" className={`${input} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></div>
             <div>
               <label htmlFor="agent-code" className="text-sm font-medium text-ink">Code <span className="font-normal text-muted">(optional)</span></label>
-              <input id="agent-code" className={`${fieldClass} mt-1`} value={code} maxLength={20} placeholder="Made from the name if empty, like ada" onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} aria-describedby="agent-code-hint" />
+              <input id="agent-code" className={`${input} mt-1`} value={code} maxLength={20} placeholder="Made from the name if empty, like ada" onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} aria-describedby="agent-code-hint" />
               <p id="agent-code-hint" className="mt-1 text-xs text-muted">3 to 20 letters, numbers or underscores. This is what comes after ?ref= in their link.</p>
             </div>
             {add.isError && <Notice tone="danger">{add.error instanceof Error ? add.error.message : "Could not add that agent."}</Notice>}
@@ -106,7 +108,7 @@ export function ChangeCodeDialog({ agent, onOpenChange, onChanged }: { agent: { 
           <Dialog.Title className="text-[17px] font-semibold text-ink">Change {agent?.name}&apos;s code</Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-muted">The link changes too. Anyone who already has the old link will no longer count for this agent, so only change it before the link is shared.</Dialog.Description>
           <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); if (value && value !== agent?.code) change.mutate(); }}>
-            <div><label htmlFor="new-code" className="text-sm font-medium text-ink">New code</label><input id="new-code" className={`${fieldClass} mt-1`} value={value} maxLength={20} onChange={(e) => setValue(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} autoFocus /></div>
+            <div><label htmlFor="new-code" className="text-sm font-medium text-ink">New code</label><input id="new-code" className={`${input} mt-1`} value={value} maxLength={20} onChange={(e) => setValue(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} autoFocus /></div>
             {change.isError && <Notice tone="danger">{change.error instanceof Error ? change.error.message : "Could not change that code."}</Notice>}
             <div className="flex justify-end gap-2 pt-1">
               <Dialog.Close asChild><Button type="button" variant="outline" size="sm">Cancel</Button></Dialog.Close>
@@ -126,7 +128,7 @@ export function RowMenu({ label, actions }: { label: string; actions: MenuAction
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger asChild>
-        <button type="button" aria-label={label} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15 data-[state=open]:bg-sunken">
+        <button type="button" aria-label={label} className="grid h-10 w-10 place-items-center rounded-full text-muted hover:bg-sunken sm:h-8 sm:w-8 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15 data-[state=open]:bg-sunken">
           <span aria-hidden className="text-lg leading-none">⋯</span>
         </button>
       </DropdownMenu.Trigger>

@@ -4,7 +4,10 @@ import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, 
 import * as Select from "@radix-ui/react-select";
 
 const SIZES = [10, 25, 50];
-const btn = "rounded-full border border-line px-3 py-1 text-[13px] text-ink transition-colors hover:bg-sunken focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15 disabled:pointer-events-none disabled:opacity-40";
+const HIDE = { sm: "hidden sm:table-cell", md: "hidden md:table-cell" } as const;
+type ColMeta = { right?: boolean; hideBelow?: keyof typeof HIDE };
+const metaClass = (m: ColMeta | undefined) => `${m?.right ? "text-right" : ""} ${m?.hideBelow ? HIDE[m.hideBelow] : ""}`;
+const btn = "inline-flex h-10 items-center justify-center rounded-full border border-line px-3.5 text-[13px] sm:h-9 sm:px-3 text-ink transition-colors hover:bg-sunken focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15 disabled:pointer-events-none disabled:opacity-40";
 
 /**
  * A sortable, paginated table. Sorting happens when a heading is clicked (aria-sort tells screen readers), and the footer shows which rows are on
@@ -39,11 +42,11 @@ export function DataTable<T>({ data, columns, initialSort, empty, resetKey, labe
               <tr key={hg.id} className="text-left text-xs text-muted">
                 {hg.headers.map((h) => {
                   const dir = h.column.getIsSorted();
-                  const align = (h.column.columnDef.meta as { right?: boolean } | undefined)?.right ? "text-right" : "";
+                  const align = metaClass(h.column.columnDef.meta as ColMeta | undefined);
                   return (
                     <th key={h.id} scope="col" aria-sort={dir ? (dir === "asc" ? "ascending" : "descending") : h.column.getCanSort() ? "none" : undefined} className={`border-b border-line py-2 pr-3 font-medium ${align}`}>
                       {h.isPlaceholder ? null : h.column.getCanSort() ? (
-                        <button type="button" onClick={h.column.getToggleSortingHandler()} className="rounded px-0.5 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15">
+                        <button type="button" onClick={h.column.getToggleSortingHandler()} className="-my-2 whitespace-nowrap rounded px-0.5 py-2 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15">
                           {flexRender(h.column.columnDef.header, h.getContext())}{dir === "asc" ? " ↑" : dir === "desc" ? " ↓" : ""}
                         </button>
                       ) : flexRender(h.column.columnDef.header, h.getContext())}
@@ -57,7 +60,7 @@ export function DataTable<T>({ data, columns, initialSort, empty, resetKey, labe
             {table.getRowModel().rows.map((r) => (
               <tr key={r.id} className="hover:bg-sunken/60">
                 {r.getVisibleCells().map((c) => {
-                  const align = (c.column.columnDef.meta as { right?: boolean } | undefined)?.right ? "text-right" : "";
+                  const align = metaClass(c.column.columnDef.meta as ColMeta | undefined);
                   return <td key={c.id} className={`border-b border-line py-2.5 pr-3 ${align}`}>{flexRender(c.column.columnDef.cell, c.getContext())}</td>;
                 })}
               </tr>
@@ -66,30 +69,30 @@ export function DataTable<T>({ data, columns, initialSort, empty, resetKey, labe
         </table>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-[13px] text-muted">
+      <div className="mt-3 flex flex-col gap-3 text-[13px] text-muted sm:flex-row sm:items-center sm:justify-between">
         <p className="tabular" role="status">{n(from)}–{n(to)} of {n(total)}</p>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:justify-end">
           <label className="flex items-center gap-2">
-            <span id={`${label}-rows`}>Rows per page</span>
+            <span id={`${label}-rows`}><span className="sm:hidden">Rows</span><span className="hidden sm:inline">Rows per page</span></span>
             <Select.Root value={String(size)} onValueChange={(v) => setPagination({ pageIndex: 0, pageSize: Number(v) })}>
-              <Select.Trigger aria-labelledby={`${label}-rows`} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface px-3 text-ink hover:bg-sunken focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15">
+              <Select.Trigger aria-labelledby={`${label}-rows`} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-line bg-surface px-3.5 text-ink hover:bg-sunken focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15 sm:h-9 sm:px-3">
                 <Select.Value /><Select.Icon aria-hidden>▾</Select.Icon>
               </Select.Trigger>
               <Select.Portal>
                 <Select.Content position="popper" sideOffset={6} className="z-50 min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-input border border-line bg-surface p-1 shadow-raised">
                   <Select.Viewport>
-                    {SIZES.map((s) => <Select.Item key={s} value={String(s)} className="cursor-pointer rounded-lg px-3 py-1.5 text-[13px] text-ink outline-none data-[highlighted]:bg-sunken data-[state=checked]:font-semibold"><Select.ItemText>{s}</Select.ItemText></Select.Item>)}
+                    {SIZES.map((s) => <Select.Item key={s} value={String(s)} className="flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-[13px] text-ink outline-none data-[highlighted]:bg-sunken data-[state=checked]:font-semibold"><Select.ItemText>{s}</Select.ItemText></Select.Item>)}
                   </Select.Viewport>
                 </Select.Content>
               </Select.Portal>
             </Select.Root>
           </label>
           <div className="flex items-center gap-1.5" role="group" aria-label="Pages">
-            <button type="button" className={btn} onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()} aria-label="First page">«</button>
-            <button type="button" className={btn} onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()}>Previous</button>
-            <span className="tabular px-1">Page {n(pageIndex + 1)} of {n(table.getPageCount())}</span>
-            <button type="button" className={btn} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()}>Next</button>
-            <button type="button" className={btn} onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()} aria-label="Last page">»</button>
+            <button type="button" className={`${btn} max-sm:hidden`} onClick={() => table.setPageIndex(0)} disabled={!table.getCanPreviousPage()} aria-label="First page">«</button>
+            <button type="button" className={btn} onClick={() => table.previousPage()} disabled={!table.getCanPreviousPage()} aria-label="Previous page"><span className="sm:hidden">‹</span><span className="hidden sm:inline">Previous</span></button>
+            <span className="tabular whitespace-nowrap px-1">{n(pageIndex + 1)} / {n(table.getPageCount())}</span>
+            <button type="button" className={btn} onClick={() => table.nextPage()} disabled={!table.getCanNextPage()} aria-label="Next page"><span className="sm:hidden">›</span><span className="hidden sm:inline">Next</span></button>
+            <button type="button" className={`${btn} max-sm:hidden`} onClick={() => table.setPageIndex(table.getPageCount() - 1)} disabled={!table.getCanNextPage()} aria-label="Last page">»</button>
           </div>
         </div>
       </div>
