@@ -4,7 +4,7 @@ import { publicClient } from "./identity";
 import { ADDR } from "./chain";
 import { streakVaultAbi } from "./abis";
 import { localDate, freezeGapDate } from "./streak";
-import { syncStakeEvents, topUpStakeEvents, indexedStakers } from "./stakeIndex";
+import { topUpStakeEvents, indexedStakers } from "./stakeIndex";
 
 const vault = () => (ADDR.streakVault || null) as `0x${string}` | null;
 /** Seconds after a challenge ends before anyone may cancel it for lack of results. Same as the vault's RESULTS_DEADLINE. */
@@ -105,11 +105,12 @@ export async function memberCount(id: number, budgetMs = 800) {
   }
 }
 
-/** The wallet addresses that have ever staked in a cohort. Nobody can withdraw before it ends, so while
- *  it is still live this is exactly who currently has a stake riding on it. */
+/** The wallet addresses that have ever staked in a cohort, from the stake index. Nobody can withdraw before it ends, so while
+ *  it is still live this is exactly who currently has a stake riding on it. It only reads: topping the index up is the caller's job
+ *  (see findAtRisk), done a bounded amount at a time. The chain scan below is only for when the index table cannot be read at all,
+ *  never for a sync that fell behind, because scanning from the contract's first block takes hundreds of requests. */
 export async function stakersOf(id: number) {
   try {
-    await syncStakeEvents();
     return await indexedStakers(id);
   } catch (e) {
     console.error("stake index unavailable, scanning the chain instead", e instanceof Error ? e.message.split("\n")[0] : e);
