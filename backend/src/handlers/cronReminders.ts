@@ -22,19 +22,22 @@ const authorized = (req: Request) => {
 export async function GET(req: Request) {
   if (!authorized(req)) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  // The channels are independent, so one failing must not stop the other or hide its result. A failure is still a 500 afterwards, so the scheduled run is marked failed and someone looks.
-  let failed = false;
-  const attempt = async <T,>(name: string, run: () => Promise<T>): Promise<T | { error: string }> => {
+  // The channels are independent, so one failing must not stop the other or hide its result.
+  // Push is the job, so a push failure is a 500 and the scheduled run is marked failed. The stake-at-risk email is a safety net on top of it and reads the chain,
+  // which can fail for reasons outside our hands (an RPC node, a Worker's limit on outside requests). That is a 200 with the error in the body: the workflow prints
+  // it as a warning, so it is seen without failing a run whose reminders went out.
+  let pushFailed = false;
+  const attempt = async <T,>(name: string, run: () => Promise<T>, fatal: boolean): Promise<T | { error: string }> => {
     try { return await run(); } catch (e) {
-      failed = true;
+      if (fatal) pushFailed = true;
       const error = e instanceof Error ? e.message.split("\n")[0] : String(e);
       console.error(`${name} reminders failed`, error);
       return { error };
     }
   };
-  const push = configurePush() ? await attempt("push", sendPushReminders) : { note: "push not configured" };
-  const email = configureEmail() ? await attempt("email", sendRiskEmails) : { note: "email not configured" };
-  return Response.json({ push, email }, { status: failed ? 500 : 200 });
+  const push = configurePush() ? await attempt("push", sendPushReminders, true) : { note: "push not configured" };
+  const email = configureEmail() ? await attempt("email", sendRiskEmails, false) : { note: "email not configured" };
+  return Response.json({ push, email }, { status: pushFailed ? 500 : 200 });
 }
 
 async function sendPushReminders() {

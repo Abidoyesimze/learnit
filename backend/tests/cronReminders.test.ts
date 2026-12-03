@@ -31,10 +31,10 @@ describe("the reminders endpoint", () => {
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ push: { checked: 0, due: 0, sent: 0, skipped: 0, removed: 0, failed: 0 }, email: { due: 0, sent: 0, failed: 0 } });
   });
-  it("keeps the push result when the email half crashes, and still answers 500 so the run is flagged", async () => {
+  it("keeps the push result when the email half crashes, and answers 200 with the error in the body so the run is not failed for it", async () => {
     s.riskThrows = true;
     const r = await call();
-    expect(r.status).toBe(500);
+    expect(r.status).toBe(200);
     const body = await r.json();
     expect(body.push).toMatchObject({ checked: 0, sent: 0 });
     expect(body.email).toEqual({ error: "Too many subrequests by single Worker invocation." });
