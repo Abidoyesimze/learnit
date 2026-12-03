@@ -246,21 +246,25 @@ model Referral {
   userId     String   @unique // the invited person; one referral per person
   referrerId String?
   source     String?  // community tag from the link, such as "celo"
+  partnerAgentId String? // set instead of referrerId when the code was a partner agent's code
   createdAt  DateTime @default(now())
 
   @@index([referrerId])
+  @@index([partnerAgentId])
   @@map("referrals")
 }
 
-/// A partner's field agent (Blocstreet). The lead adds them by the email they sign in with; on their first sign-in the record is linked to their
-/// user, and their invite code is that user's username. Removing an agent only switches active off, so the log and the people they brought stay.
+/// A partner's field agent (Blocstreet). The lead adds them by the email they sign in with and they get an invite code straight away, with no LearnIt
+/// account needed: signups through the code are credited to this record (Referral.partnerAgentId). On their first sign-in the record is linked to their
+/// user, only so they can open their own dashboard. Removing an agent only switches active off, so the log and the people they brought stay.
 /// Plain ids, no foreign keys, so adding this changes no existing table.
 model PartnerAgent {
   id        String   @id @default(cuid())
   partner   String   @default("blocstreet")
   name      String
+  code      String   @unique // the invite code in their link, lowercase; made from their name or set by the lead
   email     String   @unique // lowercase; matched against the email on the person's sign-in
-  userId    String?  @unique // set the first time they sign in
+  userId    String?  @unique // set the first time they sign in to the dashboard
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
 

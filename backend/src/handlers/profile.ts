@@ -1,5 +1,6 @@
 import { requireUser, authFail } from "../auth";
 import { db } from "../db";
+import { isAgentCode } from "../partnerCodes";
 import { validateUsername, validateEmail, cleanText, avatarUrlFor, BIO_MAX, NAME_MAX } from "../profile";
 
 const shape = (u: { id: string; username: string | null; displayName: string | null; bio: string | null; hasAvatar: boolean; avatarVersion: number }) =>
@@ -21,6 +22,7 @@ export async function PUT(req: Request) {
       else {
         const v = validateUsername(body.username);
         if (!v.ok) return Response.json({ error: v.reason }, { status: 400 });
+        if (v.value !== user.username && (await isAgentCode(v.value))) return Response.json({ error: "That username is taken" }, { status: 409 });
         data.username = v.value;
       }
     }

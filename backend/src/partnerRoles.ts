@@ -61,9 +61,10 @@ export function validateLog(body: unknown, now = new Date()): { ok: true; value:
 
 export type BoardAgent = {
   id: string; name: string; email: string; active: boolean;
-  /** The invite code, which is their username. Null until they have signed in and picked one. */
-  code: string | null;
-  status: "invited" | "no-code" | "active" | "removed";
+  /** The invite code in their link. They have it from the moment they are added. */
+  code: string;
+  /** invited: has a working code but has not signed in to the dashboard yet. */
+  status: "invited" | "active" | "removed";
   talks: number; brought: number; fullyDone: number; lastLogAt: string | null;
 };
 
@@ -72,18 +73,16 @@ export type LogTotals = { talks: number; lastLogAt: Date | null };
 
 /** One row per agent for the lead's board: who they are, their code, and their numbers, with the log totals alongside the signup numbers. */
 export function buildBoard(
-  agents: { id: string; name: string; email: string; active: boolean; userId: string | null }[],
-  userNames: Map<string, string | null>,
+  agents: { id: string; name: string; email: string; code: string; active: boolean; userId: string | null }[],
   signups: Map<string, { brought: number; fullyDone: number }>,
   totals: Map<string, LogTotals>,
 ): BoardAgent[] {
   return agents.map((a) => {
     const t = totals.get(a.id);
-    const code = a.userId ? userNames.get(a.userId) ?? null : null;
-    const s = (a.userId && signups.get(a.userId)) || { brought: 0, fullyDone: 0 };
+    const s = signups.get(a.id) ?? { brought: 0, fullyDone: 0 };
     return {
-      id: a.id, name: a.name, email: a.email, active: a.active, code,
-      status: !a.active ? "removed" : !a.userId ? "invited" : !code ? "no-code" : "active",
+      id: a.id, name: a.name, email: a.email, active: a.active, code: a.code,
+      status: !a.active ? "removed" : !a.userId ? "invited" : "active",
       talks: t?.talks ?? 0, brought: s.brought, fullyDone: s.fullyDone, lastLogAt: t?.lastLogAt ? t.lastLogAt.toISOString() : null,
     };
   });

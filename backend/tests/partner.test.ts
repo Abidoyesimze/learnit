@@ -23,7 +23,7 @@ describe("parseAgents", () => {
 describe("buildPartnerStats", () => {
   it("starts at zero before anyone has signed up", () => {
     const s = buildPartnerStats(input(), NOW);
-    expect(s).toMatchObject({ brought: 0, fullyDone: 0, since: null, day: 1, goal: 800 });
+    expect(s).toMatchObject({ brought: 0, fullyDone: 0, since: null, day: 1 });
     expect(s.funnel).toEqual({ signedUp: 0, verified: 0, claimed: 0, lesson: 0, voted: 0 });
     expect(s.engagement.cameBackPct).toBeNull();
     expect(s.agents.map((a) => a.username)).toEqual(["agent_one", "agent_two"]);

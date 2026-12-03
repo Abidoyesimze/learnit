@@ -47,15 +47,18 @@ export function ConfirmDialog({ open, onOpenChange, title, body, action, onConfi
   );
 }
 
-/** The lead adds an agent by the email they will sign in with. */
-export function AddAgentDialog({ trigger, onAdded }: { trigger: ReactNode; onAdded: () => void }) {
+export type AddedAgent = { id: string; code: string; restored: boolean };
+
+/** The lead adds an agent by name and the email they will sign in with. The code is optional: left empty, one is made from the name. */
+export function AddAgentDialog({ trigger, onAdded }: { trigger: ReactNode; onAdded: (a: AddedAgent, name: string) => void }) {
   const api = useApi();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const add = useMutation({
-    mutationFn: () => api<{ id: string; restored: boolean }>("/api/partners/blocstreet/agents", { method: "POST", body: JSON.stringify({ name, email }) }),
-    onSuccess: () => { setName(""); setEmail(""); setOpen(false); onAdded(); },
+    mutationFn: () => api<AddedAgent>("/api/partners/blocstreet/agents", { method: "POST", body: JSON.stringify({ name, email, code }) }),
+    onSuccess: (r) => { onAdded(r, name.trim()); setName(""); setEmail(""); setCode(""); setOpen(false); },
   });
   return (
     <Dialog.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) add.reset(); }}>
@@ -64,14 +67,50 @@ export function AddAgentDialog({ trigger, onAdded }: { trigger: ReactNode; onAdd
         <Dialog.Overlay className={overlay} />
         <Dialog.Content className={panel}>
           <Dialog.Title className="text-[17px] font-semibold text-ink">Add an agent</Dialog.Title>
-          <Dialog.Description className="mt-1 text-sm text-muted">Use the email they will sign in with. After their first sign-in they get a personal link to share.</Dialog.Description>
+          <Dialog.Description className="mt-1 text-sm text-muted">They get their link as soon as you add them, and they do not need a LearnIt account first. The email is for signing in to this dashboard.</Dialog.Description>
           <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); if (name.trim() && email.trim()) add.mutate(); }}>
             <div><label htmlFor="agent-name" className="text-sm font-medium text-ink">Name</label><input id="agent-name" className={`${fieldClass} mt-1`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="off" autoFocus /></div>
             <div><label htmlFor="agent-email" className="text-sm font-medium text-ink">Email</label><input id="agent-email" type="email" className={`${fieldClass} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></div>
+            <div>
+              <label htmlFor="agent-code" className="text-sm font-medium text-ink">Code <span className="font-normal text-muted">(optional)</span></label>
+              <input id="agent-code" className={`${fieldClass} mt-1`} value={code} maxLength={20} placeholder="Made from the name if empty, like ada" onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} aria-describedby="agent-code-hint" />
+              <p id="agent-code-hint" className="mt-1 text-xs text-muted">3 to 20 letters, numbers or underscores. This is what comes after ?ref= in their link.</p>
+            </div>
             {add.isError && <Notice tone="danger">{add.error instanceof Error ? add.error.message : "Could not add that agent."}</Notice>}
             <div className="flex justify-end gap-2 pt-1">
               <Dialog.Close asChild><Button type="button" variant="outline" size="sm">Cancel</Button></Dialog.Close>
               <Button type="submit" variant="secondary" size="sm" loading={add.isPending} disabled={!name.trim() || !email.trim()}>Add agent</Button>
+            </div>
+          </form>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/** Changes an agent's code. Links already shared with the old code stop counting, so this says so before it does anything. */
+export function ChangeCodeDialog({ agent, onOpenChange, onChanged }: { agent: { id: string; name: string; code: string } | null; onOpenChange: (o: boolean) => void; onChanged: (code: string) => void }) {
+  const api = useApi();
+  const [value, setValue] = useState("");
+  const [seen, setSeen] = useState<string | null>(null);
+  if ((agent?.id ?? null) !== seen) { setSeen(agent?.id ?? null); setValue(agent?.code ?? ""); }
+  const change = useMutation({
+    mutationFn: () => api<{ code: string }>(`/api/partners/blocstreet/agents/${agent!.id}`, { method: "PATCH", body: JSON.stringify({ code: value }) }),
+    onSuccess: (r) => { onChanged(r.code); onOpenChange(false); },
+  });
+  return (
+    <Dialog.Root open={!!agent} onOpenChange={(o) => { onOpenChange(o); if (!o) change.reset(); }}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={overlay} />
+        <Dialog.Content className={panel}>
+          <Dialog.Title className="text-[17px] font-semibold text-ink">Change {agent?.name}&apos;s code</Dialog.Title>
+          <Dialog.Description className="mt-1 text-sm text-muted">The link changes too. Anyone who already has the old link will no longer count for this agent, so only change it before the link is shared.</Dialog.Description>
+          <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); if (value && value !== agent?.code) change.mutate(); }}>
+            <div><label htmlFor="new-code" className="text-sm font-medium text-ink">New code</label><input id="new-code" className={`${fieldClass} mt-1`} value={value} maxLength={20} onChange={(e) => setValue(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} autoFocus /></div>
+            {change.isError && <Notice tone="danger">{change.error instanceof Error ? change.error.message : "Could not change that code."}</Notice>}
+            <div className="flex justify-end gap-2 pt-1">
+              <Dialog.Close asChild><Button type="button" variant="outline" size="sm">Cancel</Button></Dialog.Close>
+              <Button type="submit" variant="secondary" size="sm" loading={change.isPending} disabled={!value || value === agent?.code}>Change code</Button>
             </div>
           </form>
         </Dialog.Content>

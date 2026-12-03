@@ -55,32 +55,31 @@ describe("validateLog", () => {
 
 describe("board", () => {
   const agents = [
-    { id: "a1", name: "Ada", email: "ada@x.co", active: true, userId: "u1" },
-    { id: "a2", name: "Bayo", email: "bayo@x.co", active: true, userId: null },
-    { id: "a3", name: "Chi", email: "chi@x.co", active: false, userId: "u3" },
-    { id: "a4", name: "Dede", email: "dede@x.co", active: true, userId: "u4" },
+    { id: "a1", name: "Ada", email: "ada@x.co", code: "ada", active: true, userId: "u1" },
+    { id: "a2", name: "Bayo", email: "bayo@x.co", code: "bayo", active: true, userId: null },
+    { id: "a3", name: "Chi", email: "chi@x.co", code: "chi", active: false, userId: "u3" },
+    { id: "a4", name: "Dede", email: "dede@x.co", code: "dede", active: true, userId: null },
   ];
-  const names = new Map<string, string | null>([["u1", "ada_o"], ["u3", "chi"], ["u4", null]]);
-  const signups = new Map([["u1", { brought: 5, fullyDone: 2 }], ["u3", { brought: 9, fullyDone: 9 }]]);
+  const signups = new Map([["a1", { brought: 5, fullyDone: 2 }], ["a3", { brought: 9, fullyDone: 9 }]]);
   const totals = new Map([
     ["a1", { talks: 7, lastLogAt: new Date("2026-12-03T10:00:00Z") }],
     ["a2", { talks: 1, lastLogAt: new Date("2026-12-02T09:00:00Z") }],
   ]);
-  const board = buildBoard(agents, names, signups, totals);
+  const board = buildBoard(agents, signups, totals);
   const by = (id: string) => board.find((b) => b.id === id)!;
 
-  it("shows each agent's status", () => {
-    expect([by("a1").status, by("a2").status, by("a3").status, by("a4").status]).toEqual(["active", "invited", "removed", "no-code"]);
+  it("gives every agent their code from the start, signed in or not", () => {
+    expect(board.map((b) => b.code)).toEqual(["ada", "bayo", "chi", "dede"]);
   });
-  it("shows the code only once they have signed in and picked a username", () => {
-    expect([by("a1").code, by("a2").code, by("a4").code]).toEqual(["ada_o", null, null]);
+  it("shows each agent's status", () => {
+    expect([by("a1").status, by("a2").status, by("a3").status, by("a4").status]).toEqual(["active", "invited", "removed", "invited"]);
   });
   it("carries each agent's talk total and latest log, and zero for an agent who has logged nothing", () => {
     expect(by("a1").talks).toBe(7);
     expect(by("a1").lastLogAt).toBe("2026-12-03T10:00:00.000Z");
-    expect(by("a4").lastLogAt).toBeNull();
+    expect([by("a4").talks, by("a4").lastLogAt]).toEqual([0, null]);
   });
-  it("carries the signup numbers over from the linked user", () => {
+  it("carries the signup numbers over by agent, even for someone who has not signed in", () => {
     expect([by("a1").brought, by("a1").fullyDone, by("a2").brought]).toEqual([5, 2, 0]);
   });
   it("sorts by a number high to low, and by name A to Z, with a stable tie order", () => {

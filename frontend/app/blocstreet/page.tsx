@@ -12,7 +12,8 @@ import { Button, Notice, PageHeader, fieldClass } from "@/components/ui";
 import { Sk } from "@/components/ui/Sk";
 import { ActivityChart, AgentChart, FunnelChart } from "@/components/blocstreet/charts";
 import { DataTable } from "@/components/blocstreet/DataTable";
-import { AddAgentDialog, ConfirmDialog, Hint, RowMenu } from "@/components/blocstreet/overlays";
+import { DataroomSignIn, NotOnTeam } from "@/components/blocstreet/DataroomSignIn";
+import { AddAgentDialog, ChangeCodeDialog, ConfirmDialog, Hint, RowMenu } from "@/components/blocstreet/overlays";
 import { ApiError, useApi } from "@/lib/useApi";
 import { useAuth } from "@/lib/useAuth";
 import { inviteLink } from "@/lib/referral";
@@ -24,7 +25,7 @@ const n = (v: number) => v.toLocaleString("en");
 type Note = { id: string; agent: string; text: string | null; day: string; createdAt: string };
 type LogRow = { id: string; kind: string; count: number; text: string | null; day: string; createdAt: string };
 type LeadData = { role: "lead"; stats: PartnerStats; series: DayPoint[]; board: BoardAgent[]; talks: number; notes: Note[] };
-type AgentData = { role: "agent"; me: { id: string; name: string; code: string | null; talks: number }; stats: PartnerStats; series: DayPoint[]; logs: LogRow[] };
+type AgentData = { role: "agent"; me: { id: string; name: string; code: string; talks: number }; stats: PartnerStats; series: DayPoint[]; logs: LogRow[] };
 type Data = LeadData | AgentData;
 
 function ago(iso: string | null) {
@@ -76,7 +77,7 @@ function Tiles({ d }: { d: PartnerStats }) {
   return (
     <section aria-label="Key numbers">
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {steps.map(([label, count], k) => <Tile key={label} label={label} value={n(count)} sub={k === 0 ? `goal ${n(d.goal)}` : d.brought ? `${Math.round((count / d.brought) * 100)}% of signups` : "–"} />)}
+        {steps.map(([label, count], k) => <Tile key={label} label={label} value={n(count)} sub={k === 0 ? undefined : d.brought ? `${Math.round((count / d.brought) * 100)}% of signups` : "–"} />)}
         <Tile label={<Hint text="Verified with GoodDollar, claimed G$ UBI, passed a lesson and voted for LearnIt. All four.">Fully done</Hint>} value={n(d.fullyDone)} sub={`${n(e.activeWeek)} active this week`} delta={change(e.activeWeek, e.activePrevWeek)} />
       </ul>
       {d.brought === 0 && <p className="mt-3 rounded-input border border-dashed border-line p-3 text-[13px] text-muted">Nothing yet. This fills in as people sign up with an agent&apos;s link.</p>}
@@ -159,12 +160,14 @@ function People({ d }: { d: PartnerStats }) {
 
 /* ---------- Lead ---------- */
 
-const STATUS: Record<BoardAgent["status"], string> = { active: "Active", invited: "Waiting for first sign-in", "no-code": "Needs a username", removed: "Removed" };
+const STATUS: Record<BoardAgent["status"], string> = { active: "Active", invited: "Not signed in yet", removed: "Removed" };
 
 function AgentsTab({ rows, refresh }: { rows: BoardAgent[]; refresh: () => void }) {
   const api = useApi();
   const [showRemoved, setShowRemoved] = useState(false);
   const [target, setTarget] = useState<BoardAgent | null>(null);
+  const [recode, setRecode] = useState<BoardAgent | null>(null);
+  const [added, setAdded] = useState<{ name: string; code: string; restored: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const toggle = useMutation({
     mutationFn: (a: BoardAgent) => api(`${API}/agents/${a.id}`, a.active ? { method: "DELETE" } : { method: "PATCH", body: JSON.stringify({ active: true }) }),
@@ -175,6 +178,7 @@ function AgentsTab({ rows, refresh }: { rows: BoardAgent[]; refresh: () => void 
   const removed = rows.filter((r) => !r.active).length;
   const columns = useMemo<ColumnDef<BoardAgent>[]>(() => [
     { accessorKey: "name", header: "Agent", cell: ({ row: { original: a } }) => <div className={a.active ? "" : "text-muted"}><span className="block text-ink">{a.name}</span><span className="block text-xs text-muted">{a.email} · {STATUS[a.status]}</span></div> },
+    { accessorKey: "code", header: "Code", cell: ({ getValue }) => <code className="rounded bg-sunken px-1.5 py-0.5 text-xs text-ink">{String(getValue())}</code> },
     { accessorKey: "talks", header: "Talks", meta: { right: true }, cell: ({ getValue }) => <span className="tabular">{n(Number(getValue()))}</span> },
     { accessorKey: "brought", header: "Signups", meta: { right: true }, cell: ({ getValue }) => <span className="tabular">{n(Number(getValue()))}</span> },
     { accessorKey: "fullyDone", header: "Fully done", meta: { right: true }, cell: ({ getValue }) => <span className="tabular">{n(Number(getValue()))}</span> },
@@ -183,8 +187,9 @@ function AgentsTab({ rows, refresh }: { rows: BoardAgent[]; refresh: () => void 
       id: "actions", header: () => <span className="sr-only">Actions</span>, enableSorting: false, meta: { right: true },
       cell: ({ row: { original: a } }) => (
         <RowMenu label={`Actions for ${a.name}`} actions={[
-          { label: "Copy link", disabled: !a.code || !a.active, onSelect: () => navigator.clipboard?.writeText(inviteLink(a.code!)) },
-          { label: "Copy code", disabled: !a.code || !a.active, onSelect: () => navigator.clipboard?.writeText(a.code!) },
+          { label: "Copy link", disabled: !a.active, onSelect: () => navigator.clipboard?.writeText(inviteLink(a.code)) },
+          { label: "Copy code", disabled: !a.active, onSelect: () => navigator.clipboard?.writeText(a.code) },
+          { label: "Change code", disabled: !a.active, onSelect: () => setRecode(a) },
           a.active ? { label: "Remove agent", onSelect: () => setTarget(a) } : { label: "Bring back", onSelect: () => toggle.mutate(a) },
         ]} />
       ),
@@ -196,13 +201,19 @@ function AgentsTab({ rows, refresh }: { rows: BoardAgent[]; refresh: () => void 
         <div><h3 className="text-[15px] font-semibold text-ink">Agent board</h3><p className="mt-0.5 text-[13px] text-muted">Talks are what each agent logs. Signups are people who joined with their link.</p></div>
         <div className="flex items-center gap-3">
           {removed > 0 && <label className="flex items-center gap-2 text-[13px] text-muted"><input type="checkbox" checked={showRemoved} onChange={(e) => setShowRemoved(e.target.checked)} className="h-4 w-4 accent-[var(--ink)]" />Show removed ({removed})</label>}
-          <AddAgentDialog onAdded={refresh} trigger={<Button variant="secondary" size="sm">Add agent</Button>} />
+          <AddAgentDialog onAdded={(r, name) => { setAdded({ name, code: r.code, restored: r.restored }); refresh(); }} trigger={<Button variant="secondary" size="sm">Add agent</Button>} />
         </div>
       </div>
       {error && <Notice tone="danger" className="mt-3">{error}</Notice>}
+      {added && (
+        <Notice tone="success" className="mt-3" title={`${added.restored ? "Brought back" : "Added"} ${added.name}`} action={<div className="flex flex-wrap gap-2"><CopyButton text={inviteLink(added.code)} label="Copy link" /><button type="button" className={chip(false)} onClick={() => setAdded(null)}>Dismiss</button></div>}>
+          Their code is <code className="rounded bg-surface px-1 text-ink">{added.code}</code>. Send them the link, and ask them to sign in here with the email you used.
+        </Notice>
+      )}
       <div className="mt-3"><DataTable data={data} columns={columns} initialSort={[{ id: "brought", desc: true }]} label="Agents" resetKey={String(showRemoved)} empty="No agents yet. Add the first one." /></div>
       <ConfirmDialog open={!!target} onOpenChange={(o) => !o && setTarget(null)} busy={toggle.isPending} title={`Remove ${target?.name ?? "this agent"}?`}
-        body="They lose access to the dashboard. Their log and the people they brought stay, and you can bring them back later." action="Remove" onConfirm={() => target && toggle.mutate(target)} />
+        body="They lose access to the dashboard and their link stops counting new signups. Their log and the people they brought stay, and you can bring them back later." action="Remove" onConfirm={() => target && toggle.mutate(target)} />
+      <ChangeCodeDialog agent={recode} onOpenChange={(o) => !o && setRecode(null)} onChanged={() => refresh()} />
     </section>
   );
 }
@@ -237,8 +248,7 @@ function PostDraft({ d, talks, agents }: { d: PartnerStats; talks: number; agent
 
 /* ---------- Agent ---------- */
 
-function LinkCard({ code }: { code: string | null }) {
-  if (!code) return <Notice tone="info" title="Pick a username first">Your link uses your LearnIt username. Open the app, choose a username in your profile, then come back here.</Notice>;
+function LinkCard({ code }: { code: string }) {
   const link = inviteLink(code);
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-3`} aria-label="Your link">
@@ -296,7 +306,7 @@ function TabBar({ items }: { items: [string, string][] }) {
 
 function Top({ d, agents, who, right }: { d: PartnerStats; agents: number; who: string; right?: ReactNode }) {
   const bits = [`Day ${d.day}`, `${n(agents)} ${agents === 1 ? "agent" : "agents"}`, MARKET].filter(Boolean);
-  return <PageHeader eyebrow="LearnIt × Blocstreet" title={who} description={bits.join(" · ")} action={right} className="mb-5" />;
+  return <PageHeader eyebrow="LearnIt Dataroom" title={who} description={bits.join(" · ")} action={right} className="mb-5" />;
 }
 
 /** The Blocstreet dashboards. One address, two views: the team lead sees every agent, an agent sees only their own people and log. Sign-in is Privy. */
@@ -312,8 +322,8 @@ export default function BlocstreetPage() {
   const signOut = <Button variant="outline" size="sm" onClick={() => logout()}>Sign out</Button>;
 
   if (!ready || (authenticated && isLoading)) return <Shell><div role="status" aria-busy="true" aria-label="Loading" className="space-y-6"><Sk className="h-8 w-48" /><Sk className="h-20 w-full" /><Sk className="h-64 w-full" /></div></Shell>;
-  if (!authenticated) return <Shell><PageHeader eyebrow="LearnIt × Blocstreet" title="Field dashboard" description="For the Blocstreet team and its agents. Sign in with the email your lead added." /><div className="mt-6"><Button variant="secondary" onClick={() => login()}>Sign in</Button></div></Shell>;
-  if (error instanceof ApiError && error.status === 403) return <Shell><PageHeader eyebrow="LearnIt × Blocstreet" title="Field dashboard" /><Notice tone="info" title="You are not on the team yet" className="mt-6" action={<Button variant="outline" size="sm" onClick={() => logout()}>Sign in with another email</Button>}>{error.message}</Notice></Shell>;
+  if (!authenticated) return <DataroomSignIn />;
+  if (error instanceof ApiError && error.status === 403) return <NotOnTeam message={error.message} />;
   if (error || !data) return <Shell><Notice tone="danger" title="We could not load this page" action={<Button variant="outline" size="sm" onClick={() => refresh()}>Try again</Button>}>Check your connection, then try again.</Notice></Shell>;
 
   const foot = <p className="mt-8 text-xs text-muted">Signup numbers update every few minutes. Talks and notes update straight away.</p>;

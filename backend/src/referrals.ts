@@ -14,22 +14,28 @@ const NEW_ACCOUNT_MS = 24 * 3600_000;
 
 /**
  * Records who invited this user and where they came from. Only once, only for a new account, and never to themselves.
- * The invite code is the referrer's username.
+ * The invite code is either a partner agent's code (checked first, and credited to the agent record, no LearnIt account needed) or the referrer's username.
+ * Codes and usernames cannot be the same (see partnerCodes.ts), so a code is never ambiguous.
  */
 export async function attachReferral(user: User, ref: unknown, source: unknown) {
   const tag = cleanSource(source);
   let referrerId: string | null = null;
+  let partnerAgentId: string | null = null;
   if (typeof ref === "string" && ref.trim()) {
     const v = validateUsername(ref);
     if (v.ok) {
-      const r = await db.user.findUnique({ where: { username: v.value }, select: { id: true } });
-      if (r && r.id !== user.id) referrerId = r.id;
+      const agent = await db.partnerAgent.findFirst({ where: { code: v.value, active: true }, select: { id: true, userId: true } });
+      if (agent) { if (agent.userId !== user.id) partnerAgentId = agent.id; }
+      else {
+        const r = await db.user.findUnique({ where: { username: v.value }, select: { id: true } });
+        if (r && r.id !== user.id) referrerId = r.id;
+      }
     }
   }
-  if (!referrerId && !tag) return { attached: false, reason: "nothing to record" };
+  if (!referrerId && !partnerAgentId && !tag) return { attached: false, reason: "nothing to record" };
   if (Date.now() - user.createdAt.getTime() > NEW_ACCOUNT_MS) return { attached: false, reason: "account is not new" };
   try {
-    await db.referral.create({ data: { userId: user.id, referrerId, source: tag } });
+    await db.referral.create({ data: { userId: user.id, referrerId, partnerAgentId, source: tag } });
     return { attached: true };
   } catch (e) {
     if ((e as { code?: string }).code === "P2002") return { attached: false, reason: "already recorded" };
