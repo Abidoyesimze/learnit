@@ -25,6 +25,8 @@ describe("buildPartnerStats", () => {
     const s = buildPartnerStats(input(), NOW);
     expect(s).toMatchObject({ brought: 0, fullyDone: 0, since: null, day: 1 });
     expect(s.funnel).toEqual({ signedUp: 0, verified: 0, claimed: 0, lesson: 0, voted: 0 });
+    expect(s.stages).toEqual([0, 0, 0, 0, 0]);
+    expect(s.broughtWeek).toBe(0);
     expect(s.engagement.cameBackPct).toBeNull();
     expect(s.agents.map((a) => a.username)).toEqual(["agent_one", "agent_two"]);
   });
@@ -40,6 +42,19 @@ describe("buildPartnerStats", () => {
     expect(s.funnel).toEqual({ signedUp: 3, verified: 2, claimed: 2, lesson: 2, voted: 2 });
     expect(s.agents).toEqual([{ username: "agent_one", brought: 2, fullyDone: 1 }, { username: "agent_two", brought: 1, fullyDone: 0 }]);
     expect(s.day).toBe(6);
+    // u1 all four, u2 verified+claimed+lesson, u3 voted only: steps need not come in order, so stages count steps done
+    expect(s.stages).toEqual([0, 1, 0, 1, 1]);
+    expect(s.broughtWeek).toBe(3);
+    expect(s.people.map((p) => [p.username, p.agent, p.joined])).toEqual([["u3", "agent_two", day(3).toISOString()], ["u2", "agent_one", day(4).toISOString()], ["u1", "agent_one", day(5).toISOString()]]);
+  });
+
+  it("counts only the last 7 days as this week's sign-ups", () => {
+    const s = buildPartnerStats(input({
+      referrals: [{ userId: "u1", referrerId: "a1", createdAt: day(2) }, { userId: "u2", referrerId: "a1", createdAt: day(9) }],
+      users: [user("u1", 2), user("u2", 9)],
+    }), NOW);
+    expect(s.broughtWeek).toBe(1);
+    expect(s.stages.reduce((a, b) => a + b, 0)).toBe(s.brought);
   });
 
   it("treats a UBI claim as proof of verification even when verifiedUntil is missing", () => {
@@ -90,7 +105,8 @@ describe("buildPartnerStats", () => {
     }), NOW);
     expect(s.brought).toBe(3);
     expect(s.people.map((p) => p.username)).toEqual(["u2", "u1"]);
-    expect(Object.keys(s.people[0]).sort()).toEqual(["claimed", "lastActive", "lesson", "username", "verified", "voted"]);
+    // Public page: these fields and nothing else. Never a wallet, an email or a flag.
+    expect(Object.keys(s.people[0]).sort()).toEqual(["agent", "claimed", "joined", "lastActive", "lesson", "username", "verified", "voted"]);
     expect(s.people[0].lastActive).toBe(day(1).toISOString());
     expect(s.people[1].lastActive).toBeNull();
   });
