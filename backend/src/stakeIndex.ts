@@ -10,23 +10,27 @@ const PARALLEL = 6; // chunks read at the same time
 /**
  * Copies new Staked events from the chain into stake_events, for every challenge in one pass, and remembers where it
  * stopped. The first run reads everything since VAULT_DEPLOY_BLOCK; later runs read only the new blocks.
- * Stops at the deadline and returns false if it has not caught up, so a request never waits on it for long.
+ * Stops at the deadline, or after `maxChunks` reads of 5,000 blocks each, and returns false if it has not caught up, so a request never waits on it for long.
+ * The chunk cap matters on a Cloudflare Worker, which may only make so many outside requests per run: far behind, one open-ended catch-up would exceed
+ * it and fail. A capped call moves the saved position forward and the next one carries on, so it catches up over a few runs.
  */
-export async function syncStakeEvents(deadline = Infinity): Promise<boolean> {
+export async function syncStakeEvents(deadline = Infinity, maxChunks = Infinity): Promise<boolean> {
   const vault = ADDR.streakVault as `0x${string}` | "";
   if (!vault) return true;
   const cursor = await db.chainCursor.findUnique({ where: { key: KEY } });
   let from = cursor ? cursor.block + 1n : BigInt(process.env.VAULT_DEPLOY_BLOCK || 0);
   // A few blocks behind the head: the public RPC is several servers, and one that is slightly behind rejects a range ending at the newest block ("block is out of range").
   const latest = (await publicClient.getBlockNumber()) - 3n;
+  let chunks = 0;
   while (from <= latest) {
-    if (Date.now() > deadline) return false;
+    if (Date.now() > deadline || chunks >= maxChunks) return false;
     const ranges: [bigint, bigint][] = [];
-    for (let i = 0; i < PARALLEL && from <= latest; i++) {
+    for (let i = 0; i < PARALLEL && from <= latest && chunks + i < maxChunks; i++) {
       const to = from + CHUNK - 1n > latest ? latest : from + CHUNK - 1n;
       ranges.push([from, to]);
       from = to + 1n;
     }
+    chunks += ranges.length;
     const logs = (await Promise.all(ranges.map(([fromBlock, toBlock]) => publicClient.getContractEvents({ address: vault, abi: streakVaultAbi, eventName: "Staked", fromBlock, toBlock })))).flat();
     if (logs.length) {
       await db.stakeEvent.createMany({

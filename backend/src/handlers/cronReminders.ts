@@ -22,9 +22,19 @@ const authorized = (req: Request) => {
 export async function GET(req: Request) {
   if (!authorized(req)) return Response.json({ error: "Unauthorized" }, { status: 401 });
 
-  const push = configurePush() ? await sendPushReminders() : { note: "push not configured" };
-  const email = configureEmail() ? await sendRiskEmails() : { note: "email not configured" };
-  return Response.json({ push, email });
+  // The channels are independent, so one failing must not stop the other or hide its result. A failure is still a 500 afterwards, so the scheduled run is marked failed and someone looks.
+  let failed = false;
+  const attempt = async <T,>(name: string, run: () => Promise<T>): Promise<T | { error: string }> => {
+    try { return await run(); } catch (e) {
+      failed = true;
+      const error = e instanceof Error ? e.message.split("\n")[0] : String(e);
+      console.error(`${name} reminders failed`, error);
+      return { error };
+    }
+  };
+  const push = configurePush() ? await attempt("push", sendPushReminders) : { note: "push not configured" };
+  const email = configureEmail() ? await attempt("email", sendRiskEmails) : { note: "email not configured" };
+  return Response.json({ push, email }, { status: failed ? 500 : 200 });
 }
 
 async function sendPushReminders() {

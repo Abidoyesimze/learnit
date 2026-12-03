@@ -2,9 +2,14 @@ import { getAddress } from "viem";
 import { db } from "./db";
 import { listCohortIds, readCohort, stakersOf, requiredDates } from "./cohorts";
 import { isDue } from "./push";
+import { syncStakeEvents } from "./stakeIndex";
 
 /** Same default hour as the push reminder, so a staker who gets both hears from them together. */
 export const RISK_REMINDER_HOUR = Number(process.env.RISK_REMINDER_HOUR || 18);
+
+/** At most this many 5,000-block reads per run, and this long. Small enough to stay inside a Worker's limit on outside requests; the hourly run catches up over a few passes. */
+export const SYNC_MAX_CHUNKS = 8;
+const SYNC_BUDGET_MS = 20_000;
 
 export type AtRiskUser = { id: string; email: string; course: string; today: string; daysLeft: number };
 
@@ -12,6 +17,8 @@ export type AtRiskUser = { id: string; email: string; course: string; today: str
  *  Scans only cohorts that are currently running (started, not ended, not voided) — before or after that
  *  window nothing is at risk today. */
 export async function findAtRisk(now = new Date()): Promise<AtRiskUser[]> {
+  // One bounded top-up of the stake index for every cohort. If it fails or falls short the index is merely a little behind, which is better than failing the whole run.
+  await syncStakeEvents(Date.now() + SYNC_BUDGET_MS, SYNC_MAX_CHUNKS).catch((e) => console.error("stake sync failed", e instanceof Error ? e.message.split("\n")[0] : e));
   const ids = await listCohortIds();
   const nowSec = now.getTime() / 1000;
   const out: AtRiskUser[] = [];
