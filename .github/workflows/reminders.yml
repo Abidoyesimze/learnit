@@ -18,7 +18,13 @@ jobs:
           APP_URL: ${{ secrets.APP_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          set -euo pipefail
-          curl --fail-with-body --silent --show-error --max-time 60 --retry 2 \
+          # Push reminders are the job: anything but a 200 fails the run. The stake-at-risk email is a safety net that reads the chain and can fail for
+          # reasons outside our hands, so its error is shown as a warning on the run instead of failing it.
+          set -uo pipefail
+          code=$(curl --silent --show-error --max-time 60 --retry 2 -o response.json -w '%{http_code}' \
             -H "Authorization: Bearer ${CRON_SECRET}" \
-            "${APP_URL%/}/api/cron/reminders"
+            "${APP_URL%/}/api/cron/reminders" || true)
+          cat response.json 2>/dev/null || true; echo
+          if [ "$code" != "200" ]; then echo "::error title=Reminders endpoint answered ${code}::See the response above"; exit 1; fi
+          email_error=$(jq -r '.email.error // empty' response.json)
+          if [ -n "$email_error" ]; then echo "::warning title=Stake-risk emails were not sent::${email_error}"; fi
