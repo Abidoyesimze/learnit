@@ -1,12 +1,14 @@
 import { db } from "../db";
 import { publicClient } from "../identity";
 import { FLOW_COUNCIL, FLOW_RECIPIENT } from "../flowClaim";
-import { DEFAULT_GOAL, buildPartnerStats, parseAgents, type PartnerStats } from "../partner";
+import { DEFAULT_GOAL, buildPartnerStats, type PartnerStats } from "../partner";
+import { partnerFail, requirePartner } from "../partnerAuth";
+import { buildBoard, sortBoard } from "../partnerRoles";
 
 const TTL_MS = 5 * 60_000;
 const CHUNK = 150;
 const DAY_MS = 86_400_000;
-let cache: { at: number; key: string; body: PartnerStats } | null = null;
+const cache = new Map<string, { at: number; body: PartnerStats }>();
 
 const getVotesAbi = [{ type: "function", name: "getVotes", stateMutability: "view", inputs: [{ name: "_account", type: "address" }], outputs: [{ name: "", type: "tuple[]", components: [{ name: "recipient", type: "address" }, { name: "amount", type: "uint96" }] }] }] as const;
 
@@ -27,14 +29,17 @@ async function votersFor(wallets: Map<string, string>): Promise<Set<string>> {
   return voted;
 }
 
-/** Everyone who signed up with one of the partner's agents' codes, with how far each has got. Cached for a few minutes so the public page stays cheap. */
-export async function loadBlocstreet(): Promise<PartnerStats> {
-  const names = parseAgents(process.env.BLOCSTREET_AGENTS);
-  const key = names.join(",");
-  if (cache && cache.key === key && Date.now() - cache.at < TTL_MS) return cache.body;
+/**
+ * Everyone who signed up with the given agents' codes, with how far each has got. The agents are given as user ids: all of the lead's agents, or just one
+ * for an agent's own view. Cached a few minutes per set of agents, so the page stays cheap.
+ */
+export async function loadBlocstreet(agentUserIds: string[]): Promise<PartnerStats> {
+  const key = [...agentUserIds].sort().join(",");
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.body;
   const goal = Number(process.env.BLOCSTREET_GOAL) > 0 ? Number(process.env.BLOCSTREET_GOAL) : DEFAULT_GOAL;
 
-  const agents = names.length ? await db.user.findMany({ where: { username: { in: names } }, select: { id: true, username: true } }) : [];
+  const agents = agentUserIds.length ? await db.user.findMany({ where: { id: { in: agentUserIds }, username: { not: null } }, select: { id: true, username: true } }) : [];
   const referrals = agents.length ? await db.referral.findMany({ where: { referrerId: { in: agents.map((a) => a.id) } }, select: { userId: true, referrerId: true, createdAt: true } }) : [];
   const ids = [...new Set(referrals.map((r) => r.userId))];
   const since = new Date(Date.now() - 14 * DAY_MS);
@@ -59,16 +64,49 @@ export async function loadBlocstreet(): Promise<PartnerStats> {
     lastAttempt: new Map(lasts.flatMap((l) => (l._max.createdAt ? [[l.userId, l._max.createdAt] as const] : []))),
     recent, voted, goal,
   });
-  if (votesRead) cache = { at: Date.now(), key, body };
+  if (votesRead) cache.set(key, { at: Date.now(), body });
   return body;
 }
 
-/** Public, no sign-in. Usernames and step ticks only. */
-export async function GET() {
+/**
+ * The dashboard's data, shaped by who is asking. The lead gets every agent, the board and everyone's recent notes. An agent gets only the people they
+ * brought in, their own numbers and their own log. Nothing here is public: it needs a Privy sign-in and a place on the team.
+ */
+export async function GET(req: Request) {
   try {
-    return Response.json(await loadBlocstreet(), { headers: { "cache-control": "public, max-age=60" } });
+    const s = await requirePartner(req);
+    const noStore = { "cache-control": "private, no-store" };
+    if (s.role === "agent") {
+      const [stats, logs] = await Promise.all([
+        loadBlocstreet(s.agent.userId ? [s.agent.userId] : []),
+        db.agentLog.findMany({ where: { agentId: s.agent.id }, orderBy: { createdAt: "desc" }, take: 200 }),
+      ]);
+      const talks = logs.filter((l) => l.kind === "talk").reduce((t, l) => t + l.count, 0);
+      return Response.json({
+        role: "agent", me: { id: s.agent.id, name: s.agent.name, code: s.user.username, talks },
+        stats, logs: logs.map((l) => ({ id: l.id, kind: l.kind, count: l.count, text: l.text, day: l.day, createdAt: l.createdAt.toISOString() })),
+      }, { headers: noStore });
+    }
+
+    const agents = await db.partnerAgent.findMany({ where: { partner: "blocstreet" }, orderBy: { createdAt: "asc" } });
+    const linked = agents.filter((a) => a.active && a.userId).map((a) => a.userId as string);
+    const everLinked = agents.flatMap((a) => (a.userId ? [a.userId] : []));
+    const [stats, users, logs] = await Promise.all([
+      loadBlocstreet(linked),
+      everLinked.length ? db.user.findMany({ where: { id: { in: everLinked } }, select: { id: true, username: true } }) : [],
+      agents.length ? db.agentLog.findMany({ where: { agentId: { in: agents.map((a) => a.id) } }, orderBy: { createdAt: "desc" }, take: 500 }) : [],
+    ]);
+    const names = new Map(users.map((u) => [u.id, u.username]));
+    const byName = new Map(stats.agents.map((a) => [a.username, a]));
+    const signups = new Map(agents.flatMap((a) => { const un = a.userId ? names.get(a.userId) : null; const r = un ? byName.get(un) : null; return a.userId && r ? [[a.userId, { brought: r.brought, fullyDone: r.fullyDone }] as const] : []; }));
+    const board = sortBoard(buildBoard(agents, names, signups, logs), "name");
+    const agentName = new Map(agents.map((a) => [a.id, a.name]));
+    return Response.json({
+      role: "lead", stats, board,
+      talks: board.reduce((t, a) => t + a.talks, 0),
+      notes: logs.filter((l) => l.kind === "note").slice(0, 50).map((l) => ({ id: l.id, agent: agentName.get(l.agentId) ?? "", text: l.text, day: l.day, createdAt: l.createdAt.toISOString() })),
+    }, { headers: noStore });
   } catch (e) {
-    console.error(e);
-    return Response.json({ error: "Something went wrong on our side. Try again in a moment." }, { status: 500, headers: { "cache-control": "no-store" } });
+    return partnerFail(e);
   }
 }

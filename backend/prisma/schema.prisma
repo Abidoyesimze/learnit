@@ -251,3 +251,33 @@ model Referral {
   @@index([referrerId])
   @@map("referrals")
 }
+
+/// A partner's field agent (Blocstreet). The lead adds them by the email they sign in with; on their first sign-in the record is linked to their
+/// user, and their invite code is that user's username. Removing an agent only switches active off, so the log and the people they brought stay.
+/// Plain ids, no foreign keys, so adding this changes no existing table.
+model PartnerAgent {
+  id        String   @id @default(cuid())
+  partner   String   @default("blocstreet")
+  name      String
+  email     String   @unique // lowercase; matched against the email on the person's sign-in
+  userId    String?  @unique // set the first time they sign in
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@index([partner, active])
+  @@map("partner_agents")
+}
+
+/// What an agent logs by hand: talks held (a count for a day) and field notes. Neither can be measured from the app.
+model AgentLog {
+  id        String   @id @default(cuid())
+  agentId   String
+  kind      String   // talk | note
+  count     Int      @default(0) // talks only
+  text      String?  // notes only
+  day       String   // YYYY-MM-DD the agent says it happened
+  createdAt DateTime @default(now())
+
+  @@index([agentId, createdAt])
+  @@map("agent_logs")
+}
