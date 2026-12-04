@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowLeft, ArrowRight, BookOpen, Coins, ExternalLink, PiggyBank, Send } from "@/components/icons";
+import { ArrowLeft, ArrowRight, BookOpen, Coins, ExternalLink, PiggyBank, Telegram } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { CELO_HELP_URL } from "@/lib/links";
 import { REFERRALS_ENABLED, cleanRefInput, clearStoredReferral, storedReferral } from "@/lib/referral";
@@ -95,7 +95,7 @@ export function Onboarding() {
               </ul>
               <p className="mt-3 text-pretty text-[13px] text-muted">Lessons are free for everyone.</p>
               <a href={CELO_HELP_URL} target="_blank" rel="noreferrer" className="group mt-3 flex items-center gap-3 rounded-input border border-sage-500 bg-sage-50 px-3.5 py-3 transition hover:bg-sage-100">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-sage-700"><Send size={17} strokeWidth={1.85} aria-hidden /></span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-sage-700"><Telegram size={17} strokeWidth={1.85} aria-hidden /></span>
                 <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">Join our Telegram group</span><span className="block text-pretty text-[13px] leading-snug text-ink-2">Get free CELO to stake and claim on the app.</span></span>
                 <ExternalLink size={15} aria-hidden className="shrink-0 text-muted" />
               </a>
