@@ -16,8 +16,9 @@ import { Button, Card, Notice } from "./ui";
 const COUNCIL = "0x889e0aADaA3F8B28A794ef70dA147827C620a590";
 const LEARNIT = "0x6dd5bf59F6bc4b2776c6891bF5C54198BFFA14C3";
 const POPUP_VOTES = 10n;
-// Epoch 2 (opened 2 December 2026): the council is the same contract, so a wallet that voted in epoch 1 already has LearnIt votes on it. If it has
-// not voted since epoch 2 opened (the server reads that from the chain's Voted events) and has a spare 10, it can add another 10 on top.
+// Epoch 2: the council is the same contract and everyone's voting power went up to 20, so a wallet that voted 10 in epoch 1 has 10 spare.
+// A spare 10 is the offer to add another 10 on top. At 20 votes on LearnIt, or with nothing spare, the wallet is done.
+const MAX_ON_LEARNIT = POPUP_VOTES * 2n;
 
 const abi = [
   { type: "function", name: "vote", stateMutability: "nonpayable", outputs: [],
@@ -59,11 +60,9 @@ function useNextBallot() {
       const others = current.filter((v) => v.recipient.toLowerCase() !== LEARNIT.toLowerCase());
       const used = others.reduce((s, v) => s + v.amount, 0n);
       if (existing > 0n) {
-        // Voted before. A top-up needs a spare 10 and no vote yet in epoch 2. If epoch 2 cannot be checked they count as done, so nobody is nagged by mistake.
+        // Voted before. A top-up needs a spare 10 of voting power and under 20 already on LearnIt; otherwise they are done.
         const spare = voter.votingPower - used - existing;
-        if (spare < POPUP_VOTES) return { kind: "already-voted", votes: [] };
-        const inEpoch2 = await fetch(`/api/vote-epoch?address=${address}`).then((r) => (r.ok ? r.json() : null)).then((j: { voted: boolean | null } | null) => j?.voted ?? null).catch(() => null);
-        if (inEpoch2 !== false) return { kind: "already-voted", votes: [] };
+        if (existing >= MAX_ON_LEARNIT || spare < POPUP_VOTES) return { kind: "already-voted", votes: [] };
         return { kind: "top-up", votes: [...others, { recipient: LEARNIT as `0x${string}`, amount: existing + POPUP_VOTES }] };
       }
       if (voter.votingPower === 0n) {
