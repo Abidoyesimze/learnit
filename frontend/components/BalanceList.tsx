@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { formatEther } from "viem";
+import { formatEther, formatUnits } from "viem";
 import { fmtGD } from "@learnit/backend/format";
+import { fmtUsd } from "@learnit/backend/prices";
 import { useBalances } from "@/lib/useBalances";
+import { usePrices } from "@/lib/usePrices";
 import { CeloIcon, GdIcon } from "./TokenIcons";
 import { Eye, EyeOff } from "./icons";
 import { Sk } from "./Skeletons";
@@ -20,12 +22,13 @@ const celoText = (wei: bigint) => {
  */
 export function BalanceList() {
   const { data, isPending } = useBalances();
+  const { data: prices } = usePrices();
   const [hidden, setHidden] = useState(false);
   useEffect(() => { try { setHidden(localStorage.getItem(KEY) === "1"); } catch { /* private window: show it */ } }, []);
   const toggle = () => setHidden((h) => { const n = !h; try { localStorage.setItem(KEY, n ? "1" : "0"); } catch { /* ignore */ } return n; });
   const rows = [
-    { key: "gd", Icon: GdIcon, name: "GoodDollar", symbol: "G$", value: data?.gd === undefined ? null : fmtGD(data.gd) },
-    { key: "celo", Icon: CeloIcon, name: "Celo", symbol: "CELO", value: data?.celo === undefined ? null : celoText(data.celo) },
+    { key: "gd", Icon: GdIcon, name: "GoodDollar", symbol: "G$", value: data?.gd === undefined ? null : fmtGD(data.gd), usd: data?.gd === undefined ? null : fmtUsd(Number(formatUnits(data.gd, 18)), prices?.gd ?? null) },
+    { key: "celo", Icon: CeloIcon, name: "Celo", symbol: "CELO", value: data?.celo === undefined ? null : celoText(data.celo), usd: data?.celo === undefined ? null : fmtUsd(Number(formatEther(data.celo)), prices?.celo ?? null) },
   ];
   return (
     <section aria-label="Balance">
@@ -37,11 +40,11 @@ export function BalanceList() {
         </button>
       </div>
       <ul className="divide-y divide-line">
-        {rows.map(({ key, Icon, name, symbol, value }) => (
+        {rows.map(({ key, Icon, name, symbol, value, usd }) => (
           <li key={key} className="flex items-center gap-2.5 py-2">
             <Icon size={26} />
             <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{name} <span className="ml-1 font-normal text-muted">{symbol}</span></p>
-            {isPending ? <Sk className="h-5 w-16 rounded-md" /> : <p className="tabular text-[15px] font-semibold tracking-[-0.01em] text-ink">{hidden ? "••••" : value ?? "—"}</p>}
+            {isPending ? <Sk className="h-5 w-16 rounded-md" /> : <p className="tabular text-right text-[15px] font-semibold tracking-[-0.01em] text-ink">{hidden ? "••••" : value ?? "—"}{!hidden && usd && <span className="ml-2 text-sm font-normal text-muted">≈ {usd}</span>}</p>}
           </li>
         ))}
       </ul>
