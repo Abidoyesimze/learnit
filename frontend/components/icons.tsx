@@ -58,6 +58,7 @@ import {
   Search01Icon,
   SecurityCheckIcon,
   SentIcon,
+  TelegramIcon,
   CustomerSupportIcon,
   LanguagesIcon,
   Edit02Icon,
@@ -148,6 +149,7 @@ export const RotateCcw = make(RotateLeft01Icon, "RotateCcw");
 export const ScanFace = make(ScanFaceIcon, "ScanFace");
 export const Search = make(Search01Icon, "Search");
 export const Send = make(SentIcon, "Send");
+export const Telegram = make(TelegramIcon, "Telegram");
 export const SendHorizontal = make(SentIcon, "SendHorizontal");
 export const Headset = make(CustomerSupportIcon, "Headset");
 export const Languages = make(LanguagesIcon, "Languages");
