@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BadgeCheck, BookOpen, CalendarCheck, Check, CheckCircle2, ChevronDown, Lock, Pencil, Snowflake } from "@/components/icons";
+import { BadgeCheck, Check, ChevronDown, Flame, Lock, Pencil, Snowflake } from "@/components/icons";
 import { useMe } from "@/lib/useMe";
 import { useToday } from "@/lib/useToday";
 import { AppShell } from "@/components/AppShell";
@@ -9,7 +9,8 @@ import { EditProfileSheet } from "@/components/EditProfileSheet";
 import { InviteCard } from "@/components/InviteCard";
 import { ProfileSkeleton, Sk } from "@/components/Skeletons";
 import { useAuthGate } from "@/components/useAuthGate";
-import { Badge, Button, Card, Progress, ProgressRing } from "@/components/ui";
+import { Badge, Button, Progress } from "@/components/ui";
+import { BalanceList } from "@/components/BalanceList";
 import type { PathUnit } from "@/components/LearnPath";
 import { cn } from "@/lib/cn";
 
@@ -36,75 +37,55 @@ export default function Profile() {
   const others = t?.units.filter((u) => u !== current && u !== next) ?? [];
   const overall = Math.round(pct(done, total) * 100);
 
-  const iconBtn = "grid h-9 w-9 place-items-center rounded-full text-ink-2 transition-colors duration-100 hover:bg-sunken hover:text-ink active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15";
+
+  const pill = "inline-flex items-center gap-1.5 rounded-full bg-surface py-1 pl-2 pr-3 text-sm text-ink-2 shadow-inset-line";
 
   return (
     <AppShell>
-      <div className="grid gap-6">
-        {/* Identity */}
-        <Card className="p-5 sm:p-6">
-          <div className="flex items-start gap-4">
-            <Avatar src={me.avatarUrl} name={name} size={72} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <h1 className="truncate text-xl font-semibold tracking-[-0.02em] text-ink">{name}</h1>
-                {me.verified && <Badge tone="sage" icon={BadgeCheck}>Verified</Badge>}
-              </div>
-              {me.username && me.displayName && <p className="text-sm text-muted">@{me.username}</p>}
-              {me.bio && <p className="mt-2 max-w-[56ch] text-pretty text-[15px] leading-relaxed text-ink-2">{me.bio}</p>}
-            </div>
-            <button type="button" onClick={() => setEditing(true)} aria-label="Edit profile" title="Edit profile" className={cn(iconBtn, "-mr-2 -mt-1 shrink-0")}><Pencil size={18} aria-hidden /></button>
+      <div className="mx-auto grid max-w-xl gap-9">
+        {/* Identity: centered, straight on the page */}
+        <header className="text-center">
+          <div className="relative mx-auto w-fit">
+            <Avatar src={me.avatarUrl} name={name} size={92} />
           </div>
-          <p role="status" aria-live="polite" className={cn("mt-3 flex items-center gap-1.5 text-sm font-medium text-sage-700", !updated && "sr-only")}>{updated && <><Check size={16} aria-hidden /> Profile updated.</>}</p>
-        </Card>
-
-        {/* Four numbers */}
-        <section>
-          <Card>
-            {t ? (
-              <dl className="grid grid-cols-2">
-                {[
-                  { Icon: CalendarCheck, label: "Streak", value: t.streak },
-                  { Icon: Snowflake, label: "Freezes", value: t.freezesRemaining },
-                  { Icon: BookOpen, label: "Lessons", value: done },
-                  { Icon: CheckCircle2, label: "Units", value: unitsDone },
-                ].map(({ Icon, label, value }, i) => (
-                  <div key={label} className={cn("flex items-center justify-between gap-3 px-4 py-3", i % 2 === 1 && "border-l border-line", i >= 2 && "border-t border-line")}>
-                    <dt className="flex items-center gap-2 text-sm text-muted"><Icon size={16} strokeWidth={2} aria-hidden />{label}</dt>
-                    <dd className="tabular text-xl font-semibold tracking-[-0.02em] text-ink">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : <div className="grid grid-cols-2 gap-2 p-3">{[0, 1, 2, 3].map((i) => <Sk key={i} className="h-10 rounded-input" />)}</div>}
-          </Card>
-        </section>
-
-        {/* Course progress: the unit you are in, the next one, and the rest on request */}
-        <Card className="p-5 sm:p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0">
-              <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Course</h2>
-              <p className="mt-0.5 text-sm text-muted tabular">{t ? `${done}/${total} lessons` : " "}</p>
-            </div>
-            <ProgressRing value={pct(done, total)} size={56} stroke={5} label={`${overall}% of the course complete`}><span className="tabular text-xs font-semibold text-ink">{overall}%</span></ProgressRing>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+            <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{name}</h1>
+            {me.verified && <Badge tone="sage" icon={BadgeCheck}>Verified</Badge>}
           </div>
+          {me.username && me.displayName && <p className="text-sm text-muted">@{me.username}</p>}
+          {me.bio && <p className="mx-auto mt-2 max-w-[34ch] text-pretty text-[15px] leading-relaxed text-ink-2">{me.bio}</p>}
           {t ? (
-            <div className="mt-4 grid gap-3">
-              {current && <UnitRow u={current} t={t} expanded />}
-              {next && <UnitRow u={next} t={t} />}
-              {others.length > 0 && (
-                <>
-                  <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}
-                    className="inline-flex items-center gap-1.5 justify-self-start rounded text-sm font-medium text-ink-2 transition-colors duration-100 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15">
-                    {showAll ? "Hide units" : `View all ${t.units.length} units`}
-                    <ChevronDown size={16} aria-hidden className={cn("transition-transform duration-200", showAll && "rotate-180")} />
-                  </button>
-                  {showAll && <ol className="grid gap-3 border-t border-line pt-3">{others.map((u) => <li key={u.n}><UnitRow u={u} t={t} /></li>)}</ol>}
-                </>
-              )}
+            <div className="mt-3 flex flex-wrap justify-center gap-2">
+              <span className={pill}><Flame size={18} strokeWidth={2} className="text-coral-500" aria-hidden /><b className="tabular font-semibold text-ink">{t.streak}</b> day streak</span>
+              <span className={pill}><Snowflake size={18} strokeWidth={2} className="text-[#4f86b5]" aria-hidden /><b className="tabular font-semibold text-ink">{t.freezesRemaining}</b> {t.freezesRemaining === 1 ? "freeze" : "freezes"}</span>
             </div>
-          ) : <div className="mt-4 grid gap-3">{[0, 1].map((i) => <Sk key={i} className="h-14 w-full rounded-input" />)}</div>}
-        </Card>
+          ) : <div className="mt-3 flex justify-center gap-2"><Sk className="h-8 w-32 rounded-full" /><Sk className="h-8 w-24 rounded-full" /></div>}
+          <Button variant="outline" size="sm" icon={Pencil} onClick={() => setEditing(true)} className="mt-4">Edit profile</Button>
+          <p role="status" aria-live="polite" className={cn("mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-sage-700", !updated && "sr-only")}>{updated && <><Check size={16} aria-hidden /> Profile updated.</>}</p>
+        </header>
+
+        <BalanceList />
+
+        {/* Course progress as a timeline: the unit you are in, the next one, and the rest on request */}
+        <section>
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Course</h2>
+            <p className="tabular text-sm text-muted">{t ? `${done} of ${total} lessons · ${unitsDone} ${unitsDone === 1 ? "unit" : "units"} done` : " "}</p>
+          </div>
+          <Progress className="mb-5 mt-3 h-1.5" value={pct(done, total)} label={`${overall}% of the course complete`} />
+          {t ? (
+            <ol className="grid">
+              {[current, next, ...(showAll ? others : [])].filter((u): u is PathUnit => !!u).sort((x, y) => x.n - y.n).map((u, i, all) => <UnitRow key={u.n} u={u} t={t} last={i === all.length - 1} />)}
+            </ol>
+          ) : <div className="grid gap-4">{[0, 1].map((i) => <Sk key={i} className="h-12 w-full rounded-input" />)}</div>}
+          {t && others.length > 0 && (
+            <button type="button" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}
+              className="mt-1 inline-flex items-center gap-1.5 rounded text-sm font-medium text-ink-2 transition-colors duration-100 hover:text-ink focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15">
+              {showAll ? "Hide units" : `View all ${t.units.length} units`}
+              <ChevronDown size={16} aria-hidden className={cn("transition-transform duration-200", showAll && "rotate-180")} />
+            </button>
+          )}
+        </section>
 
         <InviteCard />
       </div>
@@ -114,15 +95,16 @@ export default function Profile() {
   );
 }
 
-/** One unit: its title and bar. The unit you are in is expanded; a locked one says what unlocks it. */
-function UnitRow({ u, t, expanded = false }: { u: PathUnit; t: NonNullable<ReturnType<typeof useToday>["data"]>; expanded?: boolean }) {
+/** One unit on the timeline: a dot joined to the next by a line, its title and bar. A locked unit says what unlocks it. */
+function UnitRow({ u, t, last }: { u: PathUnit; t: NonNullable<ReturnType<typeof useToday>["data"]>; last: boolean }) {
   const locked = u.lessons[0].state === "locked";
   const complete = u.checkpoint.state === "passed";
   const here = u.n === t.currentUnit;
   return (
-    <div className={cn("flex items-start gap-3 rounded-input", expanded && "bg-sunken p-3")}>
-      <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-semibold", complete ? "bg-sage-600 text-white" : here ? "bg-ink text-white" : "bg-sunken text-muted ring-1 ring-inset ring-line")}>
-        {complete ? <Check size={15} strokeWidth={3} aria-label="Complete" /> : locked ? <Lock size={14} aria-label="Locked" /> : u.n}
+    <li className={cn("relative flex items-start gap-3.5", !last && "pb-5")}>
+      {!last && <span aria-hidden className="absolute bottom-0 left-[13px] top-8 w-0.5 bg-line" />}
+      <span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-semibold", complete ? "bg-sage-600 text-white" : here ? "bg-ink text-white" : "bg-sunken text-muted shadow-inset-line")}>
+        {complete ? <Check size={14} strokeWidth={3} aria-label="Complete" /> : locked ? <Lock size={13} aria-label="Locked" /> : u.n}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
@@ -130,9 +112,9 @@ function UnitRow({ u, t, expanded = false }: { u: PathUnit; t: NonNullable<Retur
           {!locked && <span className="tabular shrink-0 text-xs text-muted">{u.done}/{u.total}</span>}
         </div>
         {locked
-          ? <p className="mt-0.5 text-sm text-muted">Finish Unit {u.n - 1} to unlock</p>
-          : <Progress className="mt-2 h-1.5" value={u.done / u.total} label={`Unit ${u.n} progress`} />}
+          ? <p className="text-sm text-muted">Finish Unit {u.n - 1} to unlock</p>
+          : here && <Progress className="mt-2 h-1.5" value={u.done / u.total} label={`Unit ${u.n} progress`} />}
       </div>
-    </div>
+    </li>
   );
 }
