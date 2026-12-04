@@ -41,9 +41,9 @@ export function VotePrompt() {
 
   // A vote is a vote: the same title and button for everyone. What the tap places (20, or 10 more) is worked out behind it.
   return (
-    <Sheet modal open={open} onClose={thanks ? () => setOpen(false) : notNow} title={thanks ? "Vote recorded" : "Vote for LearnIt"}>
+    <Sheet modal open={open} onClose={thanks ? () => setOpen(false) : notNow} title={thanks ? "Thank you!" : "Vote for LearnIt"}>
       {thanks ? (
-        <p role="status" className="flex items-center justify-center gap-2 py-1 text-[15px] font-medium text-sage-700"><Check size={18} aria-hidden /> Thank you.</p>
+        <p role="status" className="flex items-center justify-center gap-2 py-1 text-[15px] font-medium text-sage-700"><Check size={18} aria-hidden /> Your vote is in.</p>
       ) : (
         <div className="grid gap-3">
           {v.claiming && <p className="text-center text-sm text-muted">Sign the free message in your wallet.</p>}
