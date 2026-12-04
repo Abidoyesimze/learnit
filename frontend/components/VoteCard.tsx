@@ -11,14 +11,15 @@ import { Award, Check } from "@/components/icons";
 import { Button, Card, Notice } from "./ui";
 
 // GoodDollar's "GoodBuilders" Flow Council: Celo wallets with voting power there choose how a funding
-// pool gets split among projects. One tap puts 10 votes behind LearnIt. A wallet may only do this once;
-// the button disables itself afterward, checked against the chain so it stays disabled across reloads too.
+// pool gets split among projects. One tap puts all 20 of a new voter's votes behind LearnIt (10 more for
+// a wallet that already gave 10). The button disables itself afterward, checked against the chain so it stays disabled across reloads too.
 const COUNCIL = "0x889e0aADaA3F8B28A794ef70dA147827C620a590";
 const LEARNIT = "0x6dd5bf59F6bc4b2776c6891bF5C54198BFFA14C3";
-const POPUP_VOTES = 10n;
+const POPUP_VOTES = 10n; // the extra round for a wallet that already voted
+const NEW_VOTES = 20n; // a first vote puts all of epoch 2's 20 votes behind LearnIt at once
 // Epoch 2: the council is the same contract and everyone's voting power went up to 20, so a wallet that voted 10 in epoch 1 has 10 spare.
 // A spare 10 is the offer to add another 10 on top. At 20 votes on LearnIt, or with nothing spare, the wallet is done.
-const MAX_ON_LEARNIT = POPUP_VOTES * 2n;
+const MAX_ON_LEARNIT = NEW_VOTES;
 
 const abi = [
   { type: "function", name: "vote", stateMutability: "nonpayable", outputs: [],
@@ -71,7 +72,7 @@ function useNextBallot() {
         return { kind: root !== ZERO ? "needs-claim" : "not-verified", votes: [] };
       }
 
-      const add = voter.votingPower - used < POPUP_VOTES ? voter.votingPower - used : POPUP_VOTES;
+      const add = voter.votingPower - used < NEW_VOTES ? voter.votingPower - used : NEW_VOTES;
       if (add <= 0n) return { kind: "all-used", votes: [] };
       return { kind: "none-to-add", votes: [...others, { recipient: LEARNIT as `0x${string}`, amount: add }] };
     },
@@ -133,8 +134,10 @@ export function useVote() {
   /** The same action in few words, for a button that sits beside text or inside a slide. */
   const shortLabel = voted ? "Voted" : ballot?.kind === "needs-claim" ? "Claim votes and vote" : topUp ? "Add 10 votes" : "Vote";
   /** The one-line ask, for the card, the popup and the invite row. */
-  const ask = topUp ? `Epoch 2 is open. Add ${POPUP_VOTES} more votes for LearnIt.` : `Back LearnIt with ${POPUP_VOTES} votes.`;
-  return { voted: !!voted, ballot, checking, isPending, claiming, result, onVote, label, shortLabel, ask, topUp, votes: POPUP_VOTES.toString() };
+  // How many a first vote will place: what the wallet has to give (up to 20), or 20 until we know (voting rights still to claim).
+  const firstVotes = ballot?.kind === "none-to-add" ? (ballot.votes.find((x) => x.recipient.toLowerCase() === LEARNIT.toLowerCase())?.amount ?? NEW_VOTES) : NEW_VOTES;
+  const ask = topUp ? `Epoch 2 is open. Add ${POPUP_VOTES} more votes for LearnIt.` : `Back LearnIt with ${firstVotes} votes.`;
+  return { voted: !!voted, ballot, checking, isPending, claiming, result, onVote, label, shortLabel, ask, topUp, votes: firstVotes.toString() };
 }
 
 /** A one-tap ballot for the GoodDollar Flow Council LearnIt is listed in. Works with any connected
