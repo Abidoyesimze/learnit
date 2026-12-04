@@ -7,6 +7,7 @@ describe("vote popup", () => {
   it("is offered to a verified person who can vote and has not", () => {
     expect(shouldOfferVotePrompt(base)).toBe(true);
     expect(shouldOfferVotePrompt({ ...base, ballotKind: "needs-claim" })).toBe(true);
+    expect(shouldOfferVotePrompt({ ...base, ballotKind: "top-up" })).toBe(true);
   });
   it("is never offered to someone who has voted", () => {
     expect(shouldOfferVotePrompt({ ...base, voted: true })).toBe(false);
