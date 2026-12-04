@@ -14,7 +14,7 @@ import { DataTable } from "@/components/blocstreet/DataTable";
 import { UserPill, type PillUser } from "@/components/blocstreet/UserPill";
 import { AddAgentDialog, ChangeCodeDialog, ConfirmDialog, Hint, RowMenu } from "@/components/blocstreet/overlays";
 import { ApiError, useApi } from "@/lib/useApi";
-import { inviteLink } from "@/lib/referral";
+import { appInviteLink } from "@/lib/referral";
 
 export const API = "/api/partners/blocstreet";
 const MARKET = process.env.NEXT_PUBLIC_BLOCSTREET_MARKET || "";
@@ -197,7 +197,7 @@ function AgentsTab({ rows, refresh }: { rows: BoardAgent[]; refresh: () => void 
       id: "actions", header: () => <span className="sr-only">Actions</span>, enableSorting: false, meta: { right: true },
       cell: ({ row: { original: a } }) => (
         <RowMenu label={`Actions for ${a.name}`} actions={[
-          { label: "Copy link", disabled: !a.active, onSelect: () => navigator.clipboard?.writeText(inviteLink(a.code)) },
+          { label: "Copy link", disabled: !a.active, onSelect: () => navigator.clipboard?.writeText(appInviteLink(a.code)) },
           { label: "Copy code", disabled: !a.active, onSelect: () => navigator.clipboard?.writeText(a.code) },
           { label: "Change code", disabled: !a.active, onSelect: () => setRecode(a) },
           a.active ? { label: "Remove agent", onSelect: () => setTarget(a) } : { label: "Bring back", onSelect: () => toggle.mutate(a) },
@@ -216,7 +216,7 @@ function AgentsTab({ rows, refresh }: { rows: BoardAgent[]; refresh: () => void 
       </div>
       {error && <Notice tone="danger" className="mt-3">{error}</Notice>}
       {added && (
-        <Notice tone="success" className="mt-3" title={`${added.restored ? "Brought back" : "Added"} ${added.name}`} action={<div className="flex flex-wrap gap-2"><CopyButton text={inviteLink(added.code)} label="Copy link" /><button type="button" className={chip(false)} onClick={() => setAdded(null)}>Dismiss</button></div>}>
+        <Notice tone="success" className="mt-3" title={`${added.restored ? "Brought back" : "Added"} ${added.name}`} action={<div className="flex flex-wrap gap-2"><CopyButton text={appInviteLink(added.code)} label="Copy link" /><button type="button" className={chip(false)} onClick={() => setAdded(null)}>Dismiss</button></div>}>
           Their code is <code className="rounded bg-surface px-1 text-ink">{added.code}</code>. Send them the link, and ask them to sign in here with the email you used.
         </Notice>
       )}
@@ -259,7 +259,7 @@ function PostDraft({ d, talks, agents }: { d: PartnerStats; talks: number; agent
 /* ---------- Agent ---------- */
 
 function LinkCard({ code }: { code: string }) {
-  const link = inviteLink(code);
+  const link = appInviteLink(code);
   return (
     <section className={`${card} flex flex-wrap items-center justify-between gap-3`} aria-label="Your link">
       <div className="min-w-0"><p className="text-xs text-muted">Your link. Everyone who joins with it counts as yours.</p><p className="mt-0.5 break-all text-[15px] font-medium text-ink">{link}</p></div>
