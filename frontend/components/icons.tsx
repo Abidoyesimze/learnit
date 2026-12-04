@@ -23,6 +23,8 @@ import {
   Clock01Icon,
   Coins01Icon,
   Copy01Icon,
+  ViewIcon,
+  ViewOffSlashIcon,
   DashboardSquare01Icon,
   Delete02Icon,
   Download01Icon,
@@ -100,6 +102,8 @@ export const ArrowUp = make(ArrowUp02Icon, "ArrowUp");
 export const ArrowUpRight = make(ArrowUpRight01Icon, "ArrowUpRight");
 export const Award = make(Award01Icon, "Award");
 export const BadgeCheck = make(CheckmarkBadge01Icon, "BadgeCheck");
+export const Eye = make(ViewIcon, "Eye");
+export const EyeOff = make(ViewOffSlashIcon, "EyeOff");
 export const Bell = make(Notification01Icon, "Bell");
 export const BookOpen = make(BookOpen01Icon, "BookOpen");
 export const CalendarCheck = make(CalendarCheck01Icon, "CalendarCheck");
