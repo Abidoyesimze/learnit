@@ -1,9 +1,13 @@
 "use client";
+import { useEffect, useState } from "react";
 import { formatEther } from "viem";
 import { fmtGD } from "@learnit/backend/format";
 import { useBalances } from "@/lib/useBalances";
 import { CeloIcon, GdIcon } from "./TokenIcons";
+import { Eye, EyeOff } from "./icons";
 import { Sk } from "./Skeletons";
+
+const KEY = "learnit.balance-hidden";
 
 const celoText = (wei: bigint) => {
   const n = Number(formatEther(wei));
@@ -16,22 +20,28 @@ const celoText = (wei: bigint) => {
  */
 export function BalanceList() {
   const { data, isPending } = useBalances();
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => { try { setHidden(localStorage.getItem(KEY) === "1"); } catch { /* private window: show it */ } }, []);
+  const toggle = () => setHidden((h) => { const n = !h; try { localStorage.setItem(KEY, n ? "1" : "0"); } catch { /* ignore */ } return n; });
   const rows = [
     { key: "gd", Icon: GdIcon, name: "GoodDollar", symbol: "G$", value: data?.gd === undefined ? null : fmtGD(data.gd) },
     { key: "celo", Icon: CeloIcon, name: "Celo", symbol: "CELO", value: data?.celo === undefined ? null : celoText(data.celo) },
   ];
   return (
     <section aria-label="Balance">
-      <h2 className="text-eyebrow uppercase text-muted">Balance</h2>
-      <ul className="mt-1 divide-y divide-line">
+      <div className="flex items-center gap-1">
+        <h2 className="text-eyebrow uppercase text-muted">Balance</h2>
+        <button type="button" onClick={toggle} aria-pressed={hidden} aria-label={hidden ? "Show balance" : "Hide balance"} title={hidden ? "Show balance" : "Hide balance"}
+          className="grid h-8 w-8 place-items-center rounded-full text-muted transition-colors duration-100 hover:bg-sunken hover:text-ink active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15">
+          {hidden ? <EyeOff size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+        </button>
+      </div>
+      <ul className="divide-y divide-line">
         {rows.map(({ key, Icon, name, symbol, value }) => (
-          <li key={key} className="flex items-center gap-3 py-3">
-            <Icon size={36} />
-            <div className="min-w-0 flex-1 leading-tight">
-              <p className="text-[15px] font-semibold text-ink">{name}</p>
-              <p className="text-sm text-muted">{symbol}</p>
-            </div>
-            {isPending ? <Sk className="h-6 w-20 rounded-md" /> : <p className="tabular text-xl font-semibold tracking-[-0.02em] text-ink">{value ?? "—"}</p>}
+          <li key={key} className="flex items-center gap-2.5 py-2">
+            <Icon size={26} />
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{name} <span className="ml-1 font-normal text-muted">{symbol}</span></p>
+            {isPending ? <Sk className="h-5 w-16 rounded-md" /> : <p className="tabular text-[15px] font-semibold tracking-[-0.01em] text-ink">{hidden ? "••••" : value ?? "—"}</p>}
           </li>
         ))}
       </ul>

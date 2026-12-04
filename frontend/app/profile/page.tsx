@@ -9,7 +9,7 @@ import { EditProfileSheet } from "@/components/EditProfileSheet";
 import { InviteCard } from "@/components/InviteCard";
 import { ProfileSkeleton, Sk } from "@/components/Skeletons";
 import { useAuthGate } from "@/components/useAuthGate";
-import { Badge, Button, Progress } from "@/components/ui";
+import { Button, Progress } from "@/components/ui";
 import { BalanceList } from "@/components/BalanceList";
 import type { PathUnit } from "@/components/LearnPath";
 import { cn } from "@/lib/cn";
@@ -50,7 +50,7 @@ export default function Profile() {
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
             <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-ink">{name}</h1>
-            {me.verified && <Badge tone="sage" icon={BadgeCheck}>Verified</Badge>}
+            {me.verified && <span title="GoodDollar verified" className="inline-flex text-sage-600"><BadgeCheck size={22} aria-label="GoodDollar verified" role="img" /></span>}
           </div>
           {me.username && me.displayName && <p className="text-sm text-muted">@{me.username}</p>}
           {me.bio && <p className="mx-auto mt-2 max-w-[34ch] text-pretty text-[15px] leading-relaxed text-ink-2">{me.bio}</p>}
