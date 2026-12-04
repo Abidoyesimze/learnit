@@ -51,7 +51,7 @@ export function ConfirmDialog({ open, onOpenChange, title, body, action, onConfi
 
 export type AddedAgent = { id: string; code: string; restored: boolean };
 
-/** The lead adds an agent by name and the email they will sign in with. The code is optional: left empty, one is made from the name. */
+/** The lead adds an agent by name and the email they will sign in with. The code is required: it is what comes after ?ref= in their link. */
 export function AddAgentDialog({ trigger, onAdded }: { trigger: ReactNode; onAdded: (a: AddedAgent, name: string) => void }) {
   const api = useApi();
   const [open, setOpen] = useState(false);
@@ -70,18 +70,18 @@ export function AddAgentDialog({ trigger, onAdded }: { trigger: ReactNode; onAdd
         <Dialog.Content className={panel}>
           <Dialog.Title className="text-[17px] font-semibold text-ink">Add an agent</Dialog.Title>
           <Dialog.Description className="mt-1 text-sm text-muted">They get their link as soon as you add them, and they do not need a LearnIt account first. The email is for signing in to this dashboard.</Dialog.Description>
-          <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); if (name.trim() && email.trim()) add.mutate(); }}>
+          <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); if (name.trim() && email.trim() && code.length >= 3) add.mutate(); }}>
             <div><label htmlFor="agent-name" className="text-sm font-medium text-ink">Name</label><input id="agent-name" className={`${input} mt-1`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} autoComplete="off" autoFocus /></div>
             <div><label htmlFor="agent-email" className="text-sm font-medium text-ink">Email</label><input id="agent-email" type="email" className={`${input} mt-1`} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" /></div>
             <div>
-              <label htmlFor="agent-code" className="text-sm font-medium text-ink">Code <span className="font-normal text-muted">(optional)</span></label>
-              <input id="agent-code" className={`${input} mt-1`} value={code} maxLength={20} placeholder="Made from the name if empty, like ada" onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} aria-describedby="agent-code-hint" />
+              <label htmlFor="agent-code" className="text-sm font-medium text-ink">Code</label>
+              <input id="agent-code" className={`${input} mt-1`} value={code} maxLength={20} placeholder="like ada" required onChange={(e) => setCode(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} autoComplete="off" spellCheck={false} aria-describedby="agent-code-hint" />
               <p id="agent-code-hint" className="mt-1 text-xs text-muted">3 to 20 letters, numbers or underscores. This is what comes after ?ref= in their link.</p>
             </div>
             {add.isError && <Notice tone="danger">{add.error instanceof Error ? add.error.message : "Could not add that agent."}</Notice>}
             <div className="flex justify-end gap-2 pt-1">
               <Dialog.Close asChild><Button type="button" variant="outline" size="sm">Cancel</Button></Dialog.Close>
-              <Button type="submit" variant="secondary" size="sm" loading={add.isPending} disabled={!name.trim() || !email.trim()}>Add agent</Button>
+              <Button type="submit" variant="secondary" size="sm" loading={add.isPending} disabled={!name.trim() || !email.trim() || code.length < 3}>Add agent</Button>
             </div>
           </form>
         </Dialog.Content>
