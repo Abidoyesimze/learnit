@@ -1,5 +1,5 @@
 import { db } from "../db";
-import { pickCode, validateCode } from "../agentCodes";
+import { validateCode } from "../agentCodes";
 import { codeInUse } from "../partnerCodes";
 import { partnerFail, requireLead, requirePartner } from "../partnerAuth";
 import { cleanEmail, cleanName } from "../partnerRoles";
@@ -10,7 +10,7 @@ const bad = (error: string, status = 400) => Response.json({ error }, { status, 
 
 /**
  * The lead adds an agent by name and the email they will sign in to the dashboard with. The agent gets an invite code straight away, with no LearnIt
- * account needed: the lead can type one (`code`), or it is made from the name (ada, then ada2 if taken). Adding the same email again brings back a
+ * account needed: the lead types one (`code`, required). Adding the same email again brings back a
  * removed agent, keeping their code.
  */
 export async function POST(req: Request) {
@@ -29,16 +29,11 @@ export async function POST(req: Request) {
     }
     if ((await db.partnerAgent.count({ where: { partner: "blocstreet", active: true } })) >= MAX_AGENTS) return bad(`A team can have up to ${MAX_AGENTS} agents.`);
 
-    let code: string | null;
-    if (typeof b.code === "string" && b.code.trim()) {
-      const v = validateCode(b.code);
-      if (!v.ok) return bad(v.reason);
-      if (await codeInUse(v.value)) return bad("That code is already used. Try another.", 409);
-      code = v.value;
-    } else {
-      code = await pickCode(name, codeInUse);
-      if (!code) return bad("Could not make a code. Type one instead.", 500);
-    }
+    if (typeof b.code !== "string" || !b.code.trim()) return bad("Enter a code for them.");
+    const v = validateCode(b.code);
+    if (!v.ok) return bad(v.reason);
+    if (await codeInUse(v.value)) return bad("That code is already used. Try another.", 409);
+    const code = v.value;
     try {
       const agent = await db.partnerAgent.create({ data: { name, email, code } });
       return Response.json({ id: agent.id, code: agent.code, restored: false }, { status: 201, headers: noStore });
