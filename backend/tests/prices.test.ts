@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parsePrices, fmtUsd, getPrices } from "../src/prices";
+import { parsePrices, parseLlama, fmtUsd, getPrices } from "../src/prices";
 
 describe("parsePrices", () => {
   it("reads both prices", () => expect(parsePrices({ celo: { usd: 0.05 }, gooddollar: { usd: 0.0001 } })).toEqual({ celo: 0.05, gd: 0.0001 }));
@@ -27,4 +27,12 @@ describe("getPrices", () => {
     expect(await getPrices(t + 60_000, boom)).toEqual({ celo: 0.05, gd: 0.0001 });
     expect(await getPrices(t + 6 * 60_000, boom)).toEqual({ celo: 0.05, gd: 0.0001 });
   });
+});
+
+describe("parseLlama", () => {
+  it("reads both tokens by address", () => {
+    const j = { coins: { "celo:0x62B8B11039FcfE5aB0C56E502b1C372A3d2a9c7A": { price: 0.0001 }, "celo:0x471EcE3750Da237f93B8E339c536989b8978a438": { price: 0.05 } } };
+    expect(parseLlama(j)).toEqual({ gd: 0.0001, celo: 0.05 });
+  });
+  it("gives nulls for an empty answer", () => expect(parseLlama({})).toEqual({ celo: null, gd: null }));
 });
