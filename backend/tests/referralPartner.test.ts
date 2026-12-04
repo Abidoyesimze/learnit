@@ -19,6 +19,17 @@ const newUser = (id = "u9", ageMs = 1000) => ({ id, createdAt: new Date(Date.now
 
 beforeEach(() => { state.agents = [{ id: "ag1", code: "ada", active: true, userId: null }]; state.users = [{ id: "u1", username: "tunde" }]; state.created = []; state.dup = false; });
 
+describe("attachReferral with a code nobody has", () => {
+  it("says so and records nothing, even with a community tag, so it can be corrected and sent again", async () => {
+    expect(await attachReferral(newUser(), "nobody", "blocstreet")).toEqual({ attached: false, reason: "unknown code" });
+    expect(await attachReferral(newUser(), "x!", undefined)).toEqual({ attached: false, reason: "unknown code" });
+    expect(state.created).toEqual([]);
+  });
+  it("still records a community tag when no code was typed", async () => {
+    expect(await attachReferral(newUser(), "", "blocstreet")).toEqual({ attached: true });
+  });
+});
+
 describe("attachReferral with a partner agent's code", () => {
   it("credits the agent record, with no user and no LearnIt account for the agent", async () => {
     expect(await attachReferral(newUser(), "ada", "blocstreet")).toEqual({ attached: true });
@@ -39,7 +50,7 @@ describe("attachReferral with a partner agent's code", () => {
   });
   it("ignores a removed agent's code", async () => {
     state.agents[0].active = false;
-    expect(await attachReferral(newUser(), "ada", undefined)).toEqual({ attached: false, reason: "nothing to record" });
+    expect(await attachReferral(newUser(), "ada", undefined)).toEqual({ attached: false, reason: "unknown code" });
     expect(state.created).toEqual([]);
   });
   it("does not credit an agent for signing up with their own code", async () => {

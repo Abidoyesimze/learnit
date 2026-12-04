@@ -2,6 +2,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/lib/useAuth";
 import { useApi } from "@/lib/useApi";
+import { useMe } from "@/lib/useMe";
 import { REFERRALS_ENABLED, REF_STORAGE_KEY, type StoredReferral } from "@/lib/referral";
 
 /**
@@ -11,6 +12,7 @@ import { REFERRALS_ENABLED, REF_STORAGE_KEY, type StoredReferral } from "@/lib/r
 export function ReferralCapture() {
   const { ready, authenticated } = useAuth();
   const api = useApi();
+  const { data: me } = useMe();
 
   useEffect(() => {
     if (!REFERRALS_ENABLED) return;
@@ -28,7 +30,8 @@ export function ReferralCapture() {
   }, []);
 
   useEffect(() => {
-    if (!REFERRALS_ENABLED || !ready || !authenticated) return;
+    // Someone still in onboarding sees their code in the invite box there and it is sent when they finish, so they can check or change it.
+    if (!REFERRALS_ENABLED || !ready || !authenticated || !me || !me.onboarded) return;
     let stored: StoredReferral | null = null;
     try { stored = JSON.parse(localStorage.getItem(REF_STORAGE_KEY) ?? "null"); } catch { /* ignore */ }
     if (!stored || (!stored.ref && !stored.source)) return;
@@ -37,7 +40,7 @@ export function ReferralCapture() {
     api("/api/referral", { method: "POST", body: JSON.stringify(stored) })
       .then(() => { try { localStorage.removeItem(REF_STORAGE_KEY); } catch { /* ignore */ } })
       .catch(() => {});
-  }, [ready, authenticated, api]);
+  }, [ready, authenticated, me, api]);
 
   return null;
 }

@@ -21,17 +21,21 @@ export async function attachReferral(user: User, ref: unknown, source: unknown) 
   const tag = cleanSource(source);
   let referrerId: string | null = null;
   let partnerAgentId: string | null = null;
-  if (typeof ref === "string" && ref.trim()) {
-    const v = validateUsername(ref);
+  const typed = typeof ref === "string" && ref.trim() !== "";
+  let known = false;
+  if (typed) {
+    const v = validateUsername(ref as string);
     if (v.ok) {
       const agent = await db.partnerAgent.findFirst({ where: { code: v.value, active: true }, select: { id: true, userId: true } });
-      if (agent) { if (agent.userId !== user.id) partnerAgentId = agent.id; }
+      if (agent) { known = true; if (agent.userId !== user.id) partnerAgentId = agent.id; }
       else {
         const r = await db.user.findUnique({ where: { username: v.value }, select: { id: true } });
-        if (r && r.id !== user.id) referrerId = r.id;
+        if (r) { known = true; if (r.id !== user.id) referrerId = r.id; }
       }
     }
   }
+  // A code that matches nobody is reported, and nothing is recorded, so the person can correct it and send it again.
+  if (typed && !known) return { attached: false, reason: "unknown code" };
   if (!referrerId && !partnerAgentId && !tag) return { attached: false, reason: "nothing to record" };
   if (Date.now() - user.createdAt.getTime() > NEW_ACCOUNT_MS) return { attached: false, reason: "account is not new" };
   try {
