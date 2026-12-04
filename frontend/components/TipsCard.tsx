@@ -37,8 +37,8 @@ export function TipsCard() {
     ),
   });
   if (!vote.voted) slides.push({
-    key: "vote", Icon: Award, title: "Vote for LearnIt",
-    body: "Back LearnIt with 10 votes.",
+    key: "vote", Icon: Award, title: vote.topUp ? "Epoch 2 is open" : "Vote for LearnIt",
+    body: vote.ask,
     action: <Button size="sm" variant="outline" icon={Award} onClick={vote.onVote} loading={vote.isPending || vote.checking || vote.claiming} disabled={!vote.ballot}>{vote.shortLabel}</Button>,
   });
   slides.push({
