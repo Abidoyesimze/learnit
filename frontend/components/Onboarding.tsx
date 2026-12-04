@@ -1,10 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowRight, BookOpen, Coins, ExternalLink, PiggyBank, Send } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { CELO_HELP_URL } from "@/lib/links";
+import { REFERRALS_ENABLED, cleanRefInput, clearStoredReferral, storedReferral } from "@/lib/referral";
 import { LanguageCards } from "./LanguageCards";
 import { ProfileEditor } from "./ProfileEditor";
 import { Logo } from "./Logo";
@@ -26,11 +27,23 @@ export function Onboarding() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const reduce = useReducedMotion();
+  // The invite code: filled in from the link they arrived with, or typed here if they came another way (or the link broke).
+  const [code, setCode] = useState("");
+  const [fromLink, setFromLink] = useState(false);
+  useEffect(() => {
+    const r = storedReferral().ref;
+    if (r) { setCode(cleanRefInput(r)); setFromLink(true); }
+  }, []);
 
   async function finish() {
     if (!course) return;
     setBusy(true); setErr(null);
     try {
+      if (REFERRALS_ENABLED && (code || storedReferral().source)) {
+        const r = await api<{ attached: boolean; reason?: string }>("/api/referral", { method: "POST", body: JSON.stringify({ ref: code || undefined, source: storedReferral().source }) });
+        if (!r.attached && r.reason === "unknown code") { setErr("We could not find that invite code. Check it, or clear the box to continue without one."); setBusy(false); return; }
+        clearStoredReferral();
+      }
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       await api("/api/me", { method: "PATCH", body: JSON.stringify({ course, timezone, onboarded: true }) });
       await qc.invalidateQueries({ queryKey: ["me"] });
@@ -86,6 +99,14 @@ export function Onboarding() {
                 <span className="min-w-0 flex-1"><span className="block text-sm font-semibold text-ink">Join our Telegram group</span><span className="block text-pretty text-[13px] leading-snug text-ink-2">Get free CELO to stake and claim on the app.</span></span>
                 <ExternalLink size={15} aria-hidden className="shrink-0 text-muted" />
               </a>
+              {REFERRALS_ENABLED && (
+                <div className="mt-4">
+                  <label htmlFor="invite-code" className="text-sm font-medium text-ink">Invite code <span className="font-normal text-muted">(optional)</span></label>
+                  <input id="invite-code" value={code} maxLength={200} onChange={(e) => { setCode(cleanRefInput(e.target.value)); setFromLink(false); setErr(null); }} placeholder="Got a code from a friend?" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                    className="mt-1 h-11 w-full rounded-input border border-control bg-surface px-3.5 text-[15px] text-ink placeholder:text-muted focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15" />
+                  {fromLink && code && <p className="mt-1 text-xs text-sage-700">Added from your invite link.</p>}
+                </div>
+              )}
               {err && <Notice tone="danger" className="mt-4">{err}</Notice>}
               <div className="mt-4 flex items-center justify-between">
                 <Button variant="ghost" icon={ArrowLeft} onClick={() => setStep(1)} disabled={busy} className="-ml-3">Back</Button>
