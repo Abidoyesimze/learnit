@@ -121,7 +121,7 @@ export function useVote() {
         if (b.kind !== "none-to-add") { setResult({ ok: false, message: "Your voting rights are on, but there are no spare votes to place." }); return; }
       }
       await writeContractAsync({ address: COUNCIL, abi, functionName: "vote", chainId: celo.id, args: [b.votes] });
-      setResult({ ok: true, message: b.kind === "top-up" ? "Thank you! 10 more votes for LearnIt are in." : "Thank you! Your vote for LearnIt is in." });
+      setResult({ ok: true, message: "Thank you! Your vote for LearnIt is in." });
     } catch (e) {
       setClaiming(false);
       setResult({ ok: false, message: e instanceof ApiError ? e.message : friendlyError(e) });
@@ -129,15 +129,12 @@ export function useVote() {
     }
   }
 
-  const topUp = !voted && ballot?.kind === "top-up";
-  const label = voted ? "Voted" : ballot?.kind === "needs-claim" ? "Claim votes and vote for LearnIt" : topUp ? `Add ${POPUP_VOTES} more votes` : "Vote for LearnIt";
+  // A vote is a vote: one label for everyone. How many votes the tap places is worked out in the ballot, not shown.
+  const label = voted ? "Voted" : "Vote for LearnIt";
   /** The same action in few words, for a button that sits beside text or inside a slide. */
-  const shortLabel = voted ? "Voted" : ballot?.kind === "needs-claim" ? "Claim votes and vote" : topUp ? "Add 10 votes" : "Vote";
-  /** The one-line ask, for the card, the popup and the invite row. */
-  // How many a first vote will place: what the wallet has to give (up to 20), or 20 until we know (voting rights still to claim).
-  const firstVotes = ballot?.kind === "none-to-add" ? (ballot.votes.find((x) => x.recipient.toLowerCase() === LEARNIT.toLowerCase())?.amount ?? NEW_VOTES) : NEW_VOTES;
-  const ask = topUp ? `Epoch 2 is open. Add ${POPUP_VOTES} more votes for LearnIt.` : `Back LearnIt with ${firstVotes} votes.`;
-  return { voted: !!voted, ballot, checking, isPending, claiming, result, onVote, label, shortLabel, ask, topUp, votes: firstVotes.toString() };
+  const shortLabel = voted ? "Voted" : "Vote";
+  const ask = "Back LearnIt on Flow State.";
+  return { voted: !!voted, ballot, checking, isPending, claiming, result, onVote, label, shortLabel, ask };
 }
 
 /** A one-tap ballot for the GoodDollar Flow Council LearnIt is listed in. Works with any connected
@@ -148,7 +145,7 @@ export function VoteCard() {
   if (v.voted || !v.ballot) return null;
   return (
     <Card className="p-4">
-      <h2 className="text-[15px] font-semibold text-ink">{v.topUp ? "Epoch 2 is open" : "Vote for LearnIt"}</h2>
+      <h2 className="text-[15px] font-semibold text-ink">Vote for LearnIt</h2>
       <p className="mt-0.5 text-xs text-muted">{v.ask}</p>
       <Button onClick={v.onVote} loading={v.isPending || v.checking || v.claiming} disabled={!v.ballot} icon={Award} block className="mt-3">{v.label}</Button>
       {v.claiming && <p className="mt-2 text-xs text-muted">Sign the free message in your wallet.</p>}
