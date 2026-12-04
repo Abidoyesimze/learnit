@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Award, Check } from "@/components/icons";
+import { Check } from "@/components/icons";
 import { useMe } from "@/lib/useMe";
 import { shouldOfferVotePrompt } from "@/lib/votePrompt";
 import { Button, Notice } from "./ui";
@@ -39,21 +39,18 @@ export function VotePrompt() {
 
   const notNow = () => { setDismissed(true); setOpen(false); };
 
+  // A vote is a vote: the same title and button for everyone. What the tap places (20, or 10 more) is worked out behind it.
   return (
-    <Sheet modal open={open} onClose={thanks ? () => setOpen(false) : notNow} title="Vote for LearnIt">
+    <Sheet modal open={open} onClose={thanks ? () => setOpen(false) : notNow} title={thanks ? "Thank you!" : "Vote for LearnIt"}>
       {thanks ? (
-        <p role="status" className="flex items-center gap-2 py-2 text-[15px] font-medium text-sage-700"><Check size={18} aria-hidden /> Vote recorded. Thank you.</p>
+        <p role="status" className="flex items-center justify-center gap-2 py-1 text-[15px] font-medium text-sage-700"><Check size={18} aria-hidden /> Your vote is in.</p>
       ) : (
-        <div className="grid gap-4">
-          <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-input bg-sunken text-ink-2"><Award size={18} strokeWidth={1.85} aria-hidden /></span>
-            <p className="pt-2 text-[15px] text-ink-2">{v.ask}</p>
-          </div>
-          {v.claiming && <p className="text-sm text-muted">Sign the free message in your wallet.</p>}
-          {v.isPending && <p className="text-sm text-muted">Open your wallet app to confirm. Nothing showing? Close and reopen it, then tap again.</p>}
+        <div className="grid gap-3">
+          {v.claiming && <p className="text-center text-sm text-muted">Sign the free message in your wallet.</p>}
+          {v.isPending && <p className="text-center text-sm text-muted">Open your wallet app to confirm. Nothing showing? Close and reopen it, then tap again.</p>}
           {v.result && !v.result.ok && <Notice tone="danger">{v.result.message}</Notice>}
-          <div className="flex flex-col gap-2">
-            <Button size="lg" block icon={Award} onClick={v.onVote} loading={v.isPending || v.checking || v.claiming} disabled={!v.ballot}>{v.shortLabel === "Vote" ? v.label : v.shortLabel}</Button>
+          <div className="flex flex-col gap-1">
+            <Button size="lg" block onClick={v.onVote} loading={v.isPending || v.checking || v.claiming} disabled={!v.ballot}>Vote</Button>
             <Button size="lg" variant="ghost" block onClick={notNow}>Not now</Button>
           </div>
         </div>
