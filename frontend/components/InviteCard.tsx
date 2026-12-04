@@ -38,7 +38,7 @@ function VoteRow() {
   return (
     <div>
       <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <p className="min-w-0 text-sm text-muted">Back LearnIt with {v.votes} votes.</p>
+        <p className="min-w-0 text-sm text-muted">{v.ask}</p>
         <Button variant="outline" size="sm" icon={Award} onClick={v.onVote} loading={v.isPending || v.checking || v.claiming} disabled={!v.ballot} className="max-w-full shrink-0 self-start">{v.shortLabel}</Button>
       </div>
       {v.claiming && <p className="mt-2 text-xs text-muted">Sign the free message in your wallet.</p>}

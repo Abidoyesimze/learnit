@@ -47,7 +47,7 @@ export function VotePrompt() {
         <div className="grid gap-4">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-input bg-sunken text-ink-2"><Award size={18} strokeWidth={1.85} aria-hidden /></span>
-            <p className="pt-2 text-[15px] text-ink-2">Back LearnIt with {v.votes} votes.</p>
+            <p className="pt-2 text-[15px] text-ink-2">{v.ask}</p>
           </div>
           {v.claiming && <p className="text-sm text-muted">Sign the free message in your wallet.</p>}
           {v.isPending && <p className="text-sm text-muted">Open your wallet app to confirm. Nothing showing? Close and reopen it, then tap again.</p>}

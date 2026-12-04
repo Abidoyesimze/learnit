@@ -16,6 +16,8 @@ import { Button, Card, Notice } from "./ui";
 const COUNCIL = "0x889e0aADaA3F8B28A794ef70dA147827C620a590";
 const LEARNIT = "0x6dd5bf59F6bc4b2776c6891bF5C54198BFFA14C3";
 const POPUP_VOTES = 10n;
+// Epoch 2 (opened 2 December 2026): the council is the same contract, so a wallet that voted in epoch 1 already has LearnIt votes on it. If it has
+// not voted since epoch 2 opened (the server reads that from the chain's Voted events) and has a spare 10, it can add another 10 on top.
 
 const abi = [
   { type: "function", name: "vote", stateMutability: "nonpayable", outputs: [],
@@ -36,7 +38,7 @@ const abi = [
 const ZERO = "0x0000000000000000000000000000000000000000";
 /** needs-claim: GoodDollar verified but no voting rights yet, so one signature claims them. not-verified: nothing to claim with.
  *  all-used: has voting power, but every vote is already on other projects. */
-type Ballot = { kind: "none-to-add" | "already-voted" | "needs-claim" | "not-verified" | "all-used"; votes: { recipient: `0x${string}`; amount: bigint }[] };
+type Ballot = { kind: "none-to-add" | "top-up" | "already-voted" | "needs-claim" | "not-verified" | "all-used"; votes: { recipient: `0x${string}`; amount: bigint }[] };
 
 /** The next vote() call this wallet should make, computed ahead of the tap so onVote() has nothing
  *  left to read: just one read (not two sequential ones) before the wallet is asked to sign, which
@@ -54,15 +56,22 @@ function useNextBallot() {
         client!.readContract({ address: COUNCIL, abi, functionName: "getVotes", args: [address!] }),
       ]);
       const existing = current.find((v) => v.recipient.toLowerCase() === LEARNIT.toLowerCase())?.amount ?? 0n;
-      if (existing > 0n) return { kind: "already-voted", votes: [] };
+      const others = current.filter((v) => v.recipient.toLowerCase() !== LEARNIT.toLowerCase());
+      const used = others.reduce((s, v) => s + v.amount, 0n);
+      if (existing > 0n) {
+        // Voted before. A top-up needs a spare 10 and no vote yet in epoch 2. If epoch 2 cannot be checked they count as done, so nobody is nagged by mistake.
+        const spare = voter.votingPower - used - existing;
+        if (spare < POPUP_VOTES) return { kind: "already-voted", votes: [] };
+        const inEpoch2 = await fetch(`/api/vote-epoch?address=${address}`).then((r) => (r.ok ? r.json() : null)).then((j: { voted: boolean | null } | null) => j?.voted ?? null).catch(() => null);
+        if (inEpoch2 !== false) return { kind: "already-voted", votes: [] };
+        return { kind: "top-up", votes: [...others, { recipient: LEARNIT as `0x${string}`, amount: existing + POPUP_VOTES }] };
+      }
       if (voter.votingPower === 0n) {
         // Voting rights come from GoodDollar verification: a verified wallet can claim them with one free signature.
         const root = await client!.readContract({ address: ADDR.identity, abi: identityAbi, functionName: "getWhitelistedRoot", args: [address!] });
         return { kind: root !== ZERO ? "needs-claim" : "not-verified", votes: [] };
       }
 
-      const others = current.filter((v) => v.recipient.toLowerCase() !== LEARNIT.toLowerCase());
-      const used = others.reduce((s, v) => s + v.amount, 0n);
       const add = voter.votingPower - used < POPUP_VOTES ? voter.votingPower - used : POPUP_VOTES;
       if (add <= 0n) return { kind: "all-used", votes: [] };
       return { kind: "none-to-add", votes: [...others, { recipient: LEARNIT as `0x${string}`, amount: add }] };
@@ -112,7 +121,7 @@ export function useVote() {
         if (b.kind !== "none-to-add") { setResult({ ok: false, message: "Your voting rights are on, but there are no spare votes to place." }); return; }
       }
       await writeContractAsync({ address: COUNCIL, abi, functionName: "vote", chainId: celo.id, args: [b.votes] });
-      setResult({ ok: true, message: "Thank you! Your vote for LearnIt is in." });
+      setResult({ ok: true, message: b.kind === "top-up" ? "Thank you! 10 more votes for LearnIt are in." : "Thank you! Your vote for LearnIt is in." });
     } catch (e) {
       setClaiming(false);
       setResult({ ok: false, message: e instanceof ApiError ? e.message : friendlyError(e) });
@@ -120,10 +129,13 @@ export function useVote() {
     }
   }
 
-  const label = voted ? "Voted" : ballot?.kind === "needs-claim" ? "Claim votes and vote for LearnIt" : "Vote for LearnIt";
+  const topUp = !voted && ballot?.kind === "top-up";
+  const label = voted ? "Voted" : ballot?.kind === "needs-claim" ? "Claim votes and vote for LearnIt" : topUp ? `Add ${POPUP_VOTES} more votes` : "Vote for LearnIt";
   /** The same action in few words, for a button that sits beside text or inside a slide. */
-  const shortLabel = voted ? "Voted" : ballot?.kind === "needs-claim" ? "Claim votes and vote" : "Vote";
-  return { voted: !!voted, ballot, checking, isPending, claiming, result, onVote, label, shortLabel, votes: POPUP_VOTES.toString() };
+  const shortLabel = voted ? "Voted" : ballot?.kind === "needs-claim" ? "Claim votes and vote" : topUp ? "Add 10 votes" : "Vote";
+  /** The one-line ask, for the card, the popup and the invite row. */
+  const ask = topUp ? `Epoch 2 is open. Add ${POPUP_VOTES} more votes for LearnIt.` : `Back LearnIt with ${POPUP_VOTES} votes.`;
+  return { voted: !!voted, ballot, checking, isPending, claiming, result, onVote, label, shortLabel, ask, topUp, votes: POPUP_VOTES.toString() };
 }
 
 /** A one-tap ballot for the GoodDollar Flow Council LearnIt is listed in. Works with any connected
@@ -134,8 +146,8 @@ export function VoteCard() {
   if (v.voted || !v.ballot) return null;
   return (
     <Card className="p-4">
-      <h2 className="text-[15px] font-semibold text-ink">Vote for LearnIt</h2>
-      <p className="mt-0.5 text-xs text-muted">Back LearnIt with {v.votes} votes.</p>
+      <h2 className="text-[15px] font-semibold text-ink">{v.topUp ? "Epoch 2 is open" : "Vote for LearnIt"}</h2>
+      <p className="mt-0.5 text-xs text-muted">{v.ask}</p>
       <Button onClick={v.onVote} loading={v.isPending || v.checking || v.claiming} disabled={!v.ballot} icon={Award} block className="mt-3">{v.label}</Button>
       {v.claiming && <p className="mt-2 text-xs text-muted">Sign the free message in your wallet.</p>}
       {v.isPending && <p className="mt-2 text-xs text-muted">Check your wallet app. If it opened but shows nothing after a few seconds, close and reopen it, then try again.</p>}

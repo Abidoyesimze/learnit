@@ -7,7 +7,7 @@ export type VotePromptInput = {
   /** This wallet has already voted for LearnIt. */
   voted: boolean;
   /** What the vote button would do for this wallet, or null while that is still being read from the chain. */
-  ballotKind: "none-to-add" | "needs-claim" | "already-voted" | "not-verified" | "all-used" | null;
+  ballotKind: "none-to-add" | "top-up" | "needs-claim" | "already-voted" | "not-verified" | "all-used" | null;
   /** Milliseconds since epoch until which the person asked not to see it, or 0. */
   snoozedUntil: number;
   now: number;
@@ -20,7 +20,7 @@ export type VotePromptInput = {
  */
 export function shouldOfferVotePrompt(i: VotePromptInput): boolean {
   if (!i.onboarded || !i.verified || i.voted) return false;
-  if (i.ballotKind !== "none-to-add" && i.ballotKind !== "needs-claim") return false;
+  if (i.ballotKind !== "none-to-add" && i.ballotKind !== "top-up" && i.ballotKind !== "needs-claim") return false;
   if (i.snoozedUntil > i.now) return false;
   return true;
 }
