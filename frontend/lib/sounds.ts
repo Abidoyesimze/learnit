@@ -52,3 +52,32 @@ export function playWrong() {
   tone(196, 0, 0.18, "triangle", 0.25);    // G3
   tone(155.56, 0.12, 0.26, "triangle", 0.25); // Eb3
 }
+
+/** One soft blip per finish moment (accuracy, time). */
+export function playBeat() {
+  if (!soundEnabled()) return;
+  tone(783.99, 0, 0.18, "sine", 0.12); // G5
+}
+
+/** Bright three-note chime for the streak. */
+export function playFlame() {
+  if (!soundEnabled()) return;
+  tone(587.33, 0, 0.14, "sine", 0.18);  // D5
+  tone(739.99, 0.08, 0.14, "sine", 0.18); // F#5
+  tone(987.77, 0.16, 0.3, "sine", 0.18);  // B5
+}
+
+/** A small pop as each result tile appears. */
+export function playTile() {
+  if (!soundEnabled()) return;
+  tone(880, 0, 0.1, "sine", 0.1); // A5
+}
+
+/** The finish: a warm major chord swelling in together. Plays on every completed lesson, whatever the score. */
+export function playFinish() {
+  if (!soundEnabled()) return;
+  [261.63, 329.63, 392, 523.25].forEach((f, k) => { // C4 E4 G4 C5
+    tone(f, k * 0.04, 1.1, "triangle", 0.14);
+    tone(f * 2, k * 0.04, 0.9, "sine", 0.05);
+  });
+}

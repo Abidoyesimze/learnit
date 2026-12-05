@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Check, Clock, CalendarCheck, HeartCrack, RotateCcw, Target, Volume2, VolumeX, X } from "@/components/icons";
+import { ArrowRight, Check, HeartCrack, RotateCcw, Volume2, VolumeX, X } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { Button, ButtonLink, Card, Notice, ProgressRing } from "./ui";
 import { ApiError, useApi } from "@/lib/useApi";
@@ -17,7 +17,8 @@ import { ReminderPrompt } from "./ReminderPrompt";
 import { GoalReminder } from "./GoalReminder";
 import { GoalPrompt } from "./GoalPrompt";
 import { VerifyCard } from "./VerifyCard";
-import { playCorrect, playTap, playWrong, soundEnabled, setSoundEnabled } from "@/lib/sounds";
+import { playBeat, playCorrect, playFinish, playFlame, playTap, playTile, playWrong, soundEnabled, setSoundEnabled } from "@/lib/sounds";
+import { ClockMark, FlameMark } from "./FinishIcons";
 
 type Loaded = { id: string; title: string; speechLang: string; token: string; lives?: LivesInfo; intro?: { target: string; english: string }[]; tip?: { title: string; body: string } | null; exercises: PublicExercise[] };
 type Pair = { target: string; english: string };
@@ -385,16 +386,48 @@ function Confetti() {
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {pieces.map((p, i) => (
         <motion.i key={i} className={cn("absolute top-0 block h-2 w-3 rounded-[2px]", p.colour)} style={{ left: `${p.left}%` }}
-          initial={{ y: -14, rotate: p.start, opacity: 1 }} animate={{ y: 260, rotate: p.start + p.spin, opacity: 0 }}
+          initial={{ y: -14, rotate: p.start, opacity: 1 }} animate={{ y: 560, rotate: p.start + p.spin, opacity: 0 }}
           transition={{ duration: 2.2, delay: p.delay, ease: "easeIn" }} />
       ))}
     </div>
   );
 }
 
+const GLOW = { sage: "#dbe8de", warm: "#eae6dc", coral: "#f7e0d6" } as const;
+type Beat = "acc" | "time" | "streak" | "sum";
+/** How long each finish moment stays on screen. */
+const BEAT_MS: Record<Beat, number> = { acc: 2100, time: 1700, streak: 1900, sum: 0 };
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** Counts from `from` up to `to` once it mounts. With `still` (reduced motion) it simply shows `to`. */
+function useCount(to: number, ms: number, still: boolean, from = 0) {
+  const [v, setV] = useState(still ? to : from);
+  useEffect(() => {
+    if (still) { setV(to); return; }
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      setV(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to, ms, still, from]);
+  return v;
+}
+
+const fmtTime = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(Math.round(s % 60)).padStart(2, "0")}s` : `${Math.round(s)}s`);
+
+/**
+ * The finish. A completed lesson plays out one moment at a time: accuracy, then time, then (only on the first lesson of the day, when the streak
+ * grows) the streak. The three then settle in a row, and only then do the reward, the prompts and Continue appear. Tapping anywhere skips to the end;
+ * with reduced motion it starts there. The celebration (confetti and the chord) is for every completed lesson, whatever the score.
+ * A checkpoint that was not passed gets a calm summary instead.
+ */
 function Results({ r, id }: { r: Result; id: string }) {
   const api = useApi();
-  const reduce = useReducedMotion();
+  const reduce = !!useReducedMotion();
   const [voucher, setVoucher] = useState<{ amount: string } | null>(null);
   const [pending, setPending] = useState(r.voucherPending);
   const [review, setReview] = useState(r.reviewPending);
@@ -407,39 +440,86 @@ function Results({ r, id }: { r: Result; id: string }) {
       .finally(() => { if (!dead) setPending(false); });
     return () => { dead = true; };
   }, [api, r]);
+
   const pct = Math.round(r.accuracy * 100);
-  const mins = Math.floor(r.durationS / 60), secs = Math.round(r.durationS % 60);
+  const timeText = fmtTime(r.durationS);
   const title = r.passed ? (isCheckpoint(id) ? "Checkpoint cleared" : "Lesson complete") : "Almost there";
-  const body = r.passed
-    ? (r.streakExtended ? `Your streak is now ${r.streak} day${r.streak === 1 ? "" : "s"}. Well done.` : "Well done.")
-    : "So close. Pass at 80% to clear this checkpoint. Have another go and the words you missed will come up first.";
+  const beats: Beat[] = r.passed ? (r.streakExtended ? ["acc", "time", "streak", "sum"] : ["acc", "time", "sum"]) : ["sum"];
+  const last = beats.length - 1;
+  const [step, setStep] = useState(reduce ? last : 0);
+  const [actions, setActions] = useState(reduce || !r.passed);
+  const beat = beats[step];
+
+  useEffect(() => {
+    if (step >= last) return;
+    const t = setTimeout(() => setStep(step + 1), BEAT_MS[beat]);
+    return () => clearTimeout(t);
+  }, [step, last, beat]);
+
+  // The reward, prompts and Continue come in once the row has settled.
+  useEffect(() => {
+    if (beat !== "sum" || actions) return;
+    const t = setTimeout(() => setActions(true), 1300);
+    return () => clearTimeout(t);
+  }, [beat, actions]);
+
+  // Sounds, one per moment. They follow the Sound setting (the speaker in the lesson's top bar).
+  useEffect(() => {
+    if (reduce || !r.passed) return;
+    if (beat === "acc") { playBeat(); const t = setTimeout(playFinish, 700); return () => clearTimeout(t); }
+    if (beat === "time") playBeat();
+    if (beat === "streak") playFlame();
+    if (beat === "sum") { const ts = [0, 300, 600].slice(0, r.streakExtended ? 3 : 2).map((d) => setTimeout(playTile, d)); return () => ts.forEach(clearTimeout); }
+  }, [beat, reduce, r.passed, r.streakExtended]);
+
+  const skip = () => { setStep(last); setActions(true); };
+  const glow: keyof typeof GLOW = beat === "time" ? "warm" : beat === "streak" ? "coral" : "sage";
+  const label = "text-eyebrow uppercase text-muted";
+  const summary = `${pct}% accuracy, ${timeText}${r.passed && r.streakExtended ? `, streak ${r.streak} day${r.streak === 1 ? "" : "s"}` : ""}.`;
+
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col justify-center px-5 py-12">
-      <motion.div initial={reduce ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
-        <Card className="overflow-hidden text-center">
-          <div className={cn("relative overflow-hidden px-6 pb-8 pt-10", r.passed ? "bg-sage-50" : "bg-canvas")}>
-            {r.passed && !reduce && <Confetti />}
-            <ProgressRing value={r.accuracy} size={120} stroke={8} tone={r.passed ? "sage" : "coral"} label={`${pct}% accuracy`}>
-              <span className="tabular text-3xl font-semibold tracking-[-0.03em] text-ink">{pct}<span className="text-lg text-muted">%</span></span>
-            </ProgressRing>
-            <p className="mt-6 text-eyebrow uppercase text-muted">{isCheckpoint(id) ? "Checkpoint" : "Lesson"} result</p>
-            <h1 className="mt-2 text-display-md text-ink">{title}</h1>
-            <p className="mx-auto mt-2 max-w-[36ch] text-pretty leading-relaxed text-ink-2">{body}</p>
-          </div>
-          <dl className={`grid divide-x divide-line border-y border-line ${r.streakExtended ? "grid-cols-3" : "grid-cols-2"}`}>
-            {[
-              { Icon: Target, k: "Accuracy", v: `${pct}%` },
-              { Icon: Clock, k: "Time", v: mins ? `${mins}m ${secs}s` : `${secs}s` },
-              // The streak is news only on the day it grows, so it shows once a day.
-              ...(r.streakExtended ? [{ Icon: CalendarCheck, k: "Streak", v: `${r.streak}` }] : []),
-            ].map(({ Icon, k, v }) => (
-              <div key={k} className="px-3 py-4">
-                <dt className="flex items-center justify-center gap-1 text-xs font-medium text-muted"><Icon size={13} aria-hidden />{k}</dt>
-                <dd className="tabular mt-1 text-lg font-semibold text-ink">{v}</dd>
-              </div>
-            ))}
-          </dl>
-          <div className="grid gap-3 p-6">
+    <div onClick={skip} className="relative min-h-[100dvh] overflow-hidden" style={{ background: "linear-gradient(180deg, #fbfaf6 0%, #f4f0e8 100%)" }}>
+      {(Object.keys(GLOW) as (keyof typeof GLOW)[]).map((k) => (
+        <motion.div key={k} aria-hidden className="pointer-events-none absolute inset-0" initial={false} animate={{ opacity: glow === k ? 1 : 0 }} transition={{ duration: 0.6 }}
+          style={{ background: `radial-gradient(120% 60% at 50% 26%, ${GLOW[k]} 0%, rgb(248 246 241 / 0) 62%)` }} />
+      ))}
+      {r.passed && !reduce && <Confetti />}
+      <main className="relative mx-auto flex min-h-[100dvh] max-w-lg flex-col px-5 pb-8 pt-10">
+        <h1 className="sr-only">{title}</h1>
+        <p role="status" aria-live="polite" className="sr-only">{summary}</p>
+        <div className="grid min-h-[340px] flex-1 place-items-center content-center">
+          <AnimatePresence mode="wait" initial={false}>
+            {beat === "acc" && <AccuracyBeat key="acc" pct={pct} still={reduce} />}
+            {beat === "time" && <TimeBeat key="time" seconds={r.durationS} still={reduce} />}
+            {beat === "streak" && <StreakBeat key="streak" streak={r.streak} still={reduce} />}
+            {beat === "sum" && (
+              <motion.div key="sum" className="grid w-full gap-6" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
+                {!r.passed && (
+                  <div className="text-center">
+                    <h2 className="text-display-md text-ink" aria-hidden>{title}</h2>
+                    <p className="mx-auto mt-2 max-w-[36ch] text-pretty leading-relaxed text-ink-2">So close. Pass at 80% to clear this checkpoint. Have another go and the words you missed will come up first.</p>
+                  </div>
+                )}
+                <div className="flex justify-center gap-2.5">
+                  {[
+                    { k: "Accuracy", v: `${pct}%`, icon: <ProgressRing value={r.accuracy} size={40} stroke={5} tone={r.passed ? "sage" : "coral"} /> },
+                    { k: "Time", v: timeText, icon: <ClockMark size={40} /> },
+                    ...(r.passed && r.streakExtended ? [{ k: "Streak", v: `${r.streak} day${r.streak === 1 ? "" : "s"}`, icon: <FlameMark size={40} /> }] : []),
+                  ].map((t, i) => (
+                    <motion.div key={t.k} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: reduce ? 0 : i * 0.3, ease: EASE }}
+                      className="flex max-w-[120px] flex-1 flex-col items-center gap-1 rounded-2xl bg-surface px-1.5 pb-3 pt-3.5 shadow-inset-line">
+                      {t.icon}
+                      <b className="tabular text-[17px] font-semibold tracking-[-0.02em] text-ink">{t.v}</b>
+                      <span className="text-xs text-muted">{t.k}</span>
+                    </motion.div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+        {actions && (
+          <motion.div className="grid gap-3" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: EASE }}>
             {pending && <div className="flex items-center justify-center gap-2 rounded-input bg-sunken px-4 py-3 text-sm text-muted"><span className="h-2 w-2 animate-pulse rounded-full bg-sage-500" /> Working out your reward…</div>}
             {voucher && (
               <ButtonLink href="/earn" variant="subtle" size="lg" block className="justify-between px-5">
@@ -454,10 +534,46 @@ function Results({ r, id }: { r: Result; id: string }) {
             {r.passed && !isCheckpoint(id) && !r.rewardEligible && <Notice tone="info">You scored {pct}%. G$ rewards need 80% or more. Your points still count, and they rise with accuracy.</Notice>}
             {r.passed && !pending && !voucher && review && <Notice tone="info">Your reward is being reviewed. It will show up in Rewards once that clears.</Notice>}
             <ButtonLink href="/learn" size="lg" block variant={voucher ? "secondary" : "primary"} iconRight={ArrowRight}>{r.passed ? "Continue" : "Back to your path"}</ButtonLink>
-          </div>
-        </Card>
-      </motion.div>
-    </main>
+          </motion.div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+const beatMotion = (still: boolean) => (still ? {} : { initial: { opacity: 0, y: 14, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -14, scale: 0.96 }, transition: { duration: 0.45, ease: EASE } });
+
+function AccuracyBeat({ pct, still }: { pct: number; still: boolean }) {
+  const n = useCount(pct, 1100, still);
+  return (
+    <motion.div className="flex flex-col items-center" {...beatMotion(still)}>
+      <ProgressRing value={pct / 100} size={150} stroke={9} tone="sage" label={`${pct}% accuracy`}>
+        <span className="tabular text-4xl font-semibold leading-none tracking-[-0.04em] text-ink">{n}%</span>
+      </ProgressRing>
+      <p className={cn("mt-4", "text-eyebrow uppercase text-muted")}>Accuracy</p>
+    </motion.div>
+  );
+}
+
+function TimeBeat({ seconds, still }: { seconds: number; still: boolean }) {
+  const n = useCount(Math.round(seconds), 900, still);
+  return (
+    <motion.div className="flex flex-col items-center" {...beatMotion(still)}>
+      <ClockMark size={92} />
+      <p className="tabular mt-3 text-[44px] font-semibold leading-none tracking-[-0.04em] text-ink">{fmtTime(n)}</p>
+      <p className="mt-3 text-eyebrow uppercase text-muted">Time</p>
+    </motion.div>
+  );
+}
+
+function StreakBeat({ streak, still }: { streak: number; still: boolean }) {
+  const n = useCount(streak, 500, still, Math.max(0, streak - 1));
+  return (
+    <motion.div className="flex flex-col items-center" {...beatMotion(still)}>
+      <motion.div initial={still ? false : { scale: 0.6 }} animate={{ scale: [0.6, 1.15, 1] }} transition={{ duration: 0.7, ease: EASE }}><FlameMark size={96} /></motion.div>
+      <p className="tabular mt-3 text-[44px] font-semibold leading-none tracking-[-0.04em] text-ink">{n} day{streak === 1 ? "" : "s"}</p>
+      <p className="mt-3 text-eyebrow uppercase text-muted">Streak extended</p>
+    </motion.div>
   );
 }
 
