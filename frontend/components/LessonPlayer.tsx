@@ -36,6 +36,8 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   const reduce = useReducedMotion();
   const [data, setData] = useState<Loaded | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // "retry": the answers could not be saved, show a Try again button. "saved": the server already has this attempt.
+  const [submitState, setSubmitState] = useState<null | "sending" | "retry" | "saved">(null);
   const [needVerify, setNeedVerify] = useState(false);
   const [queue, setQueue] = useState<number[]>([]);
   const [pos, setPos] = useState(0);
@@ -98,12 +100,24 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
 
   const submit = useCallback(async (answers: Record<string, Ans>) => {
     if (!data) return;
+    setErr(null); setSubmitState("sending");
+    const send = () => api<Result>(`${base}/submit`, { method: "POST", body: JSON.stringify({ token: data.token, answers }) });
+    // Worth one quiet retry: the server or the connection failed, not the answers.
+    const transient = (e: unknown) => !(e instanceof ApiError) || e.status >= 500;
+    const refresh = () => { for (const key of ["today", "me", "leaderboard", "cohorts", "vouchers"]) void qc.invalidateQueries({ queryKey: [key] }); };
     try {
-      const r = await api<Result>(`${base}/submit`, { method: "POST", body: JSON.stringify({ token: data.token, answers }) });
-      setResult(r); onDone?.(r);
+      let r: Result;
+      try { r = await send(); }
+      catch (e) { if (!transient(e)) throw e; await new Promise((ok) => setTimeout(ok, 1500)); r = await send(); }
+      setResult(r); setSubmitState(null); onDone?.(r);
       // Queries are cached for a minute, so without this the path, streak and points stay stale after a pass.
-      for (const key of ["today", "me", "leaderboard", "cohorts", "vouchers"]) void qc.invalidateQueries({ queryKey: [key] });
-    } catch (e) { setErr(e instanceof Error ? e.message : "We could not submit your answers. Try again in a moment."); }
+      refresh();
+    } catch (e) {
+      // 409: an earlier try reached the server and saved this attempt before its answer was lost. Nothing to resend.
+      if (e instanceof ApiError && e.status === 409) { setSubmitState("saved"); refresh(); return; }
+      setSubmitState("retry");
+      setErr(e instanceof ApiError && e.status < 500 ? e.message : "We could not save your lesson just now. Your answers are kept, so try again.");
+    }
   }, [api, qc, data, base, onDone]);
 
   const next = useCallback(() => {
@@ -197,7 +211,11 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
             {ex.type === "translate" && <Translate key={ex.id} ex={ex} onChange={setCur} locked={!!fb} />}
             {ex.type === "match" && <Match key={ex.id} ex={ex} onFinish={matchDone} />}
           </div>
-          {err && <Notice tone="danger" className="mt-6">{err}</Notice>}
+          {submitState === "saved" ? (
+            <Notice tone="success" className="mt-6" title="Lesson saved" action={<ButtonLink href="/learn" variant="outline" size="sm">Back to your path</ButtonLink>}>Your answers reached us, so this lesson counts.</Notice>
+          ) : err && (
+            <Notice tone="danger" className="mt-6" action={submitState === "retry" ? <Button size="sm" variant="outline" icon={RotateCcw} onClick={() => void submit(firstRef.current)}>Try again</Button> : undefined}>{err}</Notice>
+          )}
         </motion.section>
       </main>
 

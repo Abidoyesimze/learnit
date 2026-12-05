@@ -18,7 +18,12 @@ export function useApi() {
       ...init,
       headers: { "content-type": "application/json", ...(init?.headers ?? {}), authorization: `Bearer ${token}` },
     });
-    if (!res.ok) { const body = await res.json().catch(() => ({})); throw new ApiError((body as { error?: string }).error ?? `HTTP ${res.status}`, res.status, body); }
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      // No JSON message means our code never answered: the host (Cloudflare) refused or cut the request, for example a Worker over its CPU limit (503).
+      const fallback = res.status >= 500 ? "Our server is busy right now. Try again in a moment." : `HTTP ${res.status}`;
+      throw new ApiError((body as { error?: string }).error ?? fallback, res.status, body);
+    }
     return res.json() as Promise<T>;
   }, []);
 }
