@@ -4,11 +4,11 @@ export const REFERRALS_ENABLED = process.env.NEXT_PUBLIC_REFERRALS_ENABLED === "
 export const REF_STORAGE_KEY = "learnit:referral";
 export type StoredReferral = { ref?: string; source?: string };
 
-/** The invite link for a code. Uses the public site when it is set, so links open the landing page. */
-export const inviteLink = (code: string) => `${process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== "undefined" ? window.location.origin : "")}/?ref=${encodeURIComponent(code)}`;
+/** The invite link for a code, on the app subdomain (app.uselearnit.xyz), so a friend lands straight in the app. */
+export const inviteLink = (code: string) => `${process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "")}/?ref=${encodeURIComponent(code)}`;
 
-/** The same invite, but on the app subdomain, so the person lands straight in the app. The Dataroom hands these to agents. */
-export const appInviteLink = (code: string) => `${process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "")}/?ref=${encodeURIComponent(code)}`;
+/** Same as inviteLink. The Dataroom uses this name for the links it hands to agents. */
+export const appInviteLink = inviteLink;
 
 /** What a person typed or pasted in the invite code box, as a code: a whole invite link works too. */
 export function cleanRefInput(raw: string): string {
