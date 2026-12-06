@@ -50,6 +50,8 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   const firstRef = useRef<Record<string, Ans>>({}); // mirrors `first` so submit never reads a stale value
   const [introSeen, setIntroSeen] = useState(false);
   const [round, setRound] = useState(1); // 2 and up: retrying missed exercises
+  /** Questions right in a row, first try or retry. A miss resets it. */
+  const [combo, setCombo] = useState(0);
   // Lives belong to the learner, not the lesson: the server keeps the count and tells us after each wrong answer. Checkpoints are exams and use none.
   const livesOn = !isCheckpoint(id);
   const [livesInfo, setLivesInfo] = useState<LivesInfo | null>(null);
@@ -93,13 +95,13 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
       const res = await fetch(`/api/lessons/${data.id}/check`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: data.token, exerciseId: ex.id, answer: cur }) });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "We could not check that answer. Try again.");
       const r = (await res.json()) as Feedback;
-      r.correct ? playCorrect() : playWrong();
+      if (r.correct) { playCorrect(combo + 1); setCombo(combo + 1); } else { playWrong(); setCombo(0); }
       record(ex.id, cur);
       if (!r.correct && !missed.current.includes(queue[pos])) missed.current.push(queue[pos]);
       if (r.lives) { setLivesInfo(r.lives); void qc.invalidateQueries({ queryKey: ["today"] }); }
       setFb(r);
     } catch (e) { setErr(e instanceof Error ? e.message : "We could not check that answer. Try again."); } finally { setBusy(false); }
-  }, [data, ex, cur, queue, pos, record, qc]);
+  }, [data, ex, cur, queue, pos, record, qc, combo]);
 
   const submit = useCallback(async (answers: Record<string, Ans>) => {
     if (!data) return;
@@ -139,6 +141,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   const matchDone = useCallback((answer: Pair[], mistake: boolean) => {
     if (!ex) return;
     record(ex.id, answer);
+    if (mistake) setCombo(0);
     if (mistake && !missed.current.includes(queue[pos])) missed.current.push(queue[pos]);
     // A match is judged on the device, so tell the server. It costs one life however many pairs were wrong.
     if (mistake && livesOn) {
@@ -155,7 +158,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   /** A life is back: load the lesson again from the start. */
   const reset = useCallback(() => {
     firstRef.current = {}; missed.current = [];
-    setFirst({}); setData(null); setQueue([]); setPos(0); setCur(null); setFb(null); setRound(1); setErr(null);
+    setFirst({}); setData(null); setQueue([]); setPos(0); setCur(null); setFb(null); setRound(1); setCombo(0); setErr(null);
     setGate(null); setLoadKey((k) => k + 1);
   }, []);
 
@@ -234,7 +237,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
                     {fb.correct ? <Check size={20} strokeWidth={3} aria-hidden /> : <X size={20} strokeWidth={3} aria-hidden />}
                   </span>
                   <div>
-                    <p className={cn("text-lg font-semibold tracking-[-0.015em]", fb.correct ? "text-sage-700" : "text-coral-700")}>{fb.correct ? "Well done" : "Not quite"}</p>
+                    <p className={cn("text-lg font-semibold tracking-[-0.015em]", fb.correct ? "text-sage-700" : "text-coral-700")}>{fb.correct ? (combo >= 3 ? `${combo} in a row` : PRAISE[done % PRAISE.length]) : "Not quite"}</p>
                     {!fb.correct && <p className="mt-0.5 text-[15px] text-ink-2">Correct answer: <span className="font-semibold text-ink">{fmtAnswer(ex, fb.answer)}</span></p>}
                     {!fb.correct && livesOn && livesInfo && <p className="mt-0.5 text-sm font-medium text-coral-700">{lives === 0 ? "That was your last life." : `${lives} ${lives === 1 ? "life" : "lives"} left.`}</p>}
                   </div>
@@ -284,8 +287,10 @@ function fmtAnswer(ex: PublicExercise, a: unknown): string {
 }
 
 const KEYS = ["A", "B", "C", "D", "E", "F"];
+const PRAISE = ["Well done", "Right", "Nice one", "Spot on"];
 
 function Mc({ ex, onChange, locked, result }: { ex: Extract<PublicExercise, { type: "mc" }>; onChange: (a: Ans) => void; locked: boolean; result: Feedback | null }) {
+  const reduce = useReducedMotion();
   const [sel, setSel] = useState<number | null>(null);
   // Number keys 1 to 4 pick an option.
   useEffect(() => {
@@ -304,7 +309,8 @@ function Mc({ ex, onChange, locked, result }: { ex: Extract<PublicExercise, { ty
         const right = !!result && result.answer === i;
         const wrong = !!result && picked && !result.correct;
         return (
-          <button key={i} role="radio" aria-checked={picked} disabled={locked} onClick={() => { setSel(i); onChange(i); }}
+          <motion.button key={i} role="radio" aria-checked={picked} disabled={locked} onClick={() => { setSel(i); onChange(i); }}
+            animate={reduce ? undefined : right && picked ? { scale: [1, 1.03, 1] } : wrong ? { x: [0, -7, 7, -5, 5, 0] } : undefined} transition={{ duration: 0.4, ease: "easeOut" }}
             className={cn("group flex items-center gap-4 rounded-card border bg-surface px-4 py-4 text-left text-[17px] font-medium text-ink shadow-card transition duration-150 ease-soft",
               !locked && "hover:border-ink/30 hover:shadow-raised active:scale-[0.995]",
               picked && !result && "border-ink ring-4 ring-ink/5",
@@ -316,7 +322,7 @@ function Mc({ ex, onChange, locked, result }: { ex: Extract<PublicExercise, { ty
               {right ? <Check size={15} strokeWidth={3} aria-hidden /> : wrong ? <X size={15} strokeWidth={3} aria-hidden /> : KEYS[i]}
             </span>
             {o}
-          </button>
+          </motion.button>
         );
       })}
     </div>
