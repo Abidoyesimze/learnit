@@ -272,7 +272,6 @@ function LessonTopBar({ title, done, total, lives, sound, onSound }: { title: st
             <div className="h-full rounded-full bg-sage-500 transition-[width] duration-500 ease-soft" style={{ width: `${(done / total) * 100}%` }} />
           </div>
         </div>
-        <span className="tabular w-10 text-right text-sm font-medium text-muted">{done}/{total}</span>
         {lives && <Hearts lives={lives.lives} max={lives.max} />}
         <button onClick={onSound} aria-label={sound ? "Mute sounds" : "Turn sounds on"} aria-pressed={!sound} className="grid h-10 w-10 place-items-center rounded-full text-ink-2 transition hover:bg-sunken hover:text-ink">
           {sound ? <Volume2 size={19} aria-hidden /> : <VolumeX size={19} aria-hidden />}

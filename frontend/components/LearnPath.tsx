@@ -53,7 +53,7 @@ export function LearnPath({ units, currentUnit, nextLessonId }: { units: PathUni
                         <span aria-hidden className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 bg-surface ring-1 ring-line [clip-path:polygon(100%_0,100%_100%,0_100%)]" />
                       </div>
                     )}
-                    <PathNode href={`/learn/${l.id}`} state={l.state} progress={u.done / u.total} label={l.title} />
+                    <PathNode href={`/learn/${l.id}`} state={l.state} done={u.done} total={u.total} label={l.title} />
                     <span className="pointer-events-none absolute left-[calc(100%+14px)] top-1/2 hidden w-40 -translate-y-1/2 text-sm font-medium text-ink-2 sm:block">
                       {l.state !== "locked" && l.title}
                     </span>
@@ -62,7 +62,7 @@ export function LearnPath({ units, currentUnit, nextLessonId }: { units: PathUni
               })}
               <li className="mt-2 flex flex-col items-center">
                 {u.checkpoint.state === "next" && <div ref={here} />}
-                <PathNode href={`/learn/${u.checkpoint.id}`} state={u.checkpoint.state} progress={u.done / u.total} size={88} kind="checkpoint" label={`Unit ${u.n} checkpoint`} />
+                <PathNode href={`/learn/${u.checkpoint.id}`} state={u.checkpoint.state} done={u.done} total={u.total} size={88} kind="checkpoint" label={`Unit ${u.n} checkpoint`} />
                 <p className="mt-3 text-center text-xs font-medium uppercase tracking-wider text-muted">{u.checkpoint.state === "cooldown" ? "Try again later" : "Checkpoint"}</p>
               </li>
             </ol>
