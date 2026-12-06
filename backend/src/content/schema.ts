@@ -51,6 +51,8 @@ export const LessonSchema = z.object({
   tip: z.object({ title: z.string(), body: z.string() }).optional(),
 });
 
+export type Lesson = z.infer<typeof LessonSchema>;
+
 export const CheckpointSchema = z.object({
   id: z.string(),
   title: z.string(),

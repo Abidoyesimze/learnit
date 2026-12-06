@@ -20,7 +20,7 @@ import { VerifyCard } from "./VerifyCard";
 import { playBeat, playCorrect, playFinish, playFlame, playTap, playTile, playWrong, soundEnabled, setSoundEnabled } from "@/lib/sounds";
 import { ClockMark, FlameMark } from "./FinishIcons";
 
-type Loaded = { id: string; title: string; speechLang: string; token: string; lives?: LivesInfo; intro?: { target: string; english: string }[]; tip?: { title: string; body: string } | null; exercises: PublicExercise[] };
+type Loaded = { id: string; title: string; speechLang: string; token: string; lives?: LivesInfo; intro?: { target: string; english: string }[]; tip?: { title: string; body: string } | null; /** How many of the first questions are a review of earlier words. The new-words card comes after them. */ review?: number; exercises: PublicExercise[] };
 type Pair = { target: string; english: string };
 type Ans = number | string[] | Pair[];
 type Feedback = { correct: boolean; answer: unknown; lives?: LivesInfo };
@@ -73,7 +73,10 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   }, [api, base, livesOn, loadKey]);
 
   const ex = data && queue[pos] !== undefined ? data.exercises[queue[pos]] : null;
-  useEffect(() => { if (ex?.type === "mc" && ex.speak && data && (introSeen || !data.intro?.length)) speak(ex.speak, data.speechLang); }, [ex, data, introSeen]);
+  // The new-words card comes after the review of earlier words, so it waits until the first pass reaches the lesson's own questions.
+  const introDue = !!data?.intro?.length && !introSeen && round === 1 && pos >= (data.review ?? 0);
+  const inReview = !!data && round === 1 && !introSeen && pos < (data.review ?? 0) && queue[pos] < (data.review ?? 0);
+  useEffect(() => { if (ex?.type === "mc" && ex.speak && data && !introDue) speak(ex.speak, data.speechLang); }, [ex, data, introDue]);
 
   const record = useCallback((exId: string, answer: Ans) => {
     if (exId in firstRef.current) return;
@@ -182,7 +185,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   );
   if (!data) return <LessonSkeleton />;
   if (result) return <Results r={result} id={id} />;
-  if (data.intro?.length && !introSeen) return <Intro words={data.intro} tip={data.tip} lang={data.speechLang} title={data.title} lives={livesOn ? livesInfo : null} onStart={() => setIntroSeen(true)} />;
+  if (introDue && data.intro) return <Intro words={data.intro} tip={data.tip} lang={data.speechLang} title={data.title} lives={livesOn ? livesInfo : null} onStart={() => setIntroSeen(true)} />;
   if (!ex) return <LessonSkeleton label="Submitting your answers" />;
 
   const total = data.exercises.length;
@@ -195,7 +198,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-40 pt-8 sm:pt-14">
         <motion.section key={`${ex.id}-${pos}`} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
           <p className="flex items-center gap-2 text-eyebrow uppercase text-muted">
-            {retry ? <><RotateCcw size={13} aria-hidden /> One more try</> : ex.type === "match" ? "Match the pairs" : ex.type === "translate" ? "Translate" : "Choose the answer"}
+            {retry ? <><RotateCcw size={13} aria-hidden /> One more try</> : inReview ? "Quick review" : ex.type === "match" ? "Match the pairs" : ex.type === "translate" ? "Translate" : "Choose the answer"}
           </p>
           <h1 className="mt-3 text-balance text-[1.75rem] font-semibold leading-tight tracking-[-0.025em] text-ink sm:text-[2rem]">{ex.type === "translate" ? "Translate this sentence" : ex.prompt}</h1>
           {ex.type === "mc" && ex.speak && (

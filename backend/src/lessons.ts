@@ -1,5 +1,5 @@
 import { RAW_UNITS } from "./content";
-import { UnitSchema, type Exercise, type Lang, type Unit } from "./content/schema";
+import { UnitSchema, type Exercise, type Lang, type Unit, type Lesson } from "./content/schema";
 
 /** Each language's units in order (A0 to A2; units 1 to 3 are A0, 4 to 8 A1, 9 onwards A2). A course is just this list walked front to back. */
 export const COURSES: Record<Lang, Unit[]> = {
@@ -55,4 +55,34 @@ export function toPublic(ex: Exercise, seed = 1): PublicExercise {
   const right = seededDraw(ex.pairs.map((p) => p.english), seed + ex.id.length, ex.pairs.length);
   // Match is checked on the device for instant feedback; the final grade is still computed on the server from what is submitted.
   return { id: ex.id, type: "match", prompt: ex.prompt, left, right, pairs: ex.pairs.map((p) => ({ target: p.target, english: p.english })) };
+}
+
+/** How many earlier words come back at the start of a lesson. */
+export const REVIEW_COUNT = 3;
+/** The review is drawn from this many of the learner's most recent earlier lessons. */
+const REVIEW_LOOKBACK = 4;
+
+/**
+ * A short warm-up of words from earlier lessons, so a lesson does not open on something new.
+ * Drawn from the lessons just before this one in the course (the previous unit counts too), and derived from the start token's
+ * seed so grading can rebuild exactly the same questions. One of them is a listening question: the word is only heard, never shown.
+ * The first lesson of a course has nothing earlier, so it has no review.
+ */
+export function reviewFor(lessonId: string, seed: number): Exercise[] {
+  const hit = findLesson(lessonId);
+  if (!hit) return [];
+  const flat = COURSES[hit.lang].flatMap((u) => u.lessons);
+  const at = flat.findIndex((l) => l.id === lessonId);
+  const pool = flat.slice(Math.max(0, at - REVIEW_LOOKBACK), Math.max(0, at)).flatMap((l) => l.exercises.filter((e): e is Extract<Exercise, { type: "mc" }> => e.type === "mc"));
+  const seen = new Set<string>();
+  const unique = pool.filter((e) => !seen.has(e.wordId) && !!seen.add(e.wordId));
+  const drawn = seededDraw(unique, seed, REVIEW_COUNT);
+  const listen = drawn.findIndex((e) => !!e.speak);
+  return drawn.map((e, i) => (i === listen ? { ...e, id: `${e.id}~listen`, prompt: "Listen. What does it mean?" } : e));
+}
+
+/** What a learner is asked in a lesson, in order: the review first, then the lesson's own questions. */
+export function lessonExercises(lesson: Lesson, seed: number): { exercises: Exercise[]; review: number } {
+  const review = reviewFor(lesson.id, seed);
+  return { exercises: [...review, ...lesson.exercises], review: review.length };
 }

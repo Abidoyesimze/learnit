@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { findLesson, findCheckpoint, seededDraw } from "../lessons";
+import { findLesson, findCheckpoint, lessonExercises, seededDraw } from "../lessons";
 import { readStart } from "../token";
 import { gradeExercise, type Answer } from "../grading";
 import type { Exercise } from "../content/schema";
@@ -19,7 +19,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     if (!start || start.targetId !== params.id || Date.now() - start.startedAt > 6 * 3600_000) return Response.json({ error: "This lesson session has expired. Start the lesson again." }, { status: 400 });
     let pool: Exercise[] = [];
     const l = findLesson(params.id);
-    if (l) pool = l.lesson.exercises;
+    if (l) pool = lessonExercises(l.lesson, start.seed).exercises;
     else { const c = findCheckpoint(params.id); if (c) pool = seededDraw(c.checkpoint.pool, start.seed, c.checkpoint.draw); }
     const ex = pool.find((e) => e.id === b.exerciseId);
     if (!ex) return Response.json({ error: "Not found" }, { status: 404 });
