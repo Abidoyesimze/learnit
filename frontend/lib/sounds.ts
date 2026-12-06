@@ -40,10 +40,12 @@ export function playTap() {
 }
 
 /** Bright rising two-note chime. */
-export function playCorrect() {
+export function playCorrect(inARow = 1) {
   if (!soundEnabled()) return;
-  tone(659.25, 0, 0.16, "sine", 0.22);   // E5
-  tone(987.77, 0.09, 0.28, "sine", 0.2); // B5
+  // Each answer in a row lifts the chime a whole tone, up to a fifth, so a run feels like it is building.
+  const lift = 2 ** ((Math.min(Math.max(inARow, 1) - 1, 4) * 2) / 12);
+  tone(659.25 * lift, 0, 0.16, "sine", 0.22);   // E5
+  tone(987.77 * lift, 0.09, 0.28, "sine", 0.2); // B5
 }
 
 /** Low, short, descending buzz. */
