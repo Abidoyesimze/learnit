@@ -1,7 +1,7 @@
 import { requireUser, authFail } from "../auth";
 import { notVerifiedResponse } from "../verifiedGate";
 import { issueStart } from "../token";
-import { findLesson, toPublic } from "../lessons";
+import { findLesson, lessonExercises, toPublic } from "../lessons";
 import { getLives } from "../lives";
 
 export async function GET(req: Request, { params }: { params: { id: string } }) {
@@ -15,10 +15,12 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     const lives = await getLives(user.id);
     if (lives.lives <= 0) return Response.json({ error: "You are out of lives. The next one is on its way.", code: "no-lives", lives }, { status: 409 });
     const startedAt = Date.now();
-    const token = issueStart({ userId: user.id, kind: "lesson", targetId: hit.lesson.id, startedAt, seed: startedAt % 100000 });
+    const seed = startedAt % 100000;
+    const token = issueStart({ userId: user.id, kind: "lesson", targetId: hit.lesson.id, startedAt, seed });
+    const { exercises, review } = lessonExercises(hit.lesson, seed);
     return Response.json({
-      id: hit.lesson.id, title: hit.lesson.title, intro: hit.lesson.intro ?? [], speechLang: hit.unit.speechLang, token, lives,
-      exercises: hit.lesson.exercises.map((e) => toPublic(e, startedAt % 1000)),
+      id: hit.lesson.id, title: hit.lesson.title, intro: hit.lesson.intro ?? [], speechLang: hit.unit.speechLang, token, lives, review,
+      exercises: exercises.map((e) => toPublic(e, startedAt % 1000)),
     });
   } catch (e) { return authFail(e); }
 }
