@@ -414,7 +414,7 @@ function Confetti() {
 const GLOW = { sage: "#dbe8de", warm: "#eae6dc", coral: "#f7e0d6" } as const;
 type Beat = "acc" | "time" | "streak" | "sum";
 /** How long each finish moment stays on screen. */
-const BEAT_MS: Record<Beat, number> = { acc: 2100, time: 1700, streak: 1900, sum: 0 };
+const BEAT_MS: Record<Beat, number> = { acc: 3000, time: 2400, streak: 2700, sum: 0 };
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 /** Counts from `from` up to `to` once it mounts. With `still` (reduced motion) it simply shows `to`. */
@@ -477,17 +477,17 @@ function Results({ r, id }: { r: Result; id: string }) {
   // The reward, prompts and Continue come in once the row has settled.
   useEffect(() => {
     if (beat !== "sum" || actions) return;
-    const t = setTimeout(() => setActions(true), 1300);
+    const t = setTimeout(() => setActions(true), 1800);
     return () => clearTimeout(t);
   }, [beat, actions]);
 
   // Sounds, one per moment. They follow the Sound setting (the speaker in the lesson's top bar).
   useEffect(() => {
     if (reduce || !r.passed) return;
-    if (beat === "acc") { playBeat(); const t = setTimeout(playFinish, 700); return () => clearTimeout(t); }
+    if (beat === "acc") { playBeat(); const t = setTimeout(playFinish, 1000); return () => clearTimeout(t); }
     if (beat === "time") playBeat();
     if (beat === "streak") playFlame();
-    if (beat === "sum") { const ts = [0, 300, 600].slice(0, r.streakExtended ? 3 : 2).map((d) => setTimeout(playTile, d)); return () => ts.forEach(clearTimeout); }
+    if (beat === "sum") { const ts = [0, 420, 840].slice(0, r.streakExtended ? 3 : 2).map((d) => setTimeout(playTile, d)); return () => ts.forEach(clearTimeout); }
   }, [beat, reduce, r.passed, r.streakExtended]);
 
   const skip = () => { setStep(last); setActions(true); };
@@ -562,7 +562,7 @@ function Results({ r, id }: { r: Result; id: string }) {
 const beatMotion = (still: boolean) => (still ? {} : { initial: { opacity: 0, y: 14, scale: 0.96 }, animate: { opacity: 1, y: 0, scale: 1 }, exit: { opacity: 0, y: -14, scale: 0.96 }, transition: { duration: 0.45, ease: EASE } });
 
 function AccuracyBeat({ pct, still }: { pct: number; still: boolean }) {
-  const n = useCount(pct, 1100, still);
+  const n = useCount(pct, 1600, still);
   return (
     <motion.div className="flex flex-col items-center" {...beatMotion(still)}>
       <ProgressRing value={pct / 100} size={150} stroke={9} tone="sage" label={`${pct}% accuracy`}>
@@ -574,7 +574,7 @@ function AccuracyBeat({ pct, still }: { pct: number; still: boolean }) {
 }
 
 function TimeBeat({ seconds, still }: { seconds: number; still: boolean }) {
-  const n = useCount(Math.round(seconds), 900, still);
+  const n = useCount(Math.round(seconds), 1300, still);
   return (
     <motion.div className="flex flex-col items-center" {...beatMotion(still)}>
       <ClockMark size={92} />
@@ -585,7 +585,7 @@ function TimeBeat({ seconds, still }: { seconds: number; still: boolean }) {
 }
 
 function StreakBeat({ streak, still }: { streak: number; still: boolean }) {
-  const n = useCount(streak, 500, still, Math.max(0, streak - 1));
+  const n = useCount(streak, 800, still, Math.max(0, streak - 1));
   return (
     <motion.div className="flex flex-col items-center" {...beatMotion(still)}>
       <motion.div initial={still ? false : { scale: 0.6 }} animate={{ scale: [0.6, 1.15, 1] }} transition={{ duration: 0.7, ease: EASE }}><FlameMark size={96} /></motion.div>
