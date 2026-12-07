@@ -25,7 +25,7 @@ vi.mock("../src/db", async () => {
   const tx = {
     creditEntry: {
       create: async ({ data }: { data: { ref: string; root: string; delta: number; reason: string; settled?: boolean } }) => {
-        if (entries.has(data.ref)) throw Object.assign(new Prisma.PrismaClientKnownRequestError(), unique());
+        if (entries.has(data.ref)) throw Object.assign(new Prisma.PrismaClientKnownRequestError("dup", { code: "P2002", clientVersion: "test" }), unique());
         entries.set(data.ref, { root: data.root, delta: data.delta, reason: data.reason, settled: data.settled ?? true, createdAt: new Date(clock) });
       },
       updateMany: async ({ where, data }: { where: { ref: string }; data: { settled: boolean } }) => { const e = entries.get(where.ref); if (e) e.settled = data.settled; return { count: e ? 1 : 0 }; },
