@@ -13,7 +13,7 @@ type NavItem = { href: string; label: string; Icon: IconType; /** other paths th
 export const NAV: NavItem[] = [
   { href: "/home", label: "Home", Icon: Home },
   { href: "/learn", label: "Learn", Icon: BookOpen },
-  { href: "/chat", label: "Chat", Icon: MessageCircle, soon: true },
+  { href: "/chat", label: "Chat", Icon: MessageCircle },
   { href: "/leaderboard", label: "Leaderboard", Icon: Trophy },
   // One menu for money: Rewards and Stake are two tabs inside it (see RewardsTabs).
   { href: "/earn", label: "Rewards", Icon: Coins, match: ["/stake"] },
