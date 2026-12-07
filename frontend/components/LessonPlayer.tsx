@@ -198,7 +198,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   const retry = round > 1;
   return (
     <div className="flex min-h-[100dvh] flex-col bg-canvas">
-      <LessonTopBar title={data.title} done={done} total={total} lives={livesOn ? livesInfo : null} sound={sound} onSound={() => { const on = !sound; setSound(on); setSoundEnabled(on); if (on) playCorrect(); }} />
+      <LessonTopBar title={data.title} done={done} total={total} combo={combo} lives={livesOn ? livesInfo : null} sound={sound} onSound={() => { const on = !sound; setSound(on); setSoundEnabled(on); if (on) playCorrect(); }} />
 
       <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-5 pb-40 pt-8 sm:pt-14">
         <motion.section key={`${ex.id}-${pos}`} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}>
@@ -261,16 +261,14 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   );
 }
 
-function LessonTopBar({ title, done, total, lives, sound, onSound }: { title: string; done: number; total: number; lives: LivesInfo | null; sound: boolean; onSound: () => void }) {
+function LessonTopBar({ title, done, total, combo, lives, sound, onSound }: { title: string; done: number; total: number; combo: number; lives: LivesInfo | null; sound: boolean; onSound: () => void }) {
   return (
     <header className="sticky top-0 z-20 border-b border-line/70 bg-canvas/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-2xl items-center gap-4 px-3 sm:px-5">
         <Link href="/learn" aria-label="Quit lesson" className="grid h-10 w-10 place-items-center rounded-full text-ink-2 transition hover:bg-sunken hover:text-ink"><X size={20} aria-hidden /></Link>
         <div className="min-w-0 flex-1">
           <p className="mb-1.5 truncate text-xs font-medium text-muted">{title}</p>
-          <div className="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Lesson progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
-            <div className="h-full rounded-full bg-sage-500 transition-[width] duration-500 ease-soft" style={{ width: `${(done / total) * 100}%` }} />
-          </div>
+          <ProgressBar done={done} total={total} combo={combo} />
         </div>
         {lives && <Hearts lives={lives.lives} max={lives.max} />}
         <button onClick={onSound} aria-label={sound ? "Mute sounds" : "Turn sounds on"} aria-pressed={!sound} className="grid h-10 w-10 place-items-center rounded-full text-ink-2 transition hover:bg-sunken hover:text-ink">
@@ -278,6 +276,40 @@ function LessonTopBar({ title, done, total, lives, sound, onSound }: { title: st
         </button>
       </div>
     </header>
+  );
+}
+
+/** A thick bar that springs forward on every answer. A sheen sweeps across each time it grows, and the glow
+ *  warms with the run of correct answers, so a streak feels like momentum. Still and flat under reduced motion. */
+function ProgressBar({ done, total, combo }: { done: number; total: number; combo: number }) {
+  const reduce = useReducedMotion();
+  const pct = total ? (done / total) * 100 : 0;
+  const heat = Math.min(combo, 5) / 5;
+  const finished = total > 0 && done >= total;
+  return (
+    <div className="relative h-3.5 overflow-hidden rounded-full bg-sunken shadow-[inset_0_1px_2px_rgb(15_23_42/0.12)]" role="progressbar" aria-label="Lesson progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={total}>
+      <motion.div
+        className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-sage-600 via-sage-500 to-sage-300"
+        initial={false}
+        animate={{ width: `${pct}%`, boxShadow: `0 0 ${6 + heat * 14}px ${heat * 3}px rgb(90 122 101 / ${0.15 + heat * 0.5})` }}
+        transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 160, damping: 14, mass: 0.8 }}
+      >
+        <span aria-hidden className="absolute inset-x-0 top-0 h-1/2 rounded-full bg-white/25" />
+        {!reduce && (
+          <motion.span
+            key={done}
+            aria-hidden
+            className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/70 to-transparent"
+            initial={{ x: "-120%" }}
+            animate={{ x: "420%" }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+          />
+        )}
+      </motion.div>
+      {finished && !reduce && (
+        <motion.span aria-hidden className="absolute inset-0 rounded-full ring-2 ring-sage-300" initial={{ opacity: 0.9, scale: 1 }} animate={{ opacity: 0, scale: 1.04 }} transition={{ duration: 0.9 }} />
+      )}
+    </div>
   );
 }
 
