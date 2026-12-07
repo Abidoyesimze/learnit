@@ -3,7 +3,7 @@ import { requireUser, authFail } from "../auth";
 import { notVerifiedResponse } from "../verifiedGate";
 import { readVerificationCached } from "../identity";
 import { aiConfigured, AiError, MAX_CHARS, partnerReply } from "../chatAi";
-import { balanceOf, COST, NoCredits, refund, spend } from "../chatCredits";
+import { balanceOf, COST, NoCredits, refund, refundStale, settle, spend } from "../chatCredits";
 
 const Body = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(2000) })).min(1).max(60),
@@ -24,6 +24,7 @@ export async function POST(req: Request) {
     if (last.role !== "user" || !last.text.trim()) return Response.json({ error: "Write a message first." }, { status: 400 });
     if (last.text.length > MAX_CHARS) return Response.json({ error: `Keep each message under ${MAX_CHARS} characters.` }, { status: 400 });
 
+    await refundStale(root);
     const id = crypto.randomUUID();
     try {
       await spend(root, COST.text, id);
@@ -33,6 +34,8 @@ export async function POST(req: Request) {
     }
     try {
       const out = await partnerReply(user.course, messages);
+      // If this write fails the reply still goes out, and refundStale later returns the credit: the learner never loses out.
+      await settle(id).catch((e) => console.error("chat: settle failed", e));
       return Response.json({ ...out, balance: await balanceOf(root) });
     } catch (e) {
       await refund(root, COST.text, id);

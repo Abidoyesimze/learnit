@@ -27,10 +27,14 @@ export function packFor(paidWei: bigint, packs: Pack[]): Pack | null {
   return best;
 }
 
-/** Where pack payments go: the LearnIt treasury Safe. */
-export function treasury(): `0x${string}` | null {
-  const t = process.env.CHAT_TREASURY || process.env.ADMIN;
-  return t && isAddress(t, { strict: false }) ? getAddress(t) : null;
+/** The LearnIt Admin Safe. Pack payments go here and nowhere else. */
+export const ADMIN_SAFE = "0x32eE3537304f246B54Fe9921d4A24B509ee19831";
+
+/** Where pack payments go: the Admin Safe. ADMIN (set in wrangler.jsonc) is the same address; if it ever differs, the Safe wins. */
+export function treasury(): `0x${string}` {
+  const admin = process.env.ADMIN;
+  if (admin && isAddress(admin, { strict: false }) && getAddress(admin) !== ADMIN_SAFE) console.warn("chat: ADMIN is not the Admin Safe; pack payments still go to the Safe");
+  return ADMIN_SAFE;
 }
 
 const key = (root: string) => root.toLowerCase();
@@ -58,17 +62,42 @@ export const grantTrial = (root: string) => add(root, TRIAL_CREDITS, "trial", `t
 
 export class NoCredits extends Error {}
 
-/** Takes `cost` credits for one message, or throws NoCredits. The check and the spend are one statement, so two tabs cannot both spend the last credit. */
+/**
+ * Takes `cost` credits for one message, or throws NoCredits. The check and the spend are one statement, so two tabs cannot both
+ * spend the last credit. The spend stays unsettled until settle() or refund(): if neither happens, refundStale() gives it back.
+ */
 export async function spend(root: string, cost: number, messageId: string) {
   await db.$transaction(async (tx) => {
     const r = await tx.chatCredits.updateMany({ where: { root: key(root), balance: { gte: cost } }, data: { balance: { decrement: cost } } });
     if (!r.count) throw new NoCredits();
-    await tx.creditEntry.create({ data: { root: key(root), delta: -cost, reason: "message", ref: `msg:${messageId}` } });
+    await tx.creditEntry.create({ data: { root: key(root), delta: -cost, reason: "message", ref: `msg:${messageId}`, settled: false } });
   });
 }
 
-/** Gives back what a message cost when the AI did not answer. Safe to call twice. */
-export const refund = (root: string, cost: number, messageId: string) => add(root, cost, "refund", `refund:${messageId}`);
+const markSettled = (messageId: string) => db.creditEntry.updateMany({ where: { ref: `msg:${messageId}` }, data: { settled: true } });
+
+/** The reply was delivered: the credit stays spent. */
+export const settle = (messageId: string) => markSettled(messageId);
+
+/** Gives back what a message cost when the AI did not answer. Safe to call twice: the refund is counted once per message. */
+export async function refund(root: string, cost: number, messageId: string) {
+  const fresh = await add(root, cost, "refund", `refund:${messageId}`);
+  await markSettled(messageId);
+  return fresh;
+}
+
+/** How long a message may stay unsettled before it counts as lost. Well above the longest AI call (two 30 s attempts). */
+export const STALE_MS = 3 * 60_000;
+
+/**
+ * Gives back every credit this person spent on a message that never got an answer or a refund, for example because the server was
+ * stopped in the middle of the AI call. Run whenever they open or use chat, so a lost credit comes back within minutes.
+ */
+export async function refundStale(root: string, now = Date.now()) {
+  const lost = await db.creditEntry.findMany({ where: { root: key(root), reason: "message", settled: false, createdAt: { lt: new Date(now - STALE_MS) } } });
+  for (const e of lost) await refund(root, -e.delta, e.ref.slice("msg:".length));
+  return lost.length;
+}
 
 export class PurchaseError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 | 503) { super(message); }

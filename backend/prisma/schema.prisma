@@ -306,8 +306,12 @@ model CreditEntry {
   ref       String   @unique
   amount    String?  // purchase only: G$ wei that reached the treasury
   wallet    String?  // purchase only: the wallet that paid
+  /// message only: false until the partner's reply was delivered or the credit was given back. A spend still false after a few
+  /// minutes means the request died mid-call, and the credit is returned the next time this person opens or uses chat.
+  settled   Boolean  @default(true)
   createdAt DateTime @default(now())
 
   @@index([root, createdAt])
+  @@index([root, settled])
   @@map("credit_entries")
 }

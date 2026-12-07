@@ -11,7 +11,9 @@ process.env.CHAT_PACK_PRICES_G = "100,450,1200";
 process.env.ADMIN = SAFE;
 
 // A tiny stand-in for the two tables, with the unique ref the real schema has.
-const entries = new Map<string, number>();
+type Entry = { root: string; delta: number; reason: string; settled: boolean; createdAt: Date };
+const entries = new Map<string, Entry>();
+let clock = Date.now();
 const balances = new Map<string, number>();
 const unique = () => Object.assign(new Error("dup"), { code: "P2002" });
 vi.mock("@prisma/client", () => {
@@ -21,7 +23,15 @@ vi.mock("@prisma/client", () => {
 vi.mock("../src/db", async () => {
   const { Prisma } = await import("@prisma/client");
   const tx = {
-    creditEntry: { create: async ({ data }: { data: { ref: string; delta: number } }) => { if (entries.has(data.ref)) throw Object.assign(new Prisma.PrismaClientKnownRequestError(), unique()); entries.set(data.ref, data.delta); } },
+    creditEntry: {
+      create: async ({ data }: { data: { ref: string; root: string; delta: number; reason: string; settled?: boolean } }) => {
+        if (entries.has(data.ref)) throw Object.assign(new Prisma.PrismaClientKnownRequestError(), unique());
+        entries.set(data.ref, { root: data.root, delta: data.delta, reason: data.reason, settled: data.settled ?? true, createdAt: new Date(clock) });
+      },
+      updateMany: async ({ where, data }: { where: { ref: string }; data: { settled: boolean } }) => { const e = entries.get(where.ref); if (e) e.settled = data.settled; return { count: e ? 1 : 0 }; },
+      findMany: async ({ where }: { where: { root: string; reason: string; settled: boolean; createdAt: { lt: Date } } }) =>
+        [...entries].filter(([, e]) => e.root === where.root && e.reason === where.reason && e.settled === where.settled && e.createdAt < where.createdAt.lt).map(([ref, e]) => ({ ref, ...e })),
+    },
     chatCredits: {
       upsert: async ({ where, update }: { where: { root: string }; update: { balance: { increment: number } } }) => { balances.set(where.root, (balances.get(where.root) ?? 0) + update.balance.increment); },
       updateMany: async ({ where, data }: { where: { root: string; balance: { gte: number } }; data: { balance: { decrement: number } } }) => {
@@ -36,7 +46,7 @@ vi.mock("../src/db", async () => {
 const receipts = new Map<string, unknown>();
 vi.mock("../src/identity", () => ({ publicClient: { getTransactionReceipt: async ({ hash }: { hash: string }) => { const r = receipts.get(hash); if (!r) throw new Error("not found"); return r; } } }));
 
-const { parsePacks, packFor, creditPurchase, grantTrial, spend, refund, balanceOf, NoCredits, PurchaseError } = await import("../src/chatCredits");
+const { parsePacks, packFor, creditPurchase, grantTrial, spend, settle, refund, refundStale, balanceOf, treasury, NoCredits, PurchaseError, STALE_MS } = await import("../src/chatCredits");
 const { prepare } = await import("../src/chatAi");
 
 const transfer = (token: string, from: string, to: string, g: string) => ({
@@ -45,7 +55,7 @@ const transfer = (token: string, from: string, to: string, g: string) => ({
 });
 const hash = (n: number) => `0x${n.toString(16).padStart(64, "0")}` as `0x${string}`;
 
-beforeEach(() => { entries.clear(); balances.clear(); receipts.clear(); });
+beforeEach(() => { entries.clear(); balances.clear(); receipts.clear(); clock = Date.now(); });
 
 describe("packs", () => {
   it("reads prices in order and refuses a bad list", () => {
@@ -89,6 +99,34 @@ describe("spending", () => {
     await expect(spend(ROOT, 1, "m5")).rejects.toBeInstanceOf(NoCredits);
     await refund(ROOT, 1, "m4"); await refund(ROOT, 1, "m4");
     expect(await balanceOf(ROOT)).toBe(1);
+  });
+});
+
+describe("lost credits", () => {
+  it("a message the server never finished is refunded once it is stale, and only then", async () => {
+    await grantTrial(ROOT);
+    await spend(ROOT, 1, "answered"); await settle("answered");
+    await spend(ROOT, 1, "lost"); // the server stopped here: no settle, no refund
+    expect(await balanceOf(ROOT)).toBe(3);
+    expect(await refundStale(ROOT, clock + 60_000)).toBe(0); // may still be in flight
+    expect(await refundStale(ROOT, clock + STALE_MS + 1)).toBe(1);
+    expect(await refundStale(ROOT, clock + STALE_MS + 1)).toBe(0);
+    expect(await balanceOf(ROOT)).toBe(4);
+  });
+  it("a message already refunded on failure is not refunded again", async () => {
+    await grantTrial(ROOT);
+    await spend(ROOT, 1, "failed"); await refund(ROOT, 1, "failed");
+    expect(await refundStale(ROOT, clock + STALE_MS + 1)).toBe(0);
+    expect(await balanceOf(ROOT)).toBe(5);
+  });
+});
+
+describe("treasury", () => {
+  it("is always the Admin Safe", () => {
+    expect(treasury()).toBe(SAFE);
+    process.env.ADMIN = OTHER;
+    expect(treasury()).toBe(SAFE);
+    process.env.ADMIN = SAFE;
   });
 });
 

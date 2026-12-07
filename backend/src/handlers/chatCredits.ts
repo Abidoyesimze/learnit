@@ -4,7 +4,7 @@ import { notVerifiedResponse } from "../verifiedGate";
 import { readVerificationCached } from "../identity";
 import { ADDR } from "../chain";
 import { aiConfigured, MAX_CHARS } from "../chatAi";
-import { balanceOf, COST, creditPurchase, grantTrial, parsePacks, PurchaseError, TRIAL_CREDITS, treasury } from "../chatCredits";
+import { balanceOf, COST, creditPurchase, grantTrial, parsePacks, PurchaseError, refundStale, TRIAL_CREDITS, treasury } from "../chatCredits";
 import { db } from "../db";
 
 const noStore = { "cache-control": "no-store" };
@@ -24,6 +24,7 @@ export async function GET(req: Request) {
     if (!root) return Response.json({ error: "Verify with GoodDollar to use chat." }, { status: 403 });
     let trialGiven = false;
     if (!(await db.chatCredits.findUnique({ where: { root: root.toLowerCase() } }))) trialGiven = await grantTrial(root);
+    else await refundStale(root);
     const packs = parsePacks();
     return Response.json({
       enabled: aiConfigured(),
