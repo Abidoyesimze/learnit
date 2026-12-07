@@ -285,3 +285,29 @@ model AgentLog {
   @@index([agentId, createdAt])
   @@map("agent_logs")
 }
+
+/// Chat credits, one balance per GoodDollar identity (the whitelisted root), so a person with two wallets shares one balance.
+/// The balance is what spending checks against; credit_entries is the record of how it got there.
+model ChatCredits {
+  root      String   @id // lowercase whitelisted root address
+  balance   Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@map("chat_credits")
+}
+
+/// Every change to a chat balance. `ref` is unique so the same thing can never count twice:
+/// trial:<root>, tx:<hash> for a purchase, msg:<id> for a message, refund:<id> when the AI failed to answer.
+model CreditEntry {
+  id        String   @id @default(cuid())
+  root      String
+  delta     Int      // + bought, trial or refund; - spent
+  reason    String   // trial | purchase | message | refund
+  ref       String   @unique
+  amount    String?  // purchase only: G$ wei that reached the treasury
+  wallet    String?  // purchase only: the wallet that paid
+  createdAt DateTime @default(now())
+
+  @@index([root, createdAt])
+  @@map("credit_entries")
+}
