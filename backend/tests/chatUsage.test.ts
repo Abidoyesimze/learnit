@@ -4,7 +4,7 @@ const create = vi.fn();
 vi.mock("../src/db", () => ({ db: { chatUsage: { create: (...a: unknown[]) => create(...a) } } }));
 import { costUsd, recordUsage } from "../src/chatUsage";
 
-beforeEach(() => create.mockReset());
+beforeEach(() => { create.mockReset(); });
 
 describe("costUsd", () => {
   it("prices input and output tokens separately, per million", () => {
@@ -22,9 +22,9 @@ describe("recordUsage", () => {
     expect(create).toHaveBeenCalledWith({ data: { messageId: "m1", root: "0xabc", model: "claude-haiku-5-5", inputTokens: 100, outputTokens: 20 } });
   });
   it("never throws, so a missing table cannot fail a chat message", async () => {
-    create.mockRejectedValue(new Error('relation "chat_usage" does not exist'));
-    const err = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(recordUsage("m2", "0xabc", { model: "m", inputTokens: 1, outputTokens: 1 })).resolves.toBeUndefined();
-    err.mockRestore();
+    create.mockImplementation(() => { throw new Error('relation "chat_usage" does not exist'); });
+    let threw = false;
+    try { await recordUsage("m2", "0xabc", { model: "m", inputTokens: 1, outputTokens: 1 }); } catch { threw = true; }
+    expect(threw).toBe(false);
   });
 });
