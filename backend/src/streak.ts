@@ -29,6 +29,14 @@ export function freezeGapDate(dates: string[], today: string): string | null {
   return fromDay(todayDay - 1);
 }
 
+/** What to tell someone after a freeze covered a missed day. `daysAgo` counts from the missed day: 1 means it was covered
+ *  yesterday (say so, and that the streak is safe), 2 means a day has passed since (ask for a lesson now). Older: nothing. */
+export function freezeNotice(frozenDate: string | null | undefined, today: string): { date: string; daysAgo: 1 | 2 } | null {
+  if (!frozenDate) return null;
+  const daysAgo = toDay(today) - toDay(frozenDate);
+  return daysAgo === 1 || daysAgo === 2 ? { date: frozenDate, daysAgo } : null;
+}
+
 /** The Monday (UTC) that starts the week containing d, as YYYY-MM-DD (matches when stake cohorts start).
  *  Using the Monday's own date rather than an ISO week number keeps this trivially invertible. */
 export function weekKey(d: Date): string {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { streakCount, localDate, freezeGapDate, weekKey } from "../src/streak";
+import { streakCount, localDate, freezeGapDate, freezeNotice, weekKey } from "../src/streak";
 
 describe("streak", () => {
   it("counts consecutive days", () => { expect(streakCount(["2026-11-01", "2026-11-02", "2026-11-03"], "2026-11-03")).toBe(3); });
@@ -38,5 +38,21 @@ describe("weekKey", () => {
   });
   it("rolls over to the next Monday", () => {
     expect(weekKey(new Date("2026-11-09T00:00:00Z"))).toBe("2026-11-09");
+  });
+});
+
+describe("freezeNotice", () => {
+  it("says so the day after a freeze covered a missed day", () => {
+    expect(freezeNotice("2026-12-07", "2026-12-08")).toEqual({ date: "2026-12-07", daysAgo: 1 });
+  });
+  it("asks for a lesson two days on", () => {
+    expect(freezeNotice("2026-12-07", "2026-12-09")).toEqual({ date: "2026-12-07", daysAgo: 2 });
+  });
+  it("says nothing once it is older, or if there was no freeze", () => {
+    expect(freezeNotice("2026-12-07", "2026-12-10")).toBeNull();
+    expect(freezeNotice(null, "2026-12-10")).toBeNull();
+  });
+  it("works across a month end", () => {
+    expect(freezeNotice("2026-11-30", "2026-12-01")?.daysAgo).toBe(1);
   });
 });

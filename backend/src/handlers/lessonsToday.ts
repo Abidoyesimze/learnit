@@ -1,6 +1,7 @@
 import { requireUser, authFail } from "../auth";
 import { db } from "../db";
 import { streakFor } from "../attempts";
+import { freezeNotice } from "../streak";
 import { getLives } from "../lives";
 import { COURSES } from "../lessons";
 import type { Lang } from "../content/schema";
@@ -46,9 +47,11 @@ export async function GET(req: Request) {
         checkpoint: { id: u.checkpoint.id, state: cpState, cooldownUntil },
       };
     });
+    const lastFrozen = await db.streakDay.findFirst({ where: { userId: user.id, frozen: true }, orderBy: { date: "desc" }, select: { date: true } });
+    const freeze = freezeNotice(lastFrozen?.date, st.today);
     return Response.json({
       course, level: units.find((u) => u.n === currentUnit)?.level ?? "A0", units, currentUnit, nextLessonId,
-      streak: st.streak, todayDone: st.todayDone, freezesRemaining: st.freezesRemaining, lives,
+      streak: st.streak, todayDone: st.todayDone, freezesRemaining: st.freezesRemaining, freeze, lives,
     });
   } catch (e) { return authFail(e); }
 }
