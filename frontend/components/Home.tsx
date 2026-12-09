@@ -19,6 +19,7 @@ import { ReminderPrompt } from "./ReminderPrompt";
 import { VoteCard } from "./VoteCard";
 import { InviteCard } from "./InviteCard";
 import { VotePrompt } from "./VotePrompt";
+import { FreezeNotice } from "./FreezeNotice";
 import { StatusChips } from "./StatusChips";
 import { fmtWait, useProjectedLives, useSecondsUntil } from "./Lives";
 import { Flag } from "./Flag";
@@ -56,6 +57,8 @@ export function Home() {
           </p>
           <div className="mt-2">{t ? <StatusChips streak={t.streak} todayDone={t.todayDone} freezes={t.freezesRemaining} lives={t.lives} /> : <Sk className="h-11 w-60 rounded-full" />}</div>
         </header>
+
+        <FreezeNotice />
 
         {error && <Notice tone="danger" title="We could not load your account">Check your connection, then refresh the page.</Notice>}
 

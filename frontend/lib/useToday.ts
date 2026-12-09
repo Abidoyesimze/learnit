@@ -5,7 +5,7 @@ import { useApi } from "./useApi";
 import type { PathUnit } from "@/components/LearnPath";
 import type { LivesInfo } from "@/components/Lives";
 
-export type Today = { course: "fr" | "es"; level: string; units: PathUnit[]; currentUnit: number; nextLessonId: string | null; streak: number; todayDone: boolean; freezesRemaining: number; lives: LivesInfo };
+export type Today = { course: "fr" | "es"; level: string; units: PathUnit[]; currentUnit: number; nextLessonId: string | null; streak: number; todayDone: boolean; freezesRemaining: number; freeze: { date: string; daysAgo: 1 | 2 } | null; lives: LivesInfo };
 
 /** The learning path, streak and today's status. Shared by the dashboard, the Learn page and the profile. */
 export function useToday() {
