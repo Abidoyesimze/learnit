@@ -7,6 +7,7 @@ import { Coins, SendHorizontal, Sparkles } from "@/components/icons";
 import { AppShell } from "@/components/AppShell";
 import { Badge, Button, Card, Notice, PageHeader, fieldClass } from "@/components/ui";
 import { Sheet } from "@/components/ui/Sheet";
+import { PartnerAvatar } from "@/components/PartnerAvatar";
 import { VerifyCard } from "@/components/VerifyCard";
 import { cn } from "@/lib/cn";
 import type { ChatMessage, ChatReply, Credits } from "@/lib/chat";
@@ -32,8 +33,8 @@ const EXAMPLE: Record<"fr" | "es", ChatMessage[]> = {
 
 // The partner's first line. Free: it is not sent to the AI.
 const OPENER: Record<"fr" | "es", string> = {
-  fr: "Bonjour ! Je m'appelle Léa. Comment ça va aujourd'hui ?",
-  es: "¡Hola! Me llamo Sofía. ¿Cómo estás hoy?",
+  fr: "Bonjour ! Je m'appelle Joe. Comment ça va aujourd'hui ?",
+  es: "¡Hola! Me llamo Joe. ¿Cómo estás hoy?",
 };
 
 const newId = () => Math.random().toString(36).slice(2);
@@ -121,10 +122,10 @@ export default function Chat() {
       <Card className="mt-6 flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-sage-100 text-sage-700"><Sparkles size={16} aria-hidden /></span>
+            <PartnerAvatar size={40} />
             <div>
-              <p className="text-[15px] font-semibold text-ink">{live ? `Your ${lang.english} partner` : `Your future ${lang.english} partner`}</p>
-              <p className="text-xs text-muted">{live ? `${cost} credit a message` : "Example conversation, not live"}</p>
+              <p className="text-[15px] font-semibold text-ink">Joe</p>
+              <p className="text-xs text-muted">{live ? `Your ${lang.english} partner · ${cost} credit a message` : `Your future ${lang.english} partner · example, not live`}</p>
             </div>
           </div>
           {live && messages.length > 1 && <Button variant="ghost" size="sm" onClick={restart}>New chat</Button>}
@@ -133,10 +134,13 @@ export default function Chat() {
         <ol className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-6" aria-label={live ? "Conversation" : "Example conversation"} aria-live="polite">
           {shown.map((m) => (
             <li key={m.id} className={cn("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-start")}>
-              <p lang={code} className={cn("max-w-[85%] whitespace-pre-wrap rounded-card px-4 py-3 text-[15px] leading-relaxed",
+              <div className={cn("flex max-w-[85%] items-end gap-2", m.role === "user" && "w-full justify-end")}>
+              {m.role !== "user" && <PartnerAvatar size={28} className="mb-0.5" />}
+              <p lang={code} className={cn("whitespace-pre-wrap rounded-card px-4 py-3 text-[15px] leading-relaxed",
                 m.role === "user" ? "rounded-br-md bg-ink text-white" : "rounded-bl-md border border-line bg-surface text-ink")}>{m.text}</p>
+              </div>
               {m.correction && (
-                <div className="max-w-[85%] rounded-input bg-sage-50 px-4 py-3 text-sm ring-1 ring-inset ring-sage-100">
+                <div className="ml-9 max-w-[85%] rounded-input bg-sage-50 px-4 py-3 text-sm ring-1 ring-inset ring-sage-100">
                   <p className="font-medium text-ink">
                     <span lang={code} className="text-muted line-through">{m.correction.wrong}</span>
                     <span aria-hidden className="mx-2 text-muted">to</span><span className="sr-only"> corrected to </span>
@@ -148,7 +152,8 @@ export default function Chat() {
             </li>
           ))}
           {sending && (
-            <li className="flex items-start" aria-label="Your partner is writing">
+            <li className="flex items-end gap-2" aria-label="Joe is writing">
+              <PartnerAvatar size={28} className="mb-0.5" />
               <p className="flex gap-1 rounded-card rounded-bl-md border border-line bg-surface px-4 py-4" aria-hidden>
                 {[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted" style={{ animationDelay: `${i * 150}ms` }} />)}
               </p>
