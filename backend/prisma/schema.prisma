@@ -286,6 +286,21 @@ model AgentLog {
   @@map("agent_logs")
 }
 
+/// What each AI reply cost in tokens, for the admin page. A separate table on purpose: it is written best-effort after the reply, so
+/// a missing table or a failed write can never touch a balance or hold up a message. Cost is worked out when read, so a price change is one edit.
+model ChatUsage {
+  id           String   @id @default(cuid())
+  messageId    String   @unique
+  root         String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("chat_usage")
+}
+
 /// Chat credits, one balance per GoodDollar identity (the whitelisted root), so a person with two wallets shares one balance.
 /// The balance is what spending checks against; credit_entries is the record of how it got there.
 model ChatCredits {
