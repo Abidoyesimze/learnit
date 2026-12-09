@@ -61,7 +61,10 @@ export function prepare(turns: Turn[]): Anthropic.MessageParam[] {
 export class AiError extends Error {}
 
 /** One reply from the partner. Throws AiError when there is no usable answer, so the caller can give the credit back. */
-export async function partnerReply(course: string, turns: Turn[]): Promise<ChatReply> {
+/** What a reply cost in tokens. Thinking counts as output: it is billed that way. */
+export type Usage = { model: string; inputTokens: number; outputTokens: number };
+
+export async function partnerReply(course: string, turns: Turn[], onUsage?: (u: Usage) => void): Promise<ChatReply> {
   const messages = prepare(turns);
   if (!messages.length || messages[messages.length - 1].role !== "user") throw new AiError("No learner message to answer");
   let res;
@@ -77,6 +80,8 @@ export async function partnerReply(course: string, turns: Turn[]): Promise<ChatR
     if (e instanceof Anthropic.APIError) throw new AiError(`Claude API ${e.status}: ${e.message}`);
     throw new AiError(e instanceof Error ? e.message : String(e));
   }
+  // Tokens are billed whatever the answer turns out to be, so report them before judging it.
+  try { onUsage?.({ model: MODEL, inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens }); } catch { /* logging must never fail a reply */ }
   if (res.stop_reason === "refusal") throw new AiError(`refused: ${res.stop_details?.category ?? "unknown"}`);
   const text = res.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
   let parsed;

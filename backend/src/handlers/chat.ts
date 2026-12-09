@@ -3,6 +3,7 @@ import { requireUser, authFail } from "../auth";
 import { notVerifiedResponse } from "../verifiedGate";
 import { readVerificationCached } from "../identity";
 import { aiConfigured, AiError, MAX_CHARS, partnerReply } from "../chatAi";
+import { recordUsage } from "../chatUsage";
 import { balanceOf, COST, NoCredits, refund, refundStale, settle, spend } from "../chatCredits";
 
 const Body = z.object({
@@ -32,12 +33,15 @@ export async function POST(req: Request) {
       if (e instanceof NoCredits) return Response.json({ error: "You are out of credits.", code: "no-credits", balance: await balanceOf(root) }, { status: 402 });
       throw e;
     }
+    let spent: Promise<void> = Promise.resolve();
     try {
-      const out = await partnerReply(user.course, messages);
+      const out = await partnerReply(user.course, messages, (u) => { spent = recordUsage(id, root, u); });
+      await spent;
       // If this write fails the reply still goes out, and refundStale later returns the credit: the learner never loses out.
       await settle(id).catch((e) => console.error("chat: settle failed", e));
       return Response.json({ ...out, balance: await balanceOf(root) });
     } catch (e) {
+      await spent; // tokens are billed even when the answer was unusable
       await refund(root, COST.text, id);
       if (e instanceof AiError) {
         console.error("chat: no reply", e.message);
