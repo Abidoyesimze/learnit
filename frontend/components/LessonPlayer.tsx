@@ -612,35 +612,35 @@ function Intro({ words, tip, scene, lang, title, lives, onStart }: { scene?: str
   return (
     <div className="flex min-h-[100dvh] flex-col bg-canvas">
       <header className="sticky top-0 z-20 border-b border-line/70 bg-canvas/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-2xl items-center gap-3 px-3 sm:px-5">
-          <Link href="/learn" aria-label="Quit lesson" className="grid h-10 w-10 place-items-center rounded-full text-ink-2 transition hover:bg-sunken hover:text-ink"><X size={20} aria-hidden /></Link>
+        <div className="mx-auto flex h-12 max-w-2xl items-center gap-3 px-3 sm:h-16 sm:px-5">
+          <Link href="/learn" aria-label="Quit lesson" className="grid h-9 w-9 place-items-center rounded-full text-ink-2 transition hover:bg-sunken sm:h-10 sm:w-10 hover:text-ink"><X size={20} aria-hidden /></Link>
           <p className="truncate text-sm font-medium text-ink-2">{title}</p>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-36 pt-10 sm:pt-14">
-        {scene && <Illustration scene={scene} alt={`An illustration for ${title}`} className="mx-auto mb-8 max-w-md" />}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-24 pt-3 sm:px-5 sm:pb-36 sm:pt-14">
+        {scene && <Illustration scene={scene} alt={`An illustration for ${title}`} className="mx-auto mb-3 max-w-md max-sm:h-[19dvh] max-sm:w-auto sm:mb-8" />}
         <p className="text-eyebrow uppercase text-sage-700">New words</p>
-        <h1 className="mt-3 text-display-md text-ink sm:text-[2rem]">Meet the words first</h1>
-        <p className="mt-2 text-[15px] text-muted">Tap a word to hear it. Then you will practise them.{lives && ` You have ${lives.lives >= lives.max ? lives.max : `${lives.lives} of ${lives.max}`} lives, shared across lessons. A wrong answer costs one, and one comes back every 30 minutes.`}</p>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+        <h1 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-ink sm:mt-3 sm:text-[2rem]">Meet the words first</h1>
+        <p className="mt-1 text-[13px] leading-snug text-muted sm:mt-2 sm:text-[15px]">Tap a word to hear it. Then you will practise them.{lives && ` You have ${lives.lives >= lives.max ? lives.max : `${lives.lives} of ${lives.max}`} lives, shared across lessons. A wrong answer costs one, and one comes back every 30 minutes.`}</p>
+        <ul className="mt-3 grid grid-cols-2 gap-2 sm:mt-8 sm:gap-3">
           {words.map((w, i) => (
             <motion.li key={w.target} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: i * 0.05, ease: [0.22, 1, 0.36, 1] }}>
-              <button onClick={() => speak(w.target, lang)} className="group flex w-full items-center justify-between gap-4 rounded-card border border-line bg-surface p-5 text-left shadow-card transition duration-150 ease-soft hover:border-ink/25 hover:shadow-raised">
-                <span><span lang={lang} className="block text-xl font-semibold tracking-[-0.015em] text-ink">{w.target}</span><span className="mt-0.5 block text-[15px] text-muted">{w.english}</span></span>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-50 text-sage-700 transition group-hover:bg-sage-100"><Volume2 size={18} aria-hidden /></span>
+              <button onClick={() => speak(w.target, lang)} className="group flex w-full items-center justify-between gap-2 rounded-card border border-line bg-surface p-3 text-left sm:gap-4 sm:p-5 shadow-card transition duration-150 ease-soft hover:border-ink/25 hover:shadow-raised">
+                <span><span lang={lang} className="block text-base font-semibold tracking-[-0.015em] text-ink sm:text-xl">{w.target}</span><span className="mt-0.5 block text-[13px] text-muted sm:text-[15px]">{w.english}</span></span>
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-50 sm:h-10 sm:w-10 text-sage-700 transition group-hover:bg-sage-100"><Volume2 size={18} aria-hidden /></span>
               </button>
             </motion.li>
           ))}
         </ul>
         {tip && (
-          <section aria-labelledby="grammar-tip" className="mt-8 rounded-card border border-line bg-sage-50 p-5">
+          <section aria-labelledby="grammar-tip" className="mt-3 rounded-card border border-line bg-sage-50 p-3 sm:mt-8 sm:p-5">
             <p className="text-eyebrow uppercase text-sage-700">Grammar tip</p>
             <h2 id="grammar-tip" className="mt-2 text-lg font-semibold tracking-[-0.01em] text-ink">{tip.title}</h2>
             <p className="mt-1.5 text-[15px] leading-relaxed text-ink-2">{tip.body}</p>
           </section>
         )}
       </main>
-      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/90 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-5 backdrop-blur-md">
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-surface/90 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md sm:pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pt-5">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-4 px-5">
           <p className="hidden text-sm text-muted sm:block">{words.length} new word{words.length === 1 ? "" : "s"}</p>
           <Button onClick={onStart} size="lg" variant="secondary" iconRight={ArrowRight} className="max-sm:w-full sm:min-w-[180px]">Start practice</Button>
