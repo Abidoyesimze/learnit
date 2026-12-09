@@ -8,6 +8,7 @@ import { Sk } from "@/components/ui/Sk";
 import { cohortStatus, useCohorts, usePool, usePublicStats, useVaultPaused } from "@/components/admin/data";
 import { AdminHeader, ErrorNote, axisDuration, dayLabel, fillActivity, fillDays, fmtDuration, gdNum } from "@/components/admin/bits";
 import { BarChart, Delta, HBars, Sparkline, delta } from "@/components/admin/charts";
+import { ChatUsageCard } from "@/components/admin/ChatUsageCard";
 
 const num = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : n.toLocaleString("en-GB"));
 const gdText = (v: number) => `${v.toLocaleString("en", { maximumFractionDigits: v < 10 ? 2 : 0 })} G$`;
@@ -196,6 +197,8 @@ export default function Overview() {
           ) : <p className="mt-5 text-sm text-muted">Numbers are unavailable right now.</p>}
         </Card>
       </div>
+
+      <ChatUsageCard />
     </div>
   );
 }
