@@ -19,7 +19,7 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     const token = issueStart({ userId: user.id, kind: "lesson", targetId: hit.lesson.id, startedAt, seed });
     const { exercises, review } = lessonExercises(hit.lesson, seed);
     return Response.json({
-      id: hit.lesson.id, title: hit.lesson.title, intro: hit.lesson.intro ?? [], speechLang: hit.unit.speechLang, token, lives, review,
+      id: hit.lesson.id, title: hit.lesson.title, theme: hit.lesson.theme, intro: hit.lesson.intro ?? [], speechLang: hit.unit.speechLang, token, lives, review,
       exercises: exercises.map((e) => toPublic(e, startedAt % 1000)),
     });
   } catch (e) { return authFail(e); }
