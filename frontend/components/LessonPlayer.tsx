@@ -6,6 +6,8 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, HeartCrack, RotateCcw, Volume2, VolumeX, X } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { Button, ButtonLink, Card, Notice, ProgressRing } from "./ui";
+import { Illustration } from "./Illustration";
+import { sceneFor } from "@/lib/scenes";
 import { ApiError, useApi } from "@/lib/useApi";
 import { REGEN_MS } from "@learnit/backend/livesLogic";
 import { Hearts, fmtWait, useSecondsUntil, type LivesInfo } from "./Lives";
@@ -20,7 +22,7 @@ import { VerifyCard } from "./VerifyCard";
 import { playBeat, playCorrect, playFinish, playFlame, playTap, playTile, playWrong, soundEnabled, setSoundEnabled } from "@/lib/sounds";
 import { ClockMark, FlameMark } from "./FinishIcons";
 
-type Loaded = { id: string; title: string; speechLang: string; token: string; lives?: LivesInfo; intro?: { target: string; english: string }[]; tip?: { title: string; body: string } | null; /** How many of the first questions are a review of earlier words. The new-words card comes after them. */ review?: number; exercises: PublicExercise[] };
+type Loaded = { id: string; title: string; theme?: string; speechLang: string; token: string; lives?: LivesInfo; intro?: { target: string; english: string }[]; tip?: { title: string; body: string } | null; /** How many of the first questions are a review of earlier words. The new-words card comes after them. */ review?: number; exercises: PublicExercise[] };
 type Pair = { target: string; english: string };
 type Ans = number | string[] | Pair[];
 type Feedback = { correct: boolean; answer: unknown; lives?: LivesInfo };
@@ -188,7 +190,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   );
   if (!data) return <LessonSkeleton />;
   if (result) return <Results r={result} id={id} />;
-  if (introDue && data.intro) return <Intro words={data.intro} tip={data.tip} lang={data.speechLang} title={data.title} lives={livesOn ? livesInfo : null} onStart={() => setIntroSeen(true)} />;
+  if (introDue && data.intro) return <Intro words={data.intro} tip={data.tip} scene={sceneFor(data.theme)} lang={data.speechLang} title={data.title} lives={livesOn ? livesInfo : null} onStart={() => setIntroSeen(true)} />;
   if (!ex) return <LessonSkeleton label="Submitting your answers" />;
 
   const total = data.exercises.length;
@@ -605,7 +607,7 @@ function StreakBeat({ streak, still }: { streak: number; still: boolean }) {
 }
 
 /** Shown before the questions so a complete beginner meets each word, and hears it, before being asked about it. */
-function Intro({ words, tip, lang, title, lives, onStart }: { words: { target: string; english: string }[]; tip?: { title: string; body: string } | null; lang: string; title: string; lives: LivesInfo | null; onStart: () => void }) {
+function Intro({ words, tip, scene, lang, title, lives, onStart }: { scene?: string | null; words: { target: string; english: string }[]; tip?: { title: string; body: string } | null; lang: string; title: string; lives: LivesInfo | null; onStart: () => void }) {
   const reduce = useReducedMotion();
   return (
     <div className="flex min-h-[100dvh] flex-col bg-canvas">
@@ -616,6 +618,7 @@ function Intro({ words, tip, lang, title, lives, onStart }: { words: { target: s
         </div>
       </header>
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pb-36 pt-10 sm:pt-14">
+        {scene && <Illustration scene={scene} alt={`An illustration for ${title}`} className="mx-auto mb-8 max-w-md" />}
         <p className="text-eyebrow uppercase text-sage-700">New words</p>
         <h1 className="mt-3 text-display-md text-ink sm:text-[2rem]">Meet the words first</h1>
         <p className="mt-2 text-[15px] text-muted">Tap a word to hear it. Then you will practise them.{lives && ` You have ${lives.lives >= lives.max ? lives.max : `${lives.lives} of ${lives.max}`} lives, shared across lessons. A wrong answer costs one, and one comes back every 30 minutes.`}</p>
