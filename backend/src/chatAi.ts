@@ -5,7 +5,7 @@ export const MODEL = "claude-haiku-5-5";
 /** Longest message a learner may send, in characters. Keeps the cost of one message well under what a credit is worth. */
 export const MAX_CHARS = 500;
 /** How many earlier messages go to the AI with each new one. */
-export const HISTORY = 12;
+export const HISTORY = 6;
 
 export type Turn = { role: "user" | "assistant"; text: string };
 
@@ -68,7 +68,7 @@ export async function partnerReply(course: string, turns: Turn[]): Promise<ChatR
   try {
     res = await client().messages.create({
       model: MODEL,
-      max_tokens: 2000,
+      max_tokens: 1000,
       system: system(course === "es" ? "es" : "fr"),
       output_config: { effort: "low", format: { type: "json_schema", schema: REPLY_SCHEMA } },
       messages,
