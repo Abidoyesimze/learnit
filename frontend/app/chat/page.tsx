@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
-import { erc20Abi, parseUnits } from "viem";
+import { erc20Abi, formatUnits, parseUnits } from "viem";
 import { Coins, SendHorizontal, Sparkles } from "@/components/icons";
 import { AppShell } from "@/components/AppShell";
 import { Badge, Button, Card, Notice, PageHeader, fieldClass } from "@/components/ui";
@@ -16,6 +16,7 @@ import { useMe } from "@/lib/useMe";
 import { useApi, ApiError } from "@/lib/useApi";
 import { langOf } from "@/lib/languages";
 import { friendlyError } from "@/lib/txErrors";
+import { useBalances } from "@/lib/useBalances";
 
 // Shown while chat is not live, so people can see how corrections will look. Not a real conversation.
 const EXAMPLE: Record<"fr" | "es", ChatMessage[]> = {
@@ -198,6 +199,11 @@ function BuySheet({ open, onClose, credits, onBought }: { open: boolean; onClose
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<number | null>(null);
   const [pendingTx, setPendingTx] = useState<`0x${string}` | null>(null);
+  // The wallet's G$, so a pack it cannot pay for says so before anything is sent. undefined while loading or if the read failed.
+  const balances = useBalances();
+  const gd = balances.data?.gd;
+  const short = (priceG: string) => gd !== undefined && gd < parseUnits(priceG, 18);
+  const gdText = (wei: bigint) => Math.floor(Number(formatUnits(wei, 18))).toLocaleString();
 
   /** Asks the server to credit a payment, waiting a little while the network catches up. */
   async function claim(hash: `0x${string}`) {
@@ -218,6 +224,13 @@ function BuySheet({ open, onClose, credits, onBought }: { open: boolean; onClose
     setErr(null); setDone(null); setBusyPack(pack.id);
     try {
       const value = parseUnits(pack.priceG, 18);
+      // Check the balance as it is now, not as it was when the sheet opened.
+      const have = await pc.readContract({ address: credits.token, abi: erc20Abi, functionName: "balanceOf", args: [address] }).catch(() => undefined);
+      if (have !== undefined && have < value) {
+        setErr(`Not enough G$. This pack costs ${Number(pack.priceG).toLocaleString()} G$ and your wallet has ${gdText(have)} G$. Nothing was sent. Add G$ to your wallet or pick a smaller pack.`);
+        void balances.refetch();
+        return;
+      }
       const { request } = await pc.simulateContract({ account: address, address: credits.token, abi: erc20Abi, functionName: "transfer", args: [credits.treasury, value] });
       setStep("wallet");
       const hash = await writeContractAsync(request);
@@ -226,6 +239,7 @@ function BuySheet({ open, onClose, credits, onBought }: { open: boolean; onClose
       const r = await pc.waitForTransactionReceipt({ hash });
       if (r.status !== "success") throw new Error("The payment did not go through. Your G$ stayed in your wallet.");
       await claim(hash);
+      void balances.refetch();
     } catch (e) {
       setErr(e instanceof ApiError ? e.message : friendlyError(e));
     } finally { setStep(null); setBusyPack(null); }
@@ -242,6 +256,7 @@ function BuySheet({ open, onClose, credits, onBought }: { open: boolean; onClose
   return (
     <Sheet open={open} onClose={close} title="Buy credits">
       <p className="text-sm text-ink-2">You have <span className="font-mono font-semibold tabular-nums text-ink">{credits.balance}</span> credits. Each text message costs {credits.cost.text}.</p>
+      {gd !== undefined && <p className="mt-1 text-sm text-ink-2">Your wallet has <span className="font-mono font-semibold tabular-nums text-ink">{gdText(gd)}</span> G$.</p>}
       {done !== null && <Notice tone="success" className="mt-4" title={done > 0 ? `${done} credits added` : "Already added"}>{done > 0 ? "You are ready to keep chatting." : "That payment was counted before, so your balance is up to date."}</Notice>}
       {err && (
         <Notice tone="danger" className="mt-4" action={pendingTx && !step ? <Button size="sm" variant="outline" onClick={retryClaim}>Check my payment again</Button> : undefined}>
@@ -252,6 +267,7 @@ function BuySheet({ open, onClose, credits, onBought }: { open: boolean; onClose
         <ul className="mt-4 grid gap-3">
           {credits.packs.map((p) => (
             <li key={p.id}>
+              {/* A pack the wallet cannot pay for stays tappable (the balance may have just changed) but says so up front. */}
               <button type="button" disabled={!!step} onClick={() => buy(p)}
                 className={cn("flex w-full items-center justify-between gap-4 rounded-card border px-4 py-4 text-left transition hover:border-control active:scale-[0.99] disabled:cursor-not-allowed",
                   busyPack === p.id ? "border-coral-600 bg-coral-50" : "border-line bg-surface disabled:opacity-60")}>
@@ -261,7 +277,8 @@ function BuySheet({ open, onClose, credits, onBought }: { open: boolean; onClose
                 </span>
                 <span className="text-right">
                   <span className="block font-semibold text-ink">{Number(p.priceG).toLocaleString()} G$</span>
-                  {busyPack === p.id && step && <span className="text-xs text-coral-700">{STEP_TEXT[step]}</span>}
+                  {busyPack === p.id && step ? <span className="text-xs text-coral-700">{STEP_TEXT[step]}</span>
+                    : short(p.priceG) && <span className="text-xs text-muted">Not enough G$</span>}
                 </span>
               </button>
             </li>

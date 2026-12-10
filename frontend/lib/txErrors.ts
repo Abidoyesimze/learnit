@@ -45,9 +45,10 @@ export function friendlyError(e: unknown): string {
     const rev = e.walk((x) => x instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
     const name = rev?.data?.errorName;
     if (name && MESSAGES[name]) return MESSAGES[name];
+    // Token reverts often carry their reason only in the details, not the short message.
+    if (/transfer amount exceeds balance|insufficient balance/i.test(`${e.shortMessage} ${e.details ?? ""}`)) return "You do not have enough G$ for that amount.";
     if (/insufficient funds|exceeds the balance/i.test(e.shortMessage)) return `Not enough CELO to pay the network fee. Get more in our Telegram group: ${CELO_HELP_URL}`;
     if (/allowance/i.test(e.shortMessage)) return "G$ spending was not approved. Try again and approve when your wallet asks.";
-    if (/transfer amount exceeds balance|insufficient balance/i.test(e.shortMessage)) return "You do not have enough G$ for that amount.";
     return "We could not complete that. Nothing was sent. Try again in a moment.";
   }
   const code = (e as { code?: number } | null)?.code;
