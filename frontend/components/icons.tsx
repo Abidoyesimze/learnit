@@ -44,6 +44,7 @@ import {
   Medal01Icon,
   Mic01Icon,
   MinusSignIcon,
+  MoneyExchange01Icon,
   Notification01Icon,
   PauseCircleIcon,
   PiggyBankIcon,
@@ -138,6 +139,7 @@ export const Medal = make(Medal01Icon, "Medal");
 export const MessageCircle = make(Chat01Icon, "MessageCircle");
 export const Mic = make(Mic01Icon, "Mic");
 export const Minus = make(MinusSignIcon, "Minus");
+export const Exchange = make(MoneyExchange01Icon, "Exchange");
 export const PauseCircle = make(PauseCircleIcon, "PauseCircle");
 export const PiggyBank = make(PiggyBankIcon, "PiggyBank");
 export const Play = make(PlayIcon, "Play");

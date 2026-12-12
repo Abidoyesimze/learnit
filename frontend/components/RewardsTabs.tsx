@@ -1,15 +1,16 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Coins, PiggyBank } from "@/components/icons";
+import { Coins, Exchange, PiggyBank } from "@/components/icons";
 import { cn } from "@/lib/cn";
 
-/** Switches between the two money pages: claiming rewards and staking on a streak. */
+/** Switches between the money pages: claiming rewards, staking on a streak, and cashing out to naira. */
 export function RewardsTabs() {
   const path = usePathname();
   const tabs = [
     { href: "/earn", label: "Rewards", Icon: Coins },
     { href: "/stake", label: "Stake", Icon: PiggyBank },
+    { href: "/cashout", label: "Cash out", Icon: Exchange },
   ];
   return (
     <nav aria-label="Rewards sections" className="flex w-full rounded-btn bg-sunken p-1 ring-1 ring-inset ring-line sm:inline-flex sm:w-auto">
