@@ -2,32 +2,16 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
-import { BookOpen, CheckCircle2, ChevronDown, Clock, Gift, Trophy, XCircle } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { friendlyError, STALE_ERRORS } from "@/lib/txErrors";
 import { rewardsPoolAbi } from "@learnit/backend/abis";
 import { ADDR } from "@learnit/backend/chain";
 import { fmtGD } from "@learnit/backend/format";
-import { AppShell } from "@/components/AppShell";
-import { RewardsTabs } from "@/components/RewardsTabs";
-import { Badge, Button, ButtonLink, Card, EmptyState, GMark, Notice, PageHeader, Progress } from "@/components/ui";
-import { cn } from "@/lib/cn";
+import { RewardsView, type Data, type Step, type V, type VoucherState } from "@/components/rewards/RewardsView";
 import { useAuthGate } from "@/components/useAuthGate";
 import { EarnSkeleton } from "@/components/Skeletons";
 
-type V = { id: string; root: `0x${string}`; amount: string; nonce: string; expiry: number; signature: `0x${string}`; reason: string };
-type Data = { verified: boolean; vouchers: V[]; earnedToday: string; dailyCap: string; capRemaining: string };
-type Step = null | "checking" | "wallet" | "confirming";
 
-const REASON: Record<string, { label: string; Icon: typeof BookOpen }> = { lesson: { label: "Lesson passed", Icon: BookOpen }, checkpoint: { label: "Checkpoint passed", Icon: CheckCircle2 }, league: { label: "Leaderboard bonus", Icon: Trophy }, welcome: { label: "Welcome G$", Icon: Gift } };
-
-function expiresIn(expiry: number) {
-  const s = expiry - Math.floor(Date.now() / 1000);
-  if (s <= 0) return "Expired";
-  const h = Math.floor(s / 3600), d = Math.floor(h / 24);
-  return d >= 1 ? `Expires in ${d} day${d === 1 ? "" : "s"}` : h >= 1 ? `Expires in ${h} ${h === 1 ? "hour" : "hours"}` : "Expires soon";
-}
-const STEP_LABEL: Record<Exclude<Step, null>, string> = { checking: "Checking…", wallet: "Confirm in your wallet", confirming: "Waiting for confirmation" };
 const toArg = (v: V) => ({ root: v.root, amount: BigInt(v.amount), nonce: BigInt(v.nonce), expiry: BigInt(v.expiry) });
 
 export default function Earn() {
@@ -40,9 +24,7 @@ export default function Earn() {
   const [step, setStep] = useState<Step>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
   const live = Boolean(ADDR.rewardsPool);
-  const busy = step !== null;
 
   const { data } = useQuery({ queryKey: ["vouchers"], queryFn: () => api<Data>("/api/vouchers"), enabled: ok });
 
@@ -62,7 +44,7 @@ export default function Earn() {
   if (!data) return <EarnSkeleton />;
 
   const now = Math.floor(Date.now() / 1000);
-  const stateOf = (v: V): "ready" | "expired" | "claimed" => (v.expiry < now ? "expired" : used.data?.[v.id] ? "claimed" : "ready");
+  const stateOf = (v: V): VoucherState => (v.expiry < now ? "expired" : used.data?.[v.id] ? "claimed" : "ready");
   const ready = list.filter((v) => stateOf(v) === "ready");
   const isPaused = paused.data === true;
   const total = ready.reduce((s, v) => s + BigInt(v.amount), 0n);
@@ -90,97 +72,8 @@ export default function Earn() {
     } finally { setStep(null); }
   }
 
-  const cap = BigInt(data.dailyCap);
-  const earned = BigInt(data.earnedToday);
   // The pool counts UTC days. Show the reset in the person's own time.
   const resetAt = new Date((Math.floor(Date.now() / 86_400_000) + 1) * 86_400_000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-  const history = list.filter((v) => stateOf(v) !== "ready");
 
-  const row = (v: V) => {
-    const st = stateOf(v);
-    const reason = REASON[v.reason] ?? { label: "Reward", Icon: Gift };
-    const soon = st === "ready" && v.expiry - now < 86_400;
-    // The icon says the state before the words do: a clock while it waits, a tick once paid, a cross when it lapsed.
-    const StateIcon = st === "claimed" ? CheckCircle2 : st === "expired" ? XCircle : Clock;
-    return (
-      <li key={v.id} className={cn("flex items-center gap-4 px-6 py-4", st !== "ready" && "bg-canvas/50")}>
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-input bg-sunken text-ink-2"><reason.Icon size={18} strokeWidth={1.85} aria-hidden /></span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-ink">{reason.label}</p>
-          <p className={cn("mt-0.5 flex items-center gap-1 text-xs", soon ? "font-medium text-coral-700" : "text-muted")}><StateIcon size={13} aria-hidden className={st === "claimed" ? "text-sage-700" : undefined} />{st === "claimed" ? "Paid to your wallet" : st === "expired" ? "Not claimed in time" : expiresIn(v.expiry)}</p>
-        </div>
-        <p className="font-mono tabular flex items-center gap-2 text-[15px] font-semibold text-ink"><GMark size={20} />{fmtGD(v.amount)}</p>
-        <div className="w-[96px] text-right">
-          {st === "ready" && !isPaused && <Button size="sm" variant={ready.length > 1 ? "outline" : "primary"} disabled={busy || !live} onClick={() => claim([v])} aria-label={`Claim ${reason.label.toLowerCase()}, ${fmtGD(v.amount)} G$`}>Claim</Button>}
-          {st === "ready" && isPaused && <Badge tone="outline">Paused</Badge>}
-          {st === "expired" && <Badge tone="neutral">Expired</Badge>}
-          {st === "claimed" && <Badge tone="sage" icon={CheckCircle2}>Claimed</Badge>}
-        </div>
-      </li>
-    );
-  };
-
-  return (
-    <AppShell>
-      <PageHeader eyebrow="Rewards and staking" title="Rewards" description="G$ you earn from lessons, checkpoints and the weekly leaderboard." action={<RewardsTabs />} />
-
-      <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <Card className="grain relative overflow-hidden bg-ink p-6 text-white sm:col-span-1">
-          <p className="text-sm font-medium text-white/70">Ready to claim</p>
-          <p className="font-mono tabular mt-3 text-[2.25rem] font-semibold leading-none tracking-[-0.03em]">{fmtGD(total)} <span className="text-base font-medium text-white/60">G$</span></p>
-          <p className="mt-2 text-sm text-white/60">{ready.length} reward{ready.length === 1 ? "" : "s"} waiting</p>
-        </Card>
-        <Card className="p-6 sm:col-span-2">
-          <p className="text-sm font-medium text-muted">Today&apos;s limit</p>
-          <p className="font-mono tabular mt-3 text-[1.75rem] font-semibold leading-none tracking-[-0.025em] text-ink">{fmtGD(data.earnedToday)} <span className="font-sans text-sm font-medium text-muted">of {fmtGD(data.dailyCap)} G$ earned</span></p>
-          <Progress className="mt-4" value={cap > 0n ? Number((earned * 1000n) / cap) / 1000 : 0} label="Share of today's limit earned" />
-          <p className="mt-3 text-xs text-muted"><span className="tabular">{fmtGD(data.capRemaining)}</span> G$ left. Resets at {resetAt}.</p>
-        </Card>
-      </div>
-
-      <div className="mt-6 grid gap-3">
-        {!data.verified && <Notice tone="warning" title="Verify to earn" action={<ButtonLink href="/home" variant="outline" size="sm">Verify with GoodDollar</ButtonLink>}>Rewards need a quick GoodDollar face check. You can keep learning in the meantime.</Notice>}
-        {!live && <Notice tone="info">Rewards are not live yet. Lessons and your streak work as normal.</Notice>}
-        {isPaused && <Notice tone="paused" title="Claiming is paused">Each reward is valid for 7 days, so claim as soon as claiming reopens.</Notice>}
-      </div>
-
-      <Card className="mt-8 overflow-hidden">
-        <div className="flex flex-col gap-3 border-b border-line px-6 py-5 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="text-[15px] font-semibold text-ink">Your rewards</h2>
-            <p className="mt-0.5 text-sm text-muted">Claim each one to your wallet before it expires.</p>
-          </div>
-          {ready.length > 1 && !isPaused && (
-            <Button onClick={() => claim(ready)} loading={busy} disabled={!live}>{busy ? STEP_LABEL[step!] : `Claim all · ${fmtGD(total)} G$`}</Button>
-          )}
-        </div>
-
-        {list.length === 0 ? (
-          <EmptyState icon={Gift} title="No rewards yet" className="m-6 border-line" action={<ButtonLink href="/learn" variant="outline" size="sm">Go to your lessons</ButtonLink>}>
-            {data.verified ? "Score 80% or more on a lesson to earn G$. New rewards show up here straight away." : "Once you are verified, passed lessons earn G$ here, up to the daily limit."}
-          </EmptyState>
-        ) : (
-          <>
-            {ready.length > 0 ? <ul className="divide-y divide-line">{ready.map(row)}</ul> : <p className="px-6 py-5 text-sm text-muted">Nothing to claim right now.</p>}
-            {history.length > 0 && (
-              <div className="border-t border-line">
-                <button type="button" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory}
-                  className="flex w-full items-center justify-between px-6 py-3.5 text-left text-sm font-medium text-ink-2 transition hover:bg-canvas">
-                  History ({history.length})
-                  <ChevronDown size={16} aria-hidden className={cn("transition-transform duration-200", showHistory && "rotate-180")} />
-                </button>
-                {showHistory && <ul className="divide-y divide-line border-t border-line">{history.map(row)}</ul>}
-              </div>
-            )}
-          </>
-        )}
-      </Card>
-
-      <div className="mt-4 grid gap-3" aria-live="polite">
-        {busy && ready.length <= 1 && <Notice tone="info">{STEP_LABEL[step!]}</Notice>}
-        {done && <Notice tone="success">{done}</Notice>}
-        {err && <Notice tone="danger">{err}</Notice>}
-      </div>
-    </AppShell>
-  );
+  return <RewardsView data={data} stateOf={stateOf} now={now} live={live} isPaused={isPaused} step={step} done={done} err={err} resetAt={resetAt} onClaim={claim} />;
 }
