@@ -4,7 +4,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 
 ## The rules today
 
-- **Two weeks, on the dates you set.** A contest is 14 days. It runs only on the start dates in `CONTEST_STARTS`. A contest does not start when the last one ends: add the next date when you want it, and nothing runs in between. In a gap the app shows when the next one starts, and after the last scheduled one it says the contest has ended.
+- **Two weeks, on the dates you set.** A contest is 14 days, plus any extension set in `CONTEST_EXTRA_DAYS` (the first one was extended by a week on 14 Dec 2026). It runs only on the start dates in `CONTEST_STARTS`. A contest does not start when the last one ends: add the next date when you want it, and nothing runs in between. In a gap the app shows when the next one starts, and after the last scheduled one it says the contest has ended.
 - **Everyone with points is on the board.** Only people with a valid GoodDollar verification (or a daily claim, which needs one) are listed, and only they can win. Unverified people see a prompt to verify.
 - **A prize takes both learning and inviting.** To be eligible you need all three: a lesson or checkpoint passed on at least **7 of the 14 days** (not in a row), a daily G$ claim on at least **3 days**, and at least **1 counted invite** made during the contest. Nobody wins by lessons alone or invites alone. While referrals are switched off the invite is waived. Everyone still gets points and a place on the board.
 - **Top 10 who qualify share the pool.** The ten highest-ranked people who qualify win a share of the pool. Shares, rank 1 first: 15, 13, 12, 11, 10, 9, 8, 8, 7, 7 percent, so first place gets 60,000 G$ and tenth gets 28,000 G$.
@@ -34,6 +34,7 @@ How the contest works and how it is calculated. The rules live in `backend/src/c
 | Setting | What it does | Default |
 |---|---|---|
 | `CONTEST_STARTS` | Start dates of the contests, comma-separated `YYYY-MM-DD`. A date that falls inside the 14 days of the one before it is ignored. `CONTEST_START` (one date) still works. | `2026-11-30` |
+| `CONTEST_EXTRA_DAYS` | Extra days for one contest, by its start date, as `date:days` pairs (comma-separated). The 30 Nov 2026 contest is extended by 7 days by default, so it runs 21 days and ends on 20 Dec. An empty value turns every extension off. | `2026-11-30:7` |
 | `CONTEST_SHARES` | Ten comma-separated percentages, rank 1 first | `15,13,12,11,10,9,8,8,7,7` |
 
 ## Paying the winners

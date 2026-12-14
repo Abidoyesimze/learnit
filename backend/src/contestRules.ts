@@ -9,6 +9,23 @@ export const PRIZE_RANKS = 10;
 export const DEFAULT_SHARES = [15, 13, 12, 11, 10, 9, 8, 8, 7, 7];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Extra days added to one contest, by its start date, on top of CONTEST_DAYS. The first contest (30 Nov) was extended by a week on 14 Dec 2026, so it
+ * ends on 20 Dec. Override with CONTEST_EXTRA_DAYS="2026-11-30:7,2027-01-11:3" (an empty value means no extensions).
+ */
+const DEFAULT_EXTRA_DAYS = "2026-11-30:7";
+export function contestExtras(raw = process.env.CONTEST_EXTRA_DAYS ?? DEFAULT_EXTRA_DAYS): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const part of raw.split(",")) {
+    const [d, n] = part.split(":").map((x) => x.trim());
+    const days = Number(n);
+    if (DATE_RE.test(d ?? "") && Number.isInteger(days) && days > 0 && days <= 60) out[d] = days;
+  }
+  return out;
+}
+/** How many days the contest that begins on `start` runs. */
+export const contestLength = (start: string) => CONTEST_DAYS + (contestExtras()[start] ?? 0);
 /**
  * The days contests start, as YYYY-MM-DD (UTC), earliest first. A contest does not have to start when the last one ends: add a date to CONTEST_STARTS
  * (comma-separated) whenever you want the next one, and nothing runs in between. A date that is not real, or falls inside the 14 days of the contest
@@ -17,7 +34,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export function contestStarts(raw = process.env.CONTEST_STARTS || process.env.CONTEST_START || "2026-11-30"): string[] {
   const out: string[] = [];
   const dates = raw.split(",").map((s) => s.trim()).filter((s) => DATE_RE.test(s) && !Number.isNaN(ms(s))).sort();
-  for (const d of dates) if (!out.length || ms(d) - ms(out[out.length - 1]) >= CONTEST_DAYS * DAY_MS) out.push(d);
+  for (const d of dates) if (!out.length || ms(d) - ms(out[out.length - 1]) >= contestLength(out[out.length - 1]) * DAY_MS) out.push(d);
   return out.length ? out : ["2026-11-30"];
 }
 export const contestShares = () => {
@@ -34,14 +51,15 @@ export type ContestWindow = {
   index: number;
   start: string;          // first day
   end: string;            // last day, inclusive
-  dates: string[];        // all 14 days
+  dates: string[];        // every day of the contest (14, plus any extension)
   status: "upcoming" | "live" | "ended";
   endsAt: string;         // the instant the last day is over, UTC
 };
 
 function buildWindow(start: string, index: number, status: ContestWindow["status"]): ContestWindow {
-  const dates = Array.from({ length: CONTEST_DAYS }, (_, i) => addDays(start, i));
-  return { index, start, end: dates[CONTEST_DAYS - 1], dates, status, endsAt: new Date(ms(addDays(start, CONTEST_DAYS))).toISOString() };
+  const len = contestLength(start);
+  const dates = Array.from({ length: len }, (_, i) => addDays(start, i));
+  return { index, start, end: dates[len - 1], dates, status, endsAt: new Date(ms(addDays(start, len))).toISOString() };
 }
 
 /**
@@ -49,7 +67,7 @@ function buildWindow(start: string, index: number, status: ContestWindow["status
  * that was scheduled ("ended"). In a gap between two contests it is the next one, so the app can say when it starts.
  */
 export function contestWindow(today: string, starts = contestStarts()): ContestWindow {
-  const live = starts.findIndex((s) => s <= today && today <= addDays(s, CONTEST_DAYS - 1));
+  const live = starts.findIndex((s) => s <= today && today <= addDays(s, contestLength(s) - 1));
   if (live > -1) return buildWindow(starts[live], live, "live");
   const next = starts.findIndex((s) => s > today);
   if (next > -1) return buildWindow(starts[next], next, "upcoming");
@@ -66,7 +84,7 @@ export function windowStarting(start: string, today: string, starts = contestSta
 
 /** The most recent scheduled contest whose last day has passed, or null if none has finished yet. */
 export function lastEndedWindow(today: string, starts = contestStarts()): ContestWindow | null {
-  const i = starts.map((s) => addDays(s, CONTEST_DAYS - 1)).reduce((best, end, k) => (end < today ? k : best), -1);
+  const i = starts.map((s) => addDays(s, contestLength(s) - 1)).reduce((best, end, k) => (end < today ? k : best), -1);
   return i < 0 ? null : buildWindow(starts[i], i, "ended");
 }
 

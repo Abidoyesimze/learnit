@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { CONTEST_DAYS, DEFAULT_SHARES, adviceFor, CONTEST_PRIZE_G, type AdviceInput, MIN_CLAIM_DAYS, MIN_DAYS, MIN_REFERRALS, PRIZE_RANKS, contestStarts, contestWindow, lastEndedWindow, needs, prizeAmounts, qualified, rankContest, windowStarting } from "../src/contestRules";
 
+process.env.CONTEST_EXTRA_DAYS = ""; // these tests describe plain 14-day contests; extensions have their own tests below
 const A = ["2026-11-30", "2027-01-11"]; // two contests, with a gap of four weeks between them
 
 describe("contestStarts: contests run only on the scheduled dates", () => {
@@ -184,5 +185,36 @@ describe("the prize", () => {
     const parts = prizeAmounts(CONTEST_PRIZE_G);
     expect(parts).toEqual([60000, 52000, 48000, 44000, 40000, 36000, 32000, 32000, 28000, 28000]);
     expect(parts.reduce((x, y) => x + y, 0)).toBe(400_000);
+  });
+});
+
+describe("an extended contest", () => {
+  const extend = (v: string) => { process.env.CONTEST_EXTRA_DAYS = v; };
+  const reset = () => { process.env.CONTEST_EXTRA_DAYS = ""; };
+  it("runs the extra days and ends later", () => {
+    extend("2026-11-30:7");
+    try {
+      expect(contestWindow("2026-12-14", A)).toMatchObject({ index: 0, start: "2026-11-30", end: "2026-12-20", status: "live" });
+      expect(contestWindow("2026-12-20", A).dates).toHaveLength(21);
+      expect(contestWindow("2026-12-21", A)).toMatchObject({ index: 1, status: "upcoming" });
+      expect(contestWindow("2026-12-01", A).endsAt).toBe("2026-12-21T00:00:00.000Z");
+    } finally { reset(); }
+  });
+  it("is not over, and not ready to pay, until the extended last day has passed", () => {
+    extend("2026-11-30:7");
+    try {
+      expect(lastEndedWindow("2026-12-14", A)).toBeNull();
+      expect(lastEndedWindow("2026-12-20", A)).toBeNull();
+      expect(lastEndedWindow("2026-12-21", A)).toMatchObject({ start: "2026-11-30", end: "2026-12-20" });
+      expect(windowStarting("2026-11-30", "2026-12-14", A)).toMatchObject({ status: "live" });
+    } finally { reset(); }
+  });
+  it("pushes the earliest next start out by the extra days", () => {
+    extend("2026-11-30:7");
+    try { expect(contestStarts("2026-11-30,2026-12-14,2026-12-21")).toEqual(["2026-11-30", "2026-12-21"]); } finally { reset(); }
+  });
+  it("ignores nonsense and leaves other contests at 14 days", () => {
+    extend("soon,2026-11-30:x,2027-01-11:0,2026-12-01:-3,2027-02-01:99");
+    try { expect(contestWindow("2026-12-10", A).end).toBe("2026-12-13"); } finally { reset(); }
   });
 });
