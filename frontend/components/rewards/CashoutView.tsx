@@ -5,6 +5,7 @@ import { RewardsTabs } from "@/components/RewardsTabs";
 import { Badge, ButtonLink, GMark, PageHeader } from "@/components/ui";
 import { Sk } from "@/components/ui/Sk";
 import { fmtGD } from "@learnit/backend/format";
+import { compactG } from "./compactG";
 import { heroSize } from "./heroSize";
 
 export type CashOutRow = { id: string; status: string; amountG: string; receive: { naira: number }; createdAt: string };
@@ -42,8 +43,8 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
               {loading ? (
                 <Sk className="mt-3 h-14 w-56 rounded-lg bg-white/10" />
               ) : balance !== null ? (
-                <p className="mt-3 flex items-baseline gap-2 whitespace-nowrap font-mono font-semibold leading-none tracking-[-0.04em] tabular-nums text-[length:var(--hero-m)] sm:text-[length:var(--hero-d)]" style={heroSize(fmtGD(balance))}>
-                  {fmtGD(balance)}<span className="text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
+                <p className="mt-3 flex items-baseline gap-2 whitespace-nowrap font-mono font-semibold leading-none tracking-[-0.04em] tabular-nums text-[length:var(--hero-m)] sm:text-[length:var(--hero-d)]" style={heroSize(compactG(balance))} title={`${fmtGD(balance)} G$`} aria-label={`${fmtGD(balance)} G$`}>
+                  {compactG(balance)}<span className="text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
                 </p>
               ) : (
                 <p className="mt-3 text-[15px] text-white/70">Balance unavailable.</p>
