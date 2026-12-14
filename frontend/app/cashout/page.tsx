@@ -4,13 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { parseUnits, formatUnits } from "viem";
 import { GoodCashProvider, CashOutButton, useBalance, useQuote, type CashOutEvent } from "@goodcash/react";
 import { AppShell } from "@/components/AppShell";
-import { RewardsTabs } from "@/components/RewardsTabs";
-import { Badge, ButtonLink, Card, GMark, Notice, PageHeader } from "@/components/ui";
-import { Sk } from "@/components/ui/Sk";
+import { Notice } from "@/components/ui";
+import { CashoutView, type CashOutRow } from "@/components/rewards/CashoutView";
 import { useAuthGate } from "@/components/useAuthGate";
 import { useMe } from "@/lib/useMe";
 import { useApi } from "@/lib/useApi";
-import { fmtGD } from "@learnit/backend/format";
 import { MIN_CASHOUT_G } from "@learnit/backend/goodcash";
 import { EarnSkeleton } from "@/components/Skeletons";
 
@@ -23,9 +21,6 @@ const THEME = {
   mode: "light" as const,
 };
 
-type CashOutRow = { id: string; status: string; amountG: string; receive: { naira: number }; createdAt: string };
-const STATUS_LABEL: Record<string, string> = { paid: "Paid", sent: "Sent", pending: "Pending", failed: "Failed", refunded: "Refunded", expired: "Expired" };
-const STATUS_TONE = { paid: "sage", failed: "coral", refunded: "coral", expired: "outline" } as const;
 
 function CashoutInner() {
   const { address } = useAccount();
@@ -48,58 +43,20 @@ function CashoutInner() {
   const tooLow = balance !== null && balance < minWei;
   const onEvent = (e: CashOutEvent) => { if (e.type === "cashout.paid" || e.type === "cashout.sent") void refetch(); };
 
+  // What the whole balance pays out right now, for the "about" line. Only asked for once the person is over the minimum.
+  const { quote: balanceQuote } = useQuote(!tooLow && balance !== null ? formatUnits(balance, 18) : null);
+
   return (
-    <AppShell>
-      <PageHeader eyebrow="Rewards and staking" title="Cash out" description="Turn the G$ you've earned into naira in your bank account." action={<RewardsTabs />} />
-
-      <Card className="mt-8 p-5">
-        <p className="text-sm font-medium text-muted">Your G$ balance</p>
-        {loading ? (
-          <Sk className="mt-3 h-9 w-36 rounded-lg" />
-        ) : balance !== null ? (
-          <p className="font-mono tabular mt-3 flex items-center gap-2 text-[2rem] font-semibold leading-none tracking-[-0.03em] text-ink"><GMark size={26} />{fmtGD(balance)}</p>
-        ) : (
-          <p className="mt-3 text-sm text-muted">Balance unavailable.</p>
-        )}
-
-        {tooLow ? (
-          <Notice tone="info" className="mt-4" action={<ButtonLink href="/earn" variant="outline" size="sm">Go earn more</ButtonLink>}>
-            You need at least {fmtGD(minWei, 0)} G$ to cash out.
-          </Notice>
-        ) : (
-          address && walletClient && (
-            <div className="mt-5">
-              <CashOutButton
-                signer={walletClient}
-                wallet={address}
-                defaultAmountG={balance !== null ? formatUnits(balance, 18) : undefined}
-                partnerRef={me?.id}
-                label="Cash out to naira"
-                onEvent={onEvent}
-              />
-            </div>
-          )
-        )}
-        <p className="mt-4 text-xs text-muted">Minimum {fmtGD(minWei, 0)} G$ per cash out. You enter your bank details on GoodCash&apos;s own secure screen. LearnIt never sees them.</p>
-      </Card>
-
-      {!!history?.cashOuts.length && (
-        <Card className="mt-6 overflow-hidden">
-          <div className="border-b border-line px-5 py-3"><h2 className="text-sm font-semibold text-ink">Recent cash outs</h2></div>
-          <ul className="divide-y divide-line">
-            {history.cashOuts.map((c) => (
-              <li key={c.id} className="flex items-center justify-between gap-4 px-5 py-3">
-                <div>
-                  <p className="text-sm font-medium text-ink">{fmtGD(c.amountG)} G$ &rarr; &#8358;{c.receive.naira.toLocaleString()}</p>
-                  <p className="text-xs text-muted">{new Date(c.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
-                </div>
-                <Badge tone={STATUS_TONE[c.status as keyof typeof STATUS_TONE] ?? "outline"}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-    </AppShell>
+    <CashoutView
+      balance={balance}
+      loading={loading}
+      minWei={minWei}
+      naira={balanceQuote?.receive.naira ?? null}
+      history={history?.cashOuts ?? []}
+      action={address && walletClient ? (
+        <CashOutButton signer={walletClient} wallet={address} defaultAmountG={balance !== null ? formatUnits(balance, 18) : undefined} partnerRef={me?.id} label="Cash out to naira" onEvent={onEvent} />
+      ) : null}
+    />
   );
 }
 
