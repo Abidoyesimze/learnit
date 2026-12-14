@@ -94,7 +94,7 @@ export default function Leaderboard() {
 
   const switcher = (
     <div role="group" aria-label="Leaderboard period" className="flex w-full rounded-btn bg-sunken p-1 ring-1 ring-inset ring-line sm:inline-flex sm:w-auto">
-      {([["contest", "Two weeks", CalendarDays], ["all", "Overall", Trophy]] as const).map(([t, label, Icon]) => (
+      {([["contest", "Contest", CalendarDays], ["all", "Overall", Trophy]] as const).map(([t, label, Icon]) => (
         <button key={t} type="button" aria-pressed={tab === t} onClick={() => pick(t)}
           className={cn("inline-flex flex-1 items-center justify-center gap-2 rounded-[9px] px-4 py-2.5 text-sm font-medium transition duration-200 sm:flex-none sm:py-2",
             tab === t ? "bg-surface text-ink shadow-card ring-1 ring-line" : "text-muted hover:text-ink")}>
