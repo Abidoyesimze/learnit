@@ -5,6 +5,8 @@ import { RewardsTabs } from "@/components/RewardsTabs";
 import { Badge, ButtonLink, GMark, PageHeader } from "@/components/ui";
 import { Sk } from "@/components/ui/Sk";
 import { fmtGD } from "@learnit/backend/format";
+import { compactG } from "./compactG";
+import { heroSize } from "./heroSize";
 
 export type CashOutRow = { id: string; status: string; amountG: string; receive: { naira: number }; createdAt: string };
 const STATUS_LABEL: Record<string, string> = { paid: "Paid", sent: "Sent", pending: "Pending", failed: "Failed", refunded: "Refunded", expired: "Expired" };
@@ -41,15 +43,14 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
               {loading ? (
                 <Sk className="mt-3 h-14 w-56 rounded-lg bg-white/10" />
               ) : balance !== null ? (
-                <p className="mt-3 font-mono text-[3.25rem] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[4.25rem]">
-                  {fmtGD(balance)}<span className="ml-2 text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
+                <p className="mt-3 flex items-baseline gap-2 whitespace-nowrap font-mono font-semibold leading-none tracking-[-0.04em] tabular-nums text-[length:var(--hero-m)] sm:text-[length:var(--hero-d)]" style={heroSize(compactG(balance))} title={`${fmtGD(balance)} G$`} aria-label={`${fmtGD(balance)} G$`}>
+                  {compactG(balance)}<span className="text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
                 </p>
               ) : (
                 <p className="mt-3 text-[15px] text-white/70">Balance unavailable.</p>
               )}
               {!tooLow && naira !== null && <p className="mt-4 font-mono text-lg tabular-nums text-white/80">≈ ₦{naira.toLocaleString()}</p>}
             </div>
-            {!tooLow && balance !== null && <div className="w-full sm:w-auto sm:min-w-[15rem]">{action}</div>}
           </div>
 
           {tooLow && (
@@ -64,6 +65,11 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
             </div>
           )}
         </section>
+
+        {/* The GoodCash button opens its own dialog in place (not in a portal), so it must not sit inside the panel above:
+            that panel has its own stacking layer and clips, and the dialog would end up under the app's top and bottom bars.
+            Out here it sits on the light page, where the coral button also has its full contrast. */}
+        {!tooLow && balance !== null && <div className="-mt-4 [&>button]:w-full sm:[&>button]:w-auto sm:[&>button]:min-w-[16rem]">{action}</div>}
 
         {history.length > 0 && (
           <section aria-label="Recent cash outs">

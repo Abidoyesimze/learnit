@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, Clock, Gift, Trophy, XCircle } from "@/components/icons";
 import { fmtGD } from "@learnit/backend/format";
+import { compactG } from "./compactG";
+import { heroSize } from "./heroSize";
 import { AppShell } from "@/components/AppShell";
 import { RewardsTabs } from "@/components/RewardsTabs";
 import { Badge, Button, ButtonLink, GMark, Notice, PageHeader, Progress } from "@/components/ui";
@@ -113,8 +115,8 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
             <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-white/70">Ready to claim</p>
-                <p className="mt-3 font-mono text-[3.25rem] font-semibold leading-none tracking-[-0.04em] tabular-nums sm:text-[4.25rem]">
-                  {fmtGD(total)}<span className="ml-2 text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
+                <p className="mt-3 flex items-baseline gap-2 whitespace-nowrap font-mono font-semibold leading-none tracking-[-0.04em] tabular-nums text-[length:var(--hero-m)] sm:text-[length:var(--hero-d)]" style={heroSize(compactG(total))} title={`${fmtGD(total)} G$`} aria-label={`${fmtGD(total)} G$`}>
+                  {compactG(total)}<span className="text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
                 </p>
                 {urgent && <p className="mt-4 text-[15px] font-medium text-coral-300">{soonest && ready.length > 1 ? "First one" : "It"} {urgent.charAt(0).toLowerCase() + urgent.slice(1)}</p>}
               </div>
