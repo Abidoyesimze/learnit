@@ -105,6 +105,7 @@ If `db:push` fails with "Can't reach database server", the database is waking up
 | `APP_SECRET` | Random string used to sign lesson start tokens |
 | `SIGNER_PRIVATE_KEY` | Key that signs reward vouchers and marks finishers. Server only. Never commit it |
 | `LESSON_REWARD_G`, `CHECKPOINT_REWARD_G`, `DAILY_CAP_G` | Reward sizes in G$. Keep `DAILY_CAP_G` equal to the pool's `dailyCap` |
+| `WEEKLY_CAP_G` | Optional. The pool's `weeklyCap` in G$. Rewards stop being issued once a person's week is full. Left unset, the backend reads it from the pool |
 | `VAULT_DEPLOY_BLOCK` | Block the `StreakVault` was deployed at (for reading Staked events) |
 | `LEAGUE_BONUS_1_G`, `LEAGUE_BONUS_2_G`, `LEAGUE_BONUS_3_G` | Weekly leaderboard bonus for rank 1, 2, 3 in a group (G$). Each is capped at `DAILY_CAP_G`, because a voucher cannot be split across days |
 | `NEXT_PUBLIC_NETWORK` | `mainnet` (default) or `testnet` (Celo Alfajores) |
