@@ -24,6 +24,7 @@ let playing = 0; // which call owns the player, so a late error from an old phra
 export function speak(text: string, lang: string): boolean {
   if (typeof window === "undefined") return false;
   if (typeof Audio === "undefined") return speakWithVoice(text, lang);
+  endSay?.(false); // a chat reply that was still being spoken
   player ??= new Audio();
   const call = ++playing;
   let fellBack = false;
@@ -104,3 +105,54 @@ function speakWithVoice(text: string, lang: string): boolean {
 }
 
 export const canSpeak = () => typeof window !== "undefined" && "speechSynthesis" in window;
+
+let endSay: ((ok: boolean) => void) | null = null; // the say() still speaking, so stopping it resolves it
+
+/** Call from a tap (the mic button): iPhone only lets a page speak after it has spoken once from a tap. */
+export function unlockVoice() {
+  if (!canSpeak() || window.speechSynthesis.speaking) return;
+  const u = new SpeechSynthesisUtterance(" ");
+  u.volume = 0;
+  window.speechSynthesis.speak(u);
+}
+
+/** Whether this device has a voice for the language. Unknown (true) until the voice list has loaded. */
+export function hasVoice(lang: string) {
+  if (!canSpeak()) return false;
+  if (!voices.length) loadVoices();
+  return !voices.length || pickVoice(lang) !== null;
+}
+
+/**
+ * Speaks a chat reply with the device's voice. Resolves true when it finished, false when there is no voice for the language,
+ * it failed, or it was stopped.
+ */
+export function say(text: string, lang: string): Promise<boolean> {
+  stopSpeech();
+  if (!canSpeak()) return Promise.resolve(false);
+  const synth = window.speechSynthesis;
+  const voice = pickVoice(lang);
+  if (voices.length > 0 && !voice) return Promise.resolve(false);
+  return new Promise((done) => {
+    const finish = (ok: boolean) => { if (endSay !== finish) return; endSay = null; clearInterval(keepAlive); done(ok); };
+    endSay = finish;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = voice?.lang ?? lang;
+    if (voice) u.voice = voice;
+    u.rate = 0.9;
+    u.onend = () => finish(true);
+    u.onerror = () => finish(false);
+    // Chrome stops long speech after about 15 seconds unless it is nudged; replies are short, but this keeps a long one going.
+    const keepAlive = window.setInterval(() => { if (synth.speaking && !synth.paused) { synth.pause(); synth.resume(); } }, 10_000);
+    if (synth.paused) synth.resume();
+    synth.speak(u);
+  });
+}
+
+/** Stops whatever is speaking: a chat reply, a lesson recording or a browser voice. */
+export function stopSpeech() {
+  playing++;
+  endSay?.(false);
+  player?.pause();
+  if (canSpeak() && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel();
+}

@@ -4,8 +4,13 @@ import { db } from "./db";
 import { ADDR } from "./chain";
 import { publicClient } from "./identity";
 
-/** What one chat action costs. Voice comes later at 3. */
-export const COST = { text: 1 } as const;
+/** What chat costs: a credit per typed message, or credits per minute of talking. */
+export const COST = { text: 1, minute: 2 } as const;
+/**
+ * Talking is paid by the minute. A minute starts when the learner sends in Talk and covers their next turns for 60 seconds, so
+ * time only runs while they are talking. It covers at most `replies` answers, which keeps one minute from costing more than it earns.
+ */
+export const TALK = { minuteMs: 60_000, replies: 4 } as const;
 /** Credits a newly verified person gets once, to try chat before paying. */
 export const TRIAL_CREDITS = 5;
 /** The packs on sale. Their G$ prices come from CHAT_PACK_PRICES_G so they can follow the G$ price without a deploy. */
@@ -66,11 +71,11 @@ export class NoCredits extends Error {}
  * Takes `cost` credits for one message, or throws NoCredits. The check and the spend are one statement, so two tabs cannot both
  * spend the last credit. The spend stays unsettled until settle() or refund(): if neither happens, refundStale() gives it back.
  */
-export async function spend(root: string, cost: number, messageId: string) {
+export async function spend(root: string, cost: number, messageId: string, reason: "message" | "minute" = "message") {
   await db.$transaction(async (tx) => {
     const r = await tx.chatCredits.updateMany({ where: { root: key(root), balance: { gte: cost } }, data: { balance: { decrement: cost } } });
     if (!r.count) throw new NoCredits();
-    await tx.creditEntry.create({ data: { root: key(root), delta: -cost, reason: "message", ref: `msg:${messageId}`, settled: false } });
+    await tx.creditEntry.create({ data: { root: key(root), delta: -cost, reason, ref: `msg:${messageId}`, settled: false } });
   });
 }
 
@@ -94,10 +99,38 @@ export const STALE_MS = 3 * 60_000;
  * stopped in the middle of the AI call. Run whenever they open or use chat, so a lost credit comes back within minutes.
  */
 export async function refundStale(root: string, now = Date.now()) {
-  const lost = await db.creditEntry.findMany({ where: { root: key(root), reason: "message", settled: false, createdAt: { lt: new Date(now - STALE_MS) } } });
+  const lost = await db.creditEntry.findMany({ where: { root: key(root), reason: { in: ["message", "minute"] }, settled: false, createdAt: { lt: new Date(now - STALE_MS) } } });
   for (const e of lost) await refund(root, -e.delta, e.ref.slice("msg:".length));
   return lost.length;
 }
+
+/** The talking minute running now, if any: how long it has left (ms) and how many replies. A refunded minute does not count. */
+export async function talkMinute(root: string, now = Date.now()) {
+  const m = await db.creditEntry.findFirst({ where: { root: key(root), reason: "minute", createdAt: { gt: new Date(now - TALK.minuteMs) } }, orderBy: { createdAt: "desc" } });
+  if (!m) return null;
+  const id = m.ref.slice("msg:".length);
+  if (await db.creditEntry.findUnique({ where: { ref: `refund:${id}` } })) return null;
+  const used = 1 + (await db.creditEntry.count({ where: { root: key(root), reason: "talk", createdAt: { gte: m.createdAt } } }));
+  const left = TALK.replies - used;
+  return left > 0 ? { msLeft: Math.max(0, m.createdAt.getTime() + TALK.minuteMs - now), left } : null;
+}
+
+/**
+ * Pays for one turn in Talk: free inside a running minute, otherwise it starts a new minute (or throws NoCredits).
+ * `charged` is what to give back with refund() if no answer comes; a free turn is given back with untalk().
+ */
+export async function talk(root: string, messageId: string, now = Date.now()) {
+  const running = await talkMinute(root, now);
+  if (running) {
+    await db.creditEntry.create({ data: { root: key(root), delta: 0, reason: "talk", ref: `talk:${messageId}` } });
+    return { charged: 0, msLeft: running.msLeft, left: running.left - 1 };
+  }
+  await spend(root, COST.minute, messageId, "minute");
+  return { charged: COST.minute, msLeft: TALK.minuteMs, left: TALK.replies - 1 };
+}
+
+/** A free turn got no answer: it no longer counts against the minute. */
+export const untalk = (messageId: string) => db.creditEntry.deleteMany({ where: { ref: `talk:${messageId}` } });
 
 export class PurchaseError extends Error {
   constructor(message: string, readonly status: 400 | 404 | 409 | 503) { super(message); }

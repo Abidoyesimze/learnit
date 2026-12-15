@@ -69,6 +69,7 @@ import {
   SmartPhone01Icon,
   SnowflakeIcon,
   SparklesIcon,
+  StopIcon,
   Target01Icon,
   Tick02Icon,
   TrophyIcon,
@@ -163,6 +164,7 @@ export const SlidersHorizontal = make(SlidersHorizontalIcon, "SlidersHorizontal"
 export const Smartphone = make(SmartPhone01Icon, "Smartphone");
 export const Snowflake = make(SnowflakeIcon, "Snowflake");
 export const Sparkles = make(SparklesIcon, "Sparkles");
+export const Square = make(StopIcon, "Square");
 export const Target = make(Target01Icon, "Target");
 export const Trash2 = make(Delete02Icon, "Trash2");
 export const Trophy = make(TrophyIcon, "Trophy");
