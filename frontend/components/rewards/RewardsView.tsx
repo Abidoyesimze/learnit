@@ -72,13 +72,13 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
     const soon = st === "ready" && v.expiry - now < 86_400;
     const StateIcon = st === "claimed" ? CheckCircle2 : st === "expired" ? XCircle : Clock;
     return (
-      <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-input px-3 py-3 transition-colors duration-200 hover:bg-sunken/60 sm:flex-nowrap">
+      <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-input px-3 py-3 sm:flex-nowrap">
         <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-input", st === "ready" ? "bg-sage-50 text-sage-700" : "bg-sunken text-muted")}>
           <reason.Icon size={19} strokeWidth={1.85} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={cn("text-[15px] font-semibold", st === "ready" ? "text-ink" : "text-ink-2")}>{reason.label}</p>
-          <p className={cn("mt-0.5 flex items-center gap-1.5 text-[13px]", soon ? "font-medium text-coral-700" : "text-muted")}>
+          <p className={cn("text-base font-semibold", st === "ready" ? "text-ink" : "text-ink-2")}>{reason.label}</p>
+          <p className={cn("mt-0.5 flex items-center gap-1.5 text-sm", soon ? "font-medium text-coral-700" : "text-muted")}>
             <StateIcon size={14} aria-hidden className={st === "claimed" ? "text-sage-700" : undefined} />
             {st === "claimed" ? "Paid" : st === "expired" ? "Expired" : expiresIn(v.expiry, now)}
           </p>
@@ -86,7 +86,7 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
         <p className={cn("flex min-w-[6rem] items-center justify-end gap-2 font-mono text-base font-semibold tabular-nums", st === "ready" ? "text-ink" : "text-muted")}><GMark size={20} /><span className="min-w-[3.5ch] text-right">{fmtGD(v.amount)}</span></p>
         {/* With one reward waiting the big button already claims it, so the row does not repeat it. */}
         {st === "ready" && ready.length > 1 && canClaim && (
-          <div className="flex w-full justify-end sm:w-[92px]"><Button size="sm" variant="outline" disabled={busy || !live} onClick={() => onClaim([v])} aria-label={`Claim ${reason.label.toLowerCase()}, ${fmtGD(v.amount)} G$`}>Claim</Button></div>
+          <div className="flex w-full justify-end sm:w-[92px]"><Button size="md" variant="outline" disabled={busy || !live} onClick={() => onClaim([v])} aria-label={`Claim ${reason.label.toLowerCase()}, ${fmtGD(v.amount)} G$`}>Claim</Button></div>
         )}
         {st === "ready" && ready.length <= 1 && <span className="hidden w-[92px] sm:block" aria-hidden />}
         {st === "claimed" && <div className="flex w-full justify-end sm:w-[92px]"><Badge tone="sage" icon={CheckCircle2}>Claimed</Badge></div>}
@@ -97,7 +97,7 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
 
   const notices = (
     <div className="grid gap-3 empty:hidden">
-      {!data.verified && <Notice tone="warning" title="Verify to earn" action={<ButtonLink href="/home" variant="outline" size="sm">Verify with GoodDollar</ButtonLink>}>A quick GoodDollar face check unlocks rewards.</Notice>}
+      {!data.verified && <Notice tone="warning" title="Verify to earn" action={<ButtonLink href="/home" variant="outline" size="md">Verify with GoodDollar</ButtonLink>}>Rewards need a quick GoodDollar face check.</Notice>}
       {!live && <Notice tone="info">Rewards are not live yet.</Notice>}
       {isPaused && <Notice tone="paused" title="Claiming is paused">Your rewards stay valid for 7 days.</Notice>}
       {capReached && <Notice tone="info">Daily limit reached. It resets at {resetAt}.</Notice>}
@@ -111,14 +111,14 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
       <div className="mt-8 grid gap-6">
         {/* Something to claim: one number, one button. Nothing to claim: no big empty panel, just the next step. */}
         {ready.length > 0 ? (
-          <section aria-label="Ready to claim" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white sm:px-9 sm:py-9">
+          <section aria-label="Ready to claim" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 [&_:focus-visible]:outline-white">
             <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-white/70">Ready to claim</p>
                 <p className="mt-3 flex items-baseline gap-2 whitespace-nowrap font-mono font-semibold leading-none tracking-[-0.04em] tabular-nums text-[length:var(--hero-m)] sm:text-[length:var(--hero-d)]" style={heroSize(compactG(total))} title={`${fmtGD(total)} G$`} aria-label={`${fmtGD(total)} G$`}>
                   {compactG(total)}<span className="text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
                 </p>
-                {urgent && <p className="mt-4 text-[15px] font-medium text-coral-300">{soonest && ready.length > 1 ? "First one" : "It"} {urgent.charAt(0).toLowerCase() + urgent.slice(1)}</p>}
+                {urgent && <p className="mt-4 text-base font-medium text-coral-300">{soonest && ready.length > 1 ? "First one" : "It"} {urgent.charAt(0).toLowerCase() + urgent.slice(1)}</p>}
               </div>
               {canClaim && (
                 <Button size="lg" className="w-full sm:w-auto" onClick={() => onClaim(ready)} loading={busy} disabled={!live}>
@@ -152,7 +152,7 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
         {history.length > 0 && (
           <div>
             <button type="button" onClick={() => setShowHistory((v) => !v)} aria-expanded={showHistory}
-              className="-mx-3 inline-flex h-11 items-center gap-2 rounded-input px-3 text-sm font-medium text-ink-2 transition hover:bg-sunken hover:text-ink">
+              className="-mx-3 inline-flex h-11 cursor-pointer items-center gap-2 rounded-input px-3 text-sm font-medium text-ink-2 transition hover:bg-sunken hover:text-ink">
               History ({history.length})
               <ChevronDown size={16} aria-hidden className={cn("transition-transform duration-200", showHistory && "rotate-180")} />
             </button>
