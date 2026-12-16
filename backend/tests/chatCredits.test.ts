@@ -29,8 +29,15 @@ vi.mock("../src/db", async () => {
         entries.set(data.ref, { root: data.root, delta: data.delta, reason: data.reason, settled: data.settled ?? true, createdAt: new Date(clock) });
       },
       updateMany: async ({ where, data }: { where: { ref: string }; data: { settled: boolean } }) => { const e = entries.get(where.ref); if (e) e.settled = data.settled; return { count: e ? 1 : 0 }; },
-      findMany: async ({ where }: { where: { root: string; reason: string; settled: boolean; createdAt: { lt: Date } } }) =>
-        [...entries].filter(([, e]) => e.root === where.root && e.reason === where.reason && e.settled === where.settled && e.createdAt < where.createdAt.lt).map(([ref, e]) => ({ ref, ...e })),
+      findMany: async ({ where }: { where: { root: string; reason: { in: string[] }; settled: boolean; createdAt: { lt: Date } } }) =>
+        [...entries].filter(([, e]) => e.root === where.root && where.reason.in.includes(e.reason) && e.settled === where.settled && e.createdAt < where.createdAt.lt).map(([ref, e]) => ({ ref, ...e })),
+      findUnique: async ({ where }: { where: { ref: string } }) => (entries.has(where.ref) ? { ref: where.ref, ...entries.get(where.ref)! } : null),
+      findFirst: async ({ where }: { where: { root: string; reason: string; createdAt: { gt: Date } } }) =>
+        [...entries].filter(([, e]) => e.root === where.root && e.reason === where.reason && e.createdAt > where.createdAt.gt)
+          .sort(([, a], [, b]) => b.createdAt.getTime() - a.createdAt.getTime()).map(([ref, e]) => ({ ref, ...e }))[0] ?? null,
+      count: async ({ where }: { where: { root: string; reason: string; createdAt: { gte: Date } } }) =>
+        [...entries.values()].filter((e) => e.root === where.root && e.reason === where.reason && e.createdAt >= where.createdAt.gte).length,
+      deleteMany: async ({ where }: { where: { ref: string } }) => ({ count: entries.delete(where.ref) ? 1 : 0 }),
     },
     chatCredits: {
       upsert: async ({ where, update }: { where: { root: string }; update: { balance: { increment: number } } }) => { balances.set(where.root, (balances.get(where.root) ?? 0) + update.balance.increment); },
@@ -46,7 +53,7 @@ vi.mock("../src/db", async () => {
 const receipts = new Map<string, unknown>();
 vi.mock("../src/identity", () => ({ publicClient: { getTransactionReceipt: async ({ hash }: { hash: string }) => { const r = receipts.get(hash); if (!r) throw new Error("not found"); return r; } } }));
 
-const { parsePacks, packFor, creditPurchase, grantTrial, spend, settle, refund, refundStale, balanceOf, treasury, NoCredits, PurchaseError, STALE_MS } = await import("../src/chatCredits");
+const { parsePacks, packFor, creditPurchase, grantTrial, spend, settle, refund, refundStale, balanceOf, treasury, NoCredits, PurchaseError, STALE_MS, talk, untalk, talkMinute, COST, TALK } = await import("../src/chatCredits");
 const { prepare } = await import("../src/chatAi");
 
 const transfer = (token: string, from: string, to: string, g: string) => ({
@@ -117,6 +124,48 @@ describe("lost credits", () => {
     await grantTrial(ROOT);
     await spend(ROOT, 1, "failed"); await refund(ROOT, 1, "failed");
     expect(await refundStale(ROOT, clock + STALE_MS + 1)).toBe(0);
+    expect(await balanceOf(ROOT)).toBe(5);
+  });
+});
+
+describe("talking by the minute", () => {
+  it("the first turn starts a minute, the next turns in it are free, and a fifth starts a new minute", async () => {
+    await grantTrial(ROOT); // 5 credits
+    const first = await talk(ROOT, "t1", clock); await settle("t1");
+    expect(first).toEqual({ charged: COST.minute, msLeft: TALK.minuteMs, left: TALK.replies - 1 });
+    expect(await balanceOf(ROOT)).toBe(5 - COST.minute);
+    for (let i = 2; i <= TALK.replies; i++) expect((await talk(ROOT, `t${i}`, clock + i * 1000)).charged).toBe(0);
+    expect(await balanceOf(ROOT)).toBe(5 - COST.minute);
+    expect(await talkMinute(ROOT, clock + 5000)).toBeNull(); // every reply in the minute used
+    clock += 6000;
+    expect((await talk(ROOT, "t5", clock)).charged).toBe(COST.minute);
+    expect(await balanceOf(ROOT)).toBe(5 - 2 * COST.minute);
+  });
+  it("a minute ends after 60 seconds even with replies left", async () => {
+    await grantTrial(ROOT);
+    await talk(ROOT, "a", clock);
+    expect((await talkMinute(ROOT, clock + 30_000))?.msLeft).toBe(30_000);
+    expect(await talkMinute(ROOT, clock + TALK.minuteMs + 1)).toBeNull();
+  });
+  it("a minute whose first reply failed is refunded and does not keep running", async () => {
+    await grantTrial(ROOT);
+    await talk(ROOT, "fail", clock); await refund(ROOT, COST.minute, "fail");
+    expect(await balanceOf(ROOT)).toBe(5);
+    expect(await talkMinute(ROOT, clock + 1000)).toBeNull();
+  });
+  it("a free turn that failed gives its place back", async () => {
+    await grantTrial(ROOT);
+    await talk(ROOT, "m", clock); await settle("m");
+    await talk(ROOT, "free", clock + 1000); await untalk("free");
+    expect((await talkMinute(ROOT, clock + 2000))?.left).toBe(TALK.replies - 1);
+  });
+  it("needs credits for a new minute", async () => {
+    await expect(talk(ROOT, "x", clock)).rejects.toBeInstanceOf(NoCredits);
+  });
+  it("a minute the server never finished is refunded once stale", async () => {
+    await grantTrial(ROOT);
+    await talk(ROOT, "lost", clock);
+    expect(await refundStale(ROOT, clock + STALE_MS + 1)).toBe(1);
     expect(await balanceOf(ROOT)).toBe(5);
   });
 });

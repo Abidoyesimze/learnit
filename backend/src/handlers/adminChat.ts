@@ -44,9 +44,9 @@ export async function GET(req: Request) {
     const today = new Date(now).toISOString().slice(0, 10);
     const start = new Date(Date.parse(today) - 29 * DAY);
     const [recent, byReason, spenders, held, purchases] = await Promise.all([
-      db.creditEntry.findMany({ where: { createdAt: { gte: start }, reason: { in: ["message", "refund"] } }, select: { createdAt: true, reason: true, root: true }, take: 100_000 }),
+      db.creditEntry.findMany({ where: { createdAt: { gte: start }, reason: { in: ["message", "minute", "refund"] } }, select: { createdAt: true, reason: true, root: true }, take: 100_000 }),
       db.creditEntry.groupBy({ by: ["reason"], _count: { _all: true } }),
-      db.creditEntry.findMany({ where: { reason: "message" }, distinct: ["root"], select: { root: true } }),
+      db.creditEntry.findMany({ where: { reason: { in: ["message", "minute"] } }, distinct: ["root"], select: { root: true } }),
       db.chatCredits.aggregate({ _sum: { balance: true }, _count: { _all: true }, where: { balance: { gt: 0 } } }),
       db.creditEntry.findMany({ where: { reason: "purchase" }, select: { amount: true } }),
     ]);
@@ -72,7 +72,7 @@ export async function GET(req: Request) {
       days,
       totals: {
         messages30d: days.reduce((t, d) => t + d.messages, 0), people30d: people30d.size, refunds30d,
-        messagesAll: count("message"), peopleAll: spenders.length, trialsGiven: count("trial"),
+        messagesAll: count("message") + count("minute"), peopleAll: spenders.length, trialsGiven: count("trial"),
         purchases: count("purchase"), purchasedWei: purchasedWei.toString(),
         creditsHeld: held._sum.balance ?? 0, holders: held._count._all,
       },

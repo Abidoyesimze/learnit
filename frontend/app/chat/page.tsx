@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { erc20Abi, formatUnits, parseUnits } from "viem";
-import { Coins, SendHorizontal, Sparkles } from "@/components/icons";
+import { Coins, Keyboard, Mic, SendHorizontal, Sparkles, Volume2 } from "@/components/icons";
 import { AppShell } from "@/components/AppShell";
 import { Badge, Button, Card, Notice, PageHeader, fieldClass } from "@/components/ui";
 import { Sheet } from "@/components/ui/Sheet";
@@ -11,6 +11,8 @@ import { PartnerAvatar } from "@/components/PartnerAvatar";
 import { VerifyCard } from "@/components/VerifyCard";
 import { cn } from "@/lib/cn";
 import type { ChatMessage, ChatReply, Credits } from "@/lib/chat";
+import { CorrectionCard, TalkView, type LiveMinute } from "@/components/chat/TalkView";
+import { hasVoice, say, stopSpeech } from "@/lib/speech";
 import { useAuthGate } from "@/components/useAuthGate";
 import { useMe } from "@/lib/useMe";
 import { useApi, ApiError } from "@/lib/useApi";
@@ -23,7 +25,7 @@ const EXAMPLE: Record<"fr" | "es", ChatMessage[]> = {
   fr: [
     { id: "a1", role: "assistant", text: "Bonjour ! Comment s'est passée ta journée ?" },
     { id: "u1", role: "user", text: "Je suis allé au marché et j'ai acheté des pommes rouge.", correction: { wrong: "rouge", right: "rouges", why: "An adjective agrees with its noun. Pommes is plural, so the adjective takes an s." } },
-    { id: "a2", role: "assistant", text: "Super ! Et qu'est-ce que tu as fait avec les pommes rouges ?" },
+    { id: "a2", role: "assistant", text: "Super ! Et qu'est-ce que tu as fait avec les pommes rouges ?", meaning: "Great! And what did you do with the red apples?" },
   ],
   es: [
     { id: "a1", role: "assistant", text: "¡Hola! ¿Cómo estuvo tu día?" },
@@ -40,6 +42,11 @@ const OPENER: Record<"fr" | "es", string> = {
 
 const newId = () => Math.random().toString(36).slice(2);
 
+type Mode = "talk" | "text";
+const MODE_KEY = "learnit:chat:mode";
+/** For the device's speech recognition and voices. Latin American Spanish, as the course teaches. */
+const SPEECH_LANG: Record<"fr" | "es", string> = { fr: "fr-FR", es: "es-MX" };
+
 export default function Chat() {
   const ok = useAuthGate();
   const api = useApi();
@@ -51,6 +58,8 @@ export default function Chat() {
   const credits = useQuery({ queryKey: ["chat-credits"], enabled: ok, queryFn: () => api<Credits>("/api/chat/credits"), staleTime: 30_000, retry: (n, e) => !(e instanceof ApiError && e.status < 500) && n < 2 });
   const notVerified = credits.error instanceof ApiError && credits.error.body.code === "not-verified";
   const live = credits.data?.enabled === true;
+  // Talking uses the browser's own speech recognition and voices, so it is open whenever chat is.
+  const voiceOn = live;
 
   // The conversation lives in this tab only, kept per language so a refresh does not lose it.
   const storeKey = `learnit:chat:${code}`;
@@ -58,33 +67,64 @@ export default function Chat() {
   useEffect(() => {
     let saved: ChatMessage[] | null = null;
     try { saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "null"); } catch { /* start fresh */ }
-    setMessages(saved?.length ? saved : [{ id: "opener", role: "assistant", text: OPENER[code] }]);
+    setMessages(saved?.length ? saved : [{ id: "opener", role: "assistant", text: OPENER[code], meaning: OPENER_MEANING }]);
   }, [storeKey, code]);
   useEffect(() => { if (messages.length) sessionStorage.setItem(storeKey, JSON.stringify(messages)); }, [messages, storeKey]);
+
+  // Talk (voice first, like a call) or Text. Talk is the default once voice is open; the last choice is remembered.
+  const [picked, setPicked] = useState<Mode | null>(null);
+  useEffect(() => { const m = localStorage.getItem(MODE_KEY); if (m === "talk" || m === "text") setPicked(m); }, []);
+  const mode: Mode = voiceOn ? picked ?? "talk" : "text";
+  const choose = (m: Mode) => { setPicked(m); localStorage.setItem(MODE_KEY, m); if (m === "text") stopSpeech(); };
 
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [buyOpen, setBuyOpen] = useState(false);
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const end = useRef<HTMLLIElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth", block: "end" }); }, [messages.length, sending]);
+  useEffect(() => stopSpeech, []);
+
+  // Replies are spoken with the device's own voice. Some devices have none for the language: then they only show as text.
+  const [noVoice, setNoVoice] = useState(false);
+  useEffect(() => {
+    const check = () => setNoVoice(!hasVoice(SPEECH_LANG[code]));
+    check();
+    const t = window.setTimeout(check, 1500); // the voice list loads late in some browsers
+    return () => clearTimeout(t);
+  }, [code]);
+  async function play(m: ChatMessage) {
+    setSpeaking(true);
+    try { if (!(await say(m.text, SPEECH_LANG[code])) && !hasVoice(SPEECH_LANG[code])) setNoVoice(true); } finally { setSpeaking(false); }
+  }
+
+  // The talking minute running now, on this device's clock (the server sends how long is left, not a time).
+  const [minute, setMinute] = useState<LiveMinute>(null);
+  const serverMinute = credits.data?.talk.minute;
+  useEffect(() => { if (serverMinute) setMinute({ endsAt: Date.now() + serverMinute.msLeft, left: serverMinute.left }); }, [serverMinute]);
+  function stopPlaying() { stopSpeech(); setSpeaking(false); }
 
   const balance = credits.data?.balance ?? 0;
   const cost = credits.data?.cost.text ?? 1;
+  const minuteCost = credits.data?.cost.minute ?? 2;
+  const minuteRunning = minute !== null && minute.endsAt > Date.now() && minute.left > 0;
   const maxChars = credits.data?.maxChars ?? 500;
-  const outOfCredits = live && balance < cost;
+  const outOfCredits = live && (mode === "talk" ? !minuteRunning && balance < minuteCost : balance < cost);
   const setBalance = (b: number) => qc.setQueryData<Credits>(["chat-credits"], (c) => (c ? { ...c, balance: b } : c));
+  const history = () => messages.map(({ role, text }) => ({ role, text }));
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const text = draft.trim();
     if (!text || sending || outOfCredits) return;
     const mine: ChatMessage = { id: newId(), role: "user", text };
-    const history = [...messages, mine];
-    setMessages(history); setDraft(""); setErr(null); setSending(true);
+    const next = [...messages, mine];
+    setMessages(next); setDraft(""); setErr(null); setSending(true);
     try {
-      const r = await api<ChatReply>("/api/chat", { method: "POST", body: JSON.stringify({ messages: history.map(({ role, text }) => ({ role, text })) }) });
-      setMessages((m) => [...m.map((x) => (x.id === mine.id ? { ...x, correction: r.correction } : x)), { id: newId(), role: "assistant", text: r.reply }]);
+      const r = await api<ChatReply>("/api/chat", { method: "POST", body: JSON.stringify({ messages: next.map(({ role, text }) => ({ role, text })) }) });
+      setMessages((m) => [...m.map((x) => (x.id === mine.id ? { ...x, correction: r.correction } : x)), { id: newId(), role: "assistant", text: r.reply, meaning: r.meaning }]);
       setBalance(r.balance);
     } catch (e) {
       // The message did not count: take it back out so the learner can send it again.
@@ -95,9 +135,31 @@ export default function Chat() {
     } finally { setSending(false); }
   }
 
+  /** One spoken turn, already turned into text by the browser. Paid by the minute. Resolves an error to show, or null when the reply came back (and starts speaking it). */
+  async function sendSpoken(text: string): Promise<string | null> {
+    const mine: ChatMessage = { id: newId(), role: "user", text: text.slice(0, maxChars), voice: true };
+    const next = [...messages, mine];
+    setMessages(next);
+    try {
+      const r = await api<ChatReply>("/api/chat", { method: "POST", body: JSON.stringify({ talk: true, messages: next.map(({ role, text }) => ({ role, text })) }) });
+      const reply: ChatMessage = { id: newId(), role: "assistant", text: r.reply, meaning: r.meaning, voice: true };
+      setMessages((m) => [...m.map((x) => (x.id === mine.id ? { ...x, correction: r.correction } : x)), reply]);
+      setBalance(r.balance);
+      if (r.minute) setMinute({ endsAt: Date.now() + r.minute.msLeft, left: r.minute.left });
+      if (!noVoice) void play(reply);
+      return null;
+    } catch (e) {
+      setMessages((m) => m.filter((x) => x.id !== mine.id));
+      if (e instanceof ApiError && typeof e.body.balance === "number") setBalance(e.body.balance);
+      if (e instanceof ApiError && e.body.code === "no-credits") { setMinute(null); setBuyOpen(true); return null; }
+      return e instanceof ApiError && e.status < 500 ? e.message : "Your partner could not answer just now. Nothing was charged, so try again.";
+    }
+  }
+
   function restart() {
+    stopPlaying();
     sessionStorage.removeItem(storeKey);
-    setMessages([{ id: "opener", role: "assistant", text: OPENER[code] }]); setErr(null);
+    setMessages([{ id: "opener", role: "assistant", text: OPENER[code], meaning: OPENER_MEANING }]); setErr(null);
   }
 
   if (!ok) return null;
@@ -107,7 +169,7 @@ export default function Chat() {
     <AppShell width="narrow">
       {/* The page fills the screen like a messaging app: a short header, then the conversation takes the rest, with the input at the bottom.
           The heights take off the shell's own padding (and the top and bottom bars on small screens). */}
-      <div className="flex h-[calc(100dvh-13rem)] min-h-[28rem] flex-col lg:h-[calc(100dvh-6.5rem)]">
+      <div className="flex h-[calc(100dvh-13rem)] min-h-[32rem] flex-col lg:h-[calc(100dvh-6.5rem)]">
       <PageHeader
         eyebrow={lang.english}
         title="Chat"
@@ -118,70 +180,121 @@ export default function Chat() {
 
       {notVerified && <div className="mt-6 shrink-0"><VerifyCard /></div>}
       {credits.isError && !notVerified && <Notice tone="danger" className="mt-6 shrink-0" action={<Button size="sm" variant="outline" onClick={() => void credits.refetch()}>Try again</Button>}>We could not load your chat credits.</Notice>}
-      {live && credits.data!.trial > 0 && <Notice tone="success" className="mt-6 shrink-0" title={`${credits.data!.trial} free credits to start`}>Each message costs {cost} credit. Try it out, and buy more when you run out.</Notice>}
+      {live && credits.data!.trial > 0 && <Notice tone="success" className="mt-6 shrink-0" title={`${credits.data!.trial} free credits to start`}>A typed message costs {cost} credit{cost === 1 ? "" : "s"}{voiceOn ? ` and talking ${minuteCost} a minute` : ""}. Try it out, and buy more when you run out.</Notice>}
 
       <Card className="mt-6 flex min-h-0 flex-1 flex-col overflow-hidden">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <PartnerAvatar size={40} />
-            <div>
+            <div className="min-w-0">
               <p className="text-[15px] font-semibold text-ink">Joe</p>
-              <p className="text-xs text-muted">{live ? `Your ${lang.english} partner · ${cost} credit a message` : `Your future ${lang.english} partner · example, not live`}</p>
+              <p className="truncate text-xs text-muted">{live ? `Your ${lang.english} partner` : `Your future ${lang.english} partner · example, not live`}</p>
             </div>
           </div>
-          {live && messages.length > 1 && <Button variant="ghost" size="sm" onClick={restart}>New chat</Button>}
+          <div className="flex shrink-0 items-center gap-2">
+            {voiceOn && <ModeSwitch mode={mode} onChange={choose} />}
+            {live && messages.length > 1 && <Button variant="ghost" size="sm" onClick={restart}>New chat</Button>}
+          </div>
         </div>
 
-        <ol className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-6" aria-label={live ? "Conversation" : "Example conversation"} aria-live="polite">
-          {shown.map((m) => (
-            <li key={m.id} className={cn("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-start")}>
-              <div className={cn("flex max-w-[85%] items-end gap-2", m.role === "user" && "w-full justify-end")}>
-              {m.role !== "user" && <PartnerAvatar size={28} className="mb-0.5" />}
-              <p lang={code} className={cn("whitespace-pre-wrap rounded-card px-4 py-3 text-[15px] leading-relaxed",
-                m.role === "user" ? "rounded-br-md bg-ink text-white" : "rounded-bl-md border border-line bg-surface text-ink")}>{m.text}</p>
-              </div>
-              {m.correction && (
-                <div className="ml-9 max-w-[85%] rounded-input bg-sage-50 px-4 py-3 text-sm ring-1 ring-inset ring-sage-100">
-                  <p className="font-medium text-ink">
-                    <span lang={code} className="text-muted line-through">{m.correction.wrong}</span>
-                    <span aria-hidden className="mx-2 text-muted">to</span><span className="sr-only"> corrected to </span>
-                    <span lang={code} className="font-semibold text-sage-700">{m.correction.right}</span>
+        {mode === "talk" ? (
+          <TalkView messages={messages} code={code} speechLang={SPEECH_LANG[code]} partner="Joe" minuteCost={minuteCost}
+            repliesPerMinute={credits.data?.talk.repliesPerMinute ?? 4} minute={minute} noVoice={noVoice}
+            outOfCredits={outOfCredits} speaking={speaking} onSend={sendSpoken} onReplay={(m) => void play(m)} onStopSpeaking={stopPlaying}
+            onTranscript={() => setTranscriptOpen(true)} onType={() => choose("text")} onBuy={() => setBuyOpen(true)} />
+        ) : (
+          <>
+            <ol className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-6" aria-label={live ? "Conversation" : "Example conversation"} aria-live="polite">
+              <Messages messages={shown} code={code} onReplay={live && !noVoice ? (m) => void play(m) : undefined} />
+              {sending && (
+                <li className="flex items-end gap-2" aria-label="Joe is writing">
+                  <PartnerAvatar size={28} className="mb-0.5" />
+                  <p className="flex gap-1 rounded-card rounded-bl-md border border-line bg-surface px-4 py-4" aria-hidden>
+                    {[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted" style={{ animationDelay: `${i * 150}ms` }} />)}
                   </p>
-                  <p className="mt-1 text-pretty leading-relaxed text-ink-2">{m.correction.why}</p>
-                </div>
+                </li>
               )}
-            </li>
-          ))}
-          {sending && (
-            <li className="flex items-end gap-2" aria-label="Joe is writing">
-              <PartnerAvatar size={28} className="mb-0.5" />
-              <p className="flex gap-1 rounded-card rounded-bl-md border border-line bg-surface px-4 py-4" aria-hidden>
-                {[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted" style={{ animationDelay: `${i * 150}ms` }} />)}
-              </p>
-            </li>
-          )}
-          <li ref={end} aria-hidden />
-        </ol>
+              <li ref={end} aria-hidden />
+            </ol>
 
-        <div className="shrink-0 border-t border-line bg-canvas/50 p-3">
-          {err && <Notice tone="danger" className="mb-3">{err}</Notice>}
-          {outOfCredits ? (
-            <Notice tone="warning" title="Out of credits" action={<Button size="sm" icon={Coins} onClick={() => setBuyOpen(true)}>Buy credits</Button>}>Buy a pack to keep chatting. Your conversation stays here.</Notice>
-          ) : (
-            <form className="flex items-center gap-2" onSubmit={send}>
-              <label htmlFor="chat-input" className="sr-only">Your message</label>
-              <input id="chat-input" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={maxChars} disabled={!live || sending}
-                placeholder={live ? `Write in ${lang.english}` : "Chat opens soon"} autoComplete="off" lang={code} className={cn(fieldClass, "h-12 flex-1")} />
-              <Button type="submit" disabled={!live || sending || !draft.trim()} aria-label="Send message" icon={SendHorizontal} className="h-12 w-12 shrink-0 px-0" />
-            </form>
-          )}
-          {live && !outOfCredits && <p className="mt-2 px-1 text-xs text-muted">Voice messages are coming later.</p>}
-        </div>
+            <div className="shrink-0 border-t border-line bg-canvas/50 p-3">
+              {err && <Notice tone="danger" className="mb-3">{err}</Notice>}
+              {outOfCredits ? (
+                <Notice tone="warning" title="Out of credits" action={<Button size="sm" icon={Coins} onClick={() => setBuyOpen(true)}>Buy credits</Button>}>Buy a pack to keep chatting. Your conversation stays here.</Notice>
+              ) : (
+                <form className="flex items-center gap-2" onSubmit={send}>
+                  {voiceOn && <Button type="button" variant="outline" icon={Mic} onClick={() => choose("talk")} aria-label="Talk instead" className="h-12 w-12 shrink-0 px-0" />}
+                  <label htmlFor="chat-input" className="sr-only">Your message</label>
+                  <input id="chat-input" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={maxChars} disabled={!live || sending}
+                    placeholder={live ? `Write in ${lang.english}` : "Chat opens soon"} autoComplete="off" lang={code} className={cn(fieldClass, "h-12 min-w-0 flex-1")} />
+                  <Button type="submit" disabled={!live || sending || !draft.trim()} aria-label="Send message" icon={SendHorizontal} className="h-12 w-12 shrink-0 px-0" />
+                </form>
+              )}
+              {live && !outOfCredits && <p className="mt-2 px-1 text-xs text-muted">{cost} credit{cost === 1 ? "" : "s"} a message{voiceOn ? `, talking ${minuteCost} a minute` : ""}</p>}
+            </div>
+          </>
+        )}
       </Card>
       </div>
 
+      <Sheet open={transcriptOpen} onClose={() => setTranscriptOpen(false)} title="Transcript">
+        <ol className="flex flex-col gap-5" aria-label="Transcript">
+          <Messages messages={messages} code={code} onReplay={noVoice ? undefined : (m) => void play(m)} />
+        </ol>
+      </Sheet>
+
       {credits.data && <BuySheet open={buyOpen} onClose={() => setBuyOpen(false)} credits={credits.data} onBought={setBalance} />}
     </AppShell>
+  );
+}
+
+const OPENER_MEANING = "Hi! My name is Joe. How are you today?";
+
+/** Talk or Text, as a small two-button switch. */
+function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
+  return (
+    <div role="group" aria-label="How to chat" className="flex rounded-full bg-canvas p-0.5 ring-1 ring-inset ring-line">
+      {(["talk", "text"] as const).map((m) => (
+        <button key={m} type="button" onClick={() => onChange(m)} aria-pressed={mode === m}
+          className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition",
+            mode === m ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
+          {m === "talk" ? <Mic size={15} aria-hidden /> : <Keyboard size={15} aria-hidden />}
+          {m === "talk" ? "Talk" : "Text"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The conversation as bubbles, with correction cards, and Meaning and Replay under the partner's lines. */
+function Messages({ messages, code, onReplay }: { messages: ChatMessage[]; code: string; onReplay?: (m: ChatMessage) => void }) {
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const flip = (id: string) => setOpen((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  return (
+    <>
+      {messages.map((m) => (
+        <li key={m.id} className={cn("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-start")}>
+          <div className={cn("flex max-w-[85%] items-end gap-2", m.role === "user" && "w-full justify-end")}>
+            {m.role !== "user" && <PartnerAvatar size={28} className="mb-0.5" />}
+            <p lang={code} className={cn("whitespace-pre-wrap rounded-card px-4 py-3 text-[15px] leading-relaxed",
+              m.role === "user" ? "rounded-br-md bg-ink text-white" : "rounded-bl-md border border-line bg-surface text-ink")}>
+              {m.voice && m.role === "user" && <Mic size={13} aria-label="Spoken" className="mr-1.5 inline-block align-[-1px] opacity-70" />}
+              {m.text}
+            </p>
+          </div>
+          {m.role === "assistant" && (m.meaning || onReplay) && (
+            <div className="ml-9 flex max-w-[85%] flex-col items-start gap-1">
+              {open.has(m.id) && m.meaning && <p className="text-pretty text-sm leading-relaxed text-ink-2">{m.meaning}</p>}
+              <div className="flex gap-3 text-xs font-medium text-muted">
+                {m.meaning && <button type="button" onClick={() => flip(m.id)} aria-pressed={open.has(m.id)} className="hover:text-ink">{open.has(m.id) ? "Hide meaning" : "Meaning"}</button>}
+                {onReplay && <button type="button" onClick={() => onReplay(m)} className="inline-flex items-center gap-1 hover:text-ink"><Volume2 size={13} aria-hidden />Play</button>}
+              </div>
+            </div>
+          )}
+          {m.correction && <CorrectionCard c={m.correction} code={code} className="ml-9 mt-0 max-w-[85%]" />}
+        </li>
+      ))}
+    </>
   );
 }
 
@@ -255,7 +368,7 @@ function BuySheet({ open, onClose, credits, onBought }: { open: boolean; onClose
 
   return (
     <Sheet open={open} onClose={close} title="Buy credits">
-      <p className="text-sm text-ink-2">You have <span className="font-mono font-semibold tabular-nums text-ink">{credits.balance}</span> credits. Each text message costs {credits.cost.text}.</p>
+      <p className="text-sm text-ink-2">You have <span className="font-mono font-semibold tabular-nums text-ink">{credits.balance}</span> credits. A typed message costs {credits.cost.text}, and talking costs {credits.cost.minute} a minute (up to {credits.talk.repliesPerMinute} replies).</p>
       {gd !== undefined && <p className="mt-1 text-sm text-ink-2">Your wallet has <span className="font-mono font-semibold tabular-nums text-ink">{gdText(gd)}</span> G$.</p>}
       {done !== null && <Notice tone="success" className="mt-4" title={done > 0 ? `${done} credits added` : "Already added"}>{done > 0 ? "You are ready to keep chatting." : "That payment was counted before, so your balance is up to date."}</Notice>}
       {err && (

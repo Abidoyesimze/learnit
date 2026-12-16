@@ -4,7 +4,7 @@ import { notVerifiedResponse } from "../verifiedGate";
 import { readVerificationCached } from "../identity";
 import { ADDR } from "../chain";
 import { aiConfigured, MAX_CHARS } from "../chatAi";
-import { balanceOf, COST, creditPurchase, grantTrial, parsePacks, PurchaseError, refundStale, TRIAL_CREDITS, treasury } from "../chatCredits";
+import { balanceOf, COST, creditPurchase, grantTrial, parsePacks, PurchaseError, refundStale, TALK, talkMinute, TRIAL_CREDITS, treasury } from "../chatCredits";
 import { db } from "../db";
 
 const noStore = { "cache-control": "no-store" };
@@ -28,6 +28,7 @@ export async function GET(req: Request) {
     const packs = parsePacks();
     return Response.json({
       enabled: aiConfigured(),
+      talk: { repliesPerMinute: TALK.replies, minute: await talkMinute(root) },
       balance: await balanceOf(root),
       cost: COST,
       maxChars: MAX_CHARS,
