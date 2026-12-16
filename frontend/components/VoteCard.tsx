@@ -7,19 +7,16 @@ import { friendlyError } from "@/lib/txErrors";
 import { ApiError, useApi } from "@/lib/useApi";
 import { ADDR, identityAbi } from "@learnit/backend/chain";
 import { flowClaimMessage } from "@learnit/backend/flowClaim";
+import { planBallot, type Ballot } from "@learnit/backend/voteBallot";
 import { Award, Check } from "@/components/icons";
 import { Button, Card, Notice } from "./ui";
 
 // GoodDollar's "GoodBuilders" Flow Council: Celo wallets with voting power there choose how a funding
-// pool gets split among projects. One tap puts all 20 of a new voter's votes behind LearnIt (10 more for
-// a wallet that already gave 10). The button disables itself afterward, checked against the chain so it stays disabled across reloads too.
+// pool gets split among projects. One tap puts every vote a wallet has not placed yet behind LearnIt. Each epoch the council adds 10 votes
+// to voters who used over 80% of theirs, so the button comes back on its own when a new epoch gives a wallet spare votes, and
+// disables itself once they are placed (checked against the chain, so it stays disabled across reloads too). See backend/src/voteBallot.ts.
 const COUNCIL = "0x889e0aADaA3F8B28A794ef70dA147827C620a590";
 const LEARNIT = "0x6dd5bf59F6bc4b2776c6891bF5C54198BFFA14C3";
-const POPUP_VOTES = 10n; // the extra round for a wallet that already voted
-const NEW_VOTES = 20n; // a first vote puts all of epoch 2's 20 votes behind LearnIt at once
-// Epoch 2: the council is the same contract and everyone's voting power went up to 20, so a wallet that voted 10 in epoch 1 has 10 spare.
-// A spare 10 is the offer to add another 10 on top. At 20 votes on LearnIt, or with nothing spare, the wallet is done.
-const MAX_ON_LEARNIT = NEW_VOTES;
 
 const abi = [
   { type: "function", name: "vote", stateMutability: "nonpayable", outputs: [],
@@ -38,9 +35,6 @@ const abi = [
 ] as const;
 
 const ZERO = "0x0000000000000000000000000000000000000000";
-/** needs-claim: GoodDollar verified but no voting rights yet, so one signature claims them. not-verified: nothing to claim with.
- *  all-used: has voting power, but every vote is already on other projects. */
-type Ballot = { kind: "none-to-add" | "top-up" | "already-voted" | "needs-claim" | "not-verified" | "all-used"; votes: { recipient: `0x${string}`; amount: bigint }[] };
 
 /** The next vote() call this wallet should make, computed ahead of the tap so onVote() has nothing
  *  left to read: just one read (not two sequential ones) before the wallet is asked to sign, which
@@ -57,24 +51,11 @@ function useNextBallot() {
         client!.readContract({ address: COUNCIL, abi, functionName: "getVoter", args: [address!] }),
         client!.readContract({ address: COUNCIL, abi, functionName: "getVotes", args: [address!] }),
       ]);
-      const existing = current.find((v) => v.recipient.toLowerCase() === LEARNIT.toLowerCase())?.amount ?? 0n;
-      const others = current.filter((v) => v.recipient.toLowerCase() !== LEARNIT.toLowerCase());
-      const used = others.reduce((s, v) => s + v.amount, 0n);
-      if (existing > 0n) {
-        // Voted before. A top-up needs a spare 10 of voting power and under 20 already on LearnIt; otherwise they are done.
-        const spare = voter.votingPower - used - existing;
-        if (existing >= MAX_ON_LEARNIT || spare < POPUP_VOTES) return { kind: "already-voted", votes: [] };
-        return { kind: "top-up", votes: [...others, { recipient: LEARNIT as `0x${string}`, amount: existing + POPUP_VOTES }] };
-      }
-      if (voter.votingPower === 0n) {
-        // Voting rights come from GoodDollar verification: a verified wallet can claim them with one free signature.
-        const root = await client!.readContract({ address: ADDR.identity, abi: identityAbi, functionName: "getWhitelistedRoot", args: [address!] });
-        return { kind: root !== ZERO ? "needs-claim" : "not-verified", votes: [] };
-      }
-
-      const add = voter.votingPower - used < NEW_VOTES ? voter.votingPower - used : NEW_VOTES;
-      if (add <= 0n) return { kind: "all-used", votes: [] };
-      return { kind: "none-to-add", votes: [...others, { recipient: LEARNIT as `0x${string}`, amount: add }] };
+      // Voting rights come from GoodDollar verification: a verified wallet can claim them with one free signature.
+      const verified = voter.votingPower === 0n
+        ? (await client!.readContract({ address: ADDR.identity, abi: identityAbi, functionName: "getWhitelistedRoot", args: [address!] })) !== ZERO
+        : true;
+      return planBallot({ votingPower: voter.votingPower, current: [...current], learnit: LEARNIT, verified });
     },
   });
 }
