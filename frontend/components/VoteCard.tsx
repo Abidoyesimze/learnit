@@ -90,7 +90,7 @@ export function useVote() {
     if (!ballot) return;
     setResult(null);
     if (ballot.kind === "not-verified") { setResult({ ok: false, message: "Verify with GoodDollar first. Voting rights come with a verified wallet." }); return; }
-    if (ballot.kind === "all-used") { setResult({ ok: false, message: "All of this wallet's votes are already on other projects. Move 10 to LearnIt on Flow State, then vote here." }); return; }
+    if (ballot.kind === "all-used") { setResult({ ok: false, message: "All of this wallet's votes are already on other projects. Move some to LearnIt on Flow State, then vote here." }); return; }
     try {
       let b: Ballot | null = ballot;
       if (ballot.kind === "needs-claim") {
