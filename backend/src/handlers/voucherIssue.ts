@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { requireUser, authFail } from "../auth";
+import { rewardConfig } from "../vouchers";
+import { readVerificationCached } from "../identity";
+import { isVerifiedNow } from "../verifiedGate";
 import { db } from "../db";
 import { issueVoucher, publicVoucher } from "../vouchers";
 import { PASS_ACCURACY } from "../grading";
@@ -20,6 +23,10 @@ export async function POST(req: Request) {
     ]);
     if (existing) return Response.json({ voucher: publicVoucher(existing), reviewPending: false });
     if (flagged) return Response.json({ voucher: null, reviewPending: true });
+
+    // Free lessons: someone who has not verified earned this G$ but cannot claim it yet. Say so, and the voucher is issued once they verify.
+    const ver = await readVerificationCached(user.wallet as `0x${string}`);
+    if (attempt.kind === "lesson" && (!isVerifiedNow(ver) || !ver.root)) return Response.json({ voucher: null, reviewPending: false, locked: { amount: rewardConfig().lesson.toString() } });
 
     const firstCheckpointPass = attempt.kind === "checkpoint"
       ? !(await db.lessonAttempt.findFirst({ where: { userId: user.id, lessonId: attempt.lessonId, kind: "checkpoint", passed: true, createdAt: { lt: attempt.createdAt } } }))

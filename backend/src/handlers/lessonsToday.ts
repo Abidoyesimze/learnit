@@ -5,6 +5,7 @@ import { freezeNotice } from "../streak";
 import { getLives } from "../lives";
 import { COURSES } from "../lessons";
 import type { Lang } from "../content/schema";
+import { freeLessonLimit } from "../freeLessons";
 
 type State = "passed" | "next" | "locked";
 
@@ -18,6 +19,7 @@ export async function GET(req: Request) {
       getLives(user.id),
     ]);
     const passedSet = new Set(passed.map((p) => p.lessonId));
+    const lessonsDone = new Set(passed.filter((p) => !p.lessonId.endsWith("-cp")).map((p) => p.lessonId)).size;
     const course = (user.course === "es" ? "es" : "fr") as Lang;
 
     // The path is one straight line: each lesson opens when the one before it is passed, and a unit opens
@@ -52,6 +54,8 @@ export async function GET(req: Request) {
     return Response.json({
       course, level: units.find((u) => u.n === currentUnit)?.level ?? "A0", units, currentUnit, nextLessonId,
       streak: st.streak, todayDone: st.todayDone, freezesRemaining: st.freezesRemaining, freeze, lives,
+      // For people who have not verified: how many different lessons they have passed, and how many they may pass before verifying.
+      freeLessons: freeLessonLimit(), lessonsDone,
     });
   } catch (e) { return authFail(e); }
 }

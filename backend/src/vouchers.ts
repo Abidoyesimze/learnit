@@ -6,6 +6,8 @@ import { db } from "./db";
 import { publicClient, readVerificationCached as readVerification } from "./identity";
 import { ADDR, CHAIN_ID } from "./chain";
 import { rewardsPoolAbi } from "./abis";
+import { PASS_ACCURACY } from "./grading";
+import { freeLessonLimit, freeRewardAttempts } from "./freeLessons";
 
 const g = (name: string, d: string) => parseUnits(process.env[name] || d, 18);
 export const rewardConfig = () => {
@@ -161,4 +163,28 @@ export async function refreshVouchers(root: string) {
     live.push(v);
   }
   return live;
+}
+
+/**
+ * Someone who took free lessons before verifying earned G$ they could not claim. When they have verified, their vouchers are issued here, so the
+ * 7 day expiry starts now and nothing runs out while they decide. Safe to call again: an attempt that already has a voucher, or is held for review, is skipped.
+ */
+export async function issueFreeLessonVouchers(user: User) {
+  const limit = freeLessonLimit();
+  if (limit <= 0) return 0;
+  const passed = await db.lessonAttempt.findMany({ where: { userId: user.id, kind: "lesson", passed: true }, orderBy: { createdAt: "asc" }, select: { id: true, lessonId: true, kind: true, localDate: true, score: true } });
+  const free = freeRewardAttempts(passed, limit, PASS_ACCURACY);
+  if (!free.length) return 0;
+  const ids = free.map((a) => a.id);
+  const [have, held] = await Promise.all([
+    db.voucher.findMany({ where: { sourceId: { in: ids } }, select: { sourceId: true } }),
+    db.abuseFlag.findMany({ where: { attemptId: { in: ids } }, select: { attemptId: true } }),
+  ]);
+  const skip = new Set([...have.map((v) => v.sourceId), ...held.map((h) => h.attemptId)]);
+  let issued = 0;
+  for (const a of free) {
+    if (skip.has(a.id)) continue;
+    try { if (await issueVoucher(user, { id: a.id, lessonId: a.lessonId, kind: a.kind, localDate: a.localDate }, false)) issued++; } catch (e) { console.error("free lesson voucher", e); }
+  }
+  return issued;
 }
