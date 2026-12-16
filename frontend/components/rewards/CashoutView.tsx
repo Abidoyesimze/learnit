@@ -36,7 +36,7 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
       <PageHeader title="Cash out" action={<RewardsTabs />} />
 
       <div className="mt-8 grid gap-10">
-        <section aria-label="Your balance" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white sm:px-9 sm:py-9">
+        <section aria-label="Your balance" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 [&_:focus-visible]:outline-white">
           <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <p className="text-sm font-medium text-white/70">Your balance</p>
@@ -47,7 +47,7 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
                   {compactG(balance)}<span className="text-xl font-medium tracking-normal text-white/60 sm:text-2xl">G$</span>
                 </p>
               ) : (
-                <p className="mt-3 text-[15px] text-white/70">Balance unavailable.</p>
+                <p className="mt-3 text-base text-white/70">Balance unavailable.</p>
               )}
               {!tooLow && naira !== null && <p className="mt-4 font-mono text-lg tabular-nums text-white/80">≈ ₦{naira.toLocaleString()}</p>}
             </div>
@@ -76,10 +76,10 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
             <h2 className="font-display text-2xl text-ink">Recent</h2>
             <ul className="-mx-3 mt-4 grid gap-1">
               {history.map((c) => (
-                <li key={c.id} className="flex items-center justify-between gap-4 rounded-input px-3 py-3 transition-colors duration-200 hover:bg-sunken/60">
+                <li key={c.id} className="flex items-center justify-between gap-4 rounded-input px-3 py-3">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 font-mono text-[15px] font-semibold tabular-nums text-ink"><GMark size={18} />{fmtGD(c.amountG)}<span className="font-sans text-muted" aria-hidden>→</span><span className="sr-only"> paid out as </span>₦{c.receive.naira.toLocaleString()}</p>
-                    <p className="mt-0.5 text-[13px] text-muted">{new Date(c.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
+                    <p className="flex items-center gap-2 font-mono text-base font-semibold tabular-nums text-ink"><GMark size={18} />{fmtGD(c.amountG)}<span className="font-sans text-muted" aria-hidden>→</span><span className="sr-only"> paid out as </span>₦{c.receive.naira.toLocaleString()}</p>
+                    <p className="mt-0.5 text-sm text-muted">{new Date(c.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p>
                   </div>
                   <Badge tone={STATUS_TONE[c.status as keyof typeof STATUS_TONE] ?? "outline"}>{STATUS_LABEL[c.status] ?? c.status}</Badge>
                 </li>
@@ -88,7 +88,7 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
           </section>
         )}
 
-        <p className="px-1 text-[13px] text-muted">Bank details go to GoodCash, not LearnIt.</p>
+        <p className="px-1 text-sm text-muted">Bank details go to GoodCash, not LearnIt.</p>
       </div>
     </AppShell>
   );

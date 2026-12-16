@@ -88,6 +88,8 @@ export function Home() {
 }
 
 function ContinueCard({ t, course, verified }: { t: Today; course: string; verified: boolean }) {
+  const freeLeft = verified ? 0 : Math.max(0, t.freeLessons - t.lessonsDone); // free lessons left before the face check
+  const canLearn = verified || freeLeft > 0;
   const lang = langOf(course);
   const unit = t.units.find((u) => u.n === t.currentUnit) ?? t.units[0];
   const lives = useProjectedLives(t.lives) ?? t.lives;
@@ -119,8 +121,8 @@ function ContinueCard({ t, course, verified }: { t: Today; course: string; verif
         </div>
 
         <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          {!verified
-            ? <p className="text-[15px] text-ink-2">Verify with GoodDollar to start.</p>
+          {!canLearn
+            ? <p className="text-[15px] text-ink-2">You have used your free lessons. Verify with GoodDollar to keep learning and earn G$.</p>
             : lives.lives === 0
             ? <p className="text-[15px] text-ink-2">Out of lives. Next in <span className="tabular font-medium text-ink">{fmtWait(wait)}</span>.</p>
             : allDone

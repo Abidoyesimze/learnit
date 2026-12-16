@@ -1,5 +1,5 @@
 import { requireUser, authFail } from "../auth";
-import { notVerifiedResponse } from "../verifiedGate";
+import { lessonAccessResponse } from "../verifiedGate";
 import { issueStart } from "../token";
 import { findLesson, lessonExercises, toPublic } from "../lessons";
 import { getLives } from "../lives";
@@ -7,7 +7,7 @@ import { getLives } from "../lives";
 export async function GET(req: Request, { params }: { params: { id: string } }) {
   try {
     const user = await requireUser(req);
-    const blocked = await notVerifiedResponse(user);
+    const blocked = await lessonAccessResponse(user);
     if (blocked) return blocked;
     const hit = findLesson(params.id);
     if (!hit) return Response.json({ error: "Not found" }, { status: 404 });

@@ -16,6 +16,7 @@ import { fmtGD } from "@learnit/backend/format";
 import { LessonSkeleton } from "./Skeletons";
 import { StakePrompt } from "./StakePrompt";
 import { ReminderPrompt } from "./ReminderPrompt";
+import { useMe } from "@/lib/useMe";
 import { GoalReminder } from "./GoalReminder";
 import { GoalPrompt } from "./GoalPrompt";
 import { VerifyCard } from "./VerifyCard";
@@ -178,7 +179,7 @@ export function LessonPlayer({ id, onDone }: { id: string; onDone?: (r: Result) 
   if (gate) return <OutOfLives info={gate} onReady={reset} />;
   if (needVerify) return (
     <main className="mx-auto grid min-h-[100dvh] max-w-md content-center gap-4 px-5 py-8">
-      <Notice tone="info" title="Verify to take lessons">A quick face check proves you are one real person. Lessons open as soon as it is done.</Notice>
+      <Notice tone="info" title="Verify to keep learning">You have used your free lessons. A quick face check proves you are one real person. Lessons, and the G$ you have already earned, open as soon as it is done.</Notice>
       <VerifyCard />
       <ButtonLink href="/home" variant="ghost" size="md">Back to home</ButtonLink>
     </main>
@@ -488,14 +489,16 @@ const fmtTime = (s: number) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(Math.
 function Results({ r, id }: { r: Result; id: string }) {
   const api = useApi();
   const reduce = !!useReducedMotion();
+  const { data: me } = useMe();
   const [voucher, setVoucher] = useState<{ amount: string } | null>(null);
+  const [locked, setLocked] = useState<{ amount: string } | null>(null); // earned during the free lessons, claimable once they verify
   const [pending, setPending] = useState(r.voucherPending);
   const [review, setReview] = useState(r.reviewPending);
   useEffect(() => {
     if (!r.voucherPending) return;
     let dead = false;
-    api<{ voucher: { amount: string } | null; reviewPending: boolean }>("/api/vouchers/issue", { method: "POST", body: JSON.stringify({ attemptId: r.attemptId }) })
-      .then((x) => { if (!dead) { setVoucher(x.voucher); setReview(x.reviewPending); } })
+    api<{ voucher: { amount: string } | null; reviewPending: boolean; locked?: { amount: string } }>("/api/vouchers/issue", { method: "POST", body: JSON.stringify({ attemptId: r.attemptId }) })
+      .then((x) => { if (!dead) { setVoucher(x.voucher); setReview(x.reviewPending); setLocked(x.locked ?? null); } })
       .catch(() => {})
       .finally(() => { if (!dead) setPending(false); });
     return () => { dead = true; };
@@ -586,6 +589,13 @@ function Results({ r, id }: { r: Result; id: string }) {
                 <span className="flex items-center gap-2.5"><span className="grid h-7 w-7 place-items-center rounded-full bg-sage-600 text-[10px] font-semibold text-white">G$</span>You earned {fmtGD(voucher.amount)} G$</span>
                 <span className="flex items-center gap-1 text-sm">Claim <ArrowRight size={15} aria-hidden /></span>
               </ButtonLink>
+            )}
+            {me && !me.verified && !isCheckpoint(id) && (
+              <section aria-label="Verify to earn" className="rounded-card border border-coral-100 bg-coral-50 p-4 text-left">
+                <p className="text-sm font-semibold text-ink">{locked ? `You earned ${fmtGD(locked.amount)} G$` : "Verify to earn G$"}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-ink-2">{locked ? "It is waiting for you. Verify with GoodDollar and it is yours to claim." : "Verify with GoodDollar and your lessons start paying G$."}</p>
+                <ButtonLink href="/home" size="md" block className="mt-3">Verify to earn</ButtonLink>
+              </section>
             )}
             {r.passed && <GoalPrompt />}
             {r.passed && !review && <StakePrompt />}

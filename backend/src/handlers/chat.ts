@@ -4,6 +4,8 @@ import { notVerifiedResponse } from "../verifiedGate";
 import { readVerificationCached } from "../identity";
 import { aiConfigured, AiError, MAX_CHARS, partnerReply } from "../chatAi";
 import { recordUsage } from "../chatUsage";
+import { db } from "../db";
+import { localDate } from "../streak";
 import { balanceOf, COST, NoCredits, refund, refundStale, settle, spend, talk, untalk } from "../chatCredits";
 
 const Body = z.object({
@@ -44,6 +46,9 @@ export async function POST(req: Request) {
       await spent;
       // If this write fails the reply still goes out, and refundStale later returns the credit: the learner never loses out.
       if (charged) await settle(id).catch((e) => console.error("chat: settle failed", e));
+      // A chat message keeps the streak going, the same as a lesson does.
+      await db.streakDay.createMany({ data: [{ userId: user.id, date: localDate(new Date(), user.timezone) }], skipDuplicates: true })
+        .catch((e) => console.error("chat: streak day failed", e));
       return Response.json({ ...out, balance: await balanceOf(root), ...(minute && { minute }) });
     } catch (e) {
       await spent; // tokens are billed even when the answer was unusable
