@@ -14,24 +14,26 @@ import { cn } from "@/lib/cn";
 type Variant = "primary" | "secondary" | "outline" | "ghost" | "subtle" | "inverse";
 type Size = "sm" | "md" | "lg";
 
+/* Buttons are raised (3D): a solid lower edge that the button presses into when tapped. Primary is brand coral, the one action on a
+   screen; secondary is navy. Green is kept for the Today card, success and progress, not buttons, so the app reads as LearnIt, not a copy of another app. */
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-coral-600 text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_1px_2px_rgb(15_23_42/0.12)] hover:bg-coral-700 disabled:bg-line-strong disabled:text-ink-2/70 disabled:opacity-100 disabled:shadow-none",
-  secondary: "bg-ink text-white hover:bg-[#1e293b] disabled:bg-line-strong disabled:text-ink-2/70 disabled:opacity-100",
-  outline: "border border-control bg-surface text-ink hover:border-ink/40 hover:bg-canvas",
+  primary: "bg-coral-600 text-white shadow-[0_4px_0_#8f3f2c] hover:bg-coral-700 active:translate-y-[3px] active:shadow-[0_1px_0_#8f3f2c] disabled:bg-line-strong disabled:text-ink-2/70 disabled:opacity-100 disabled:shadow-none",
+  secondary: "bg-ink text-white shadow-[0_4px_0_rgb(0_0_0/0.35)] hover:bg-[#1e293b] active:translate-y-[3px] active:shadow-[0_1px_0_rgb(0_0_0/0.35)] disabled:bg-line-strong disabled:text-ink-2/70 disabled:opacity-100 disabled:shadow-none",
+  outline: "bg-surface text-ink shadow-[inset_0_0_0_1.5px_var(--line-strong),0_4px_0_var(--raise)] hover:bg-canvas active:translate-y-[3px] active:shadow-[inset_0_0_0_1.5px_var(--line-strong),0_1px_0_var(--raise)]",
   ghost: "text-ink-2 hover:bg-sunken hover:text-ink",
   subtle: "bg-sage-50 text-sage-700 hover:bg-sage-100",
-  inverse: "bg-white text-ink hover:bg-white/90",
+  inverse: "bg-white text-ink shadow-[0_4px_0_#c8cfda] hover:bg-white/95 active:translate-y-[3px] active:shadow-[0_1px_0_#c8cfda]",
 };
 const SIZE: Record<Size, string> = {
-  sm: "h-9 gap-1.5 px-3.5 text-sm",
+  sm: "h-10 gap-1.5 px-4 text-sm rounded-[14px]",
   md: "h-11 gap-2 px-5 text-[15px]",
   lg: "h-[52px] gap-2 px-6 text-base",
 };
 
 export function buttonClass({ variant = "primary", size = "md", block = false, className }: { variant?: Variant; size?: Size; block?: boolean; className?: string } = {}) {
   return cn(
-    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-btn font-semibold tracking-[-0.01em] transition duration-100 ease-soft",
-    "active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45",
+    "inline-flex select-none items-center justify-center whitespace-nowrap rounded-btn font-bold tracking-[-0.01em] transition-[transform,box-shadow,background-color,filter] duration-100 ease-soft",
+    "motion-reduce:active:translate-y-0 disabled:pointer-events-none disabled:opacity-45",
     VARIANT[variant], SIZE[size], block && "w-full", className,
   );
 }

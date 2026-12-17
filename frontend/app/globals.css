@@ -34,6 +34,38 @@
 
   --danger: #b3412f;
   --focus: #0f172a;
+
+  /* The one action on a screen: a fresh green with a darker lower edge, so buttons read as raised (3D). White on it is 4.96:1. */
+  --action: #23803f;
+  --action-edge: #17602f;
+  --on-action: #ffffff;
+  --raise: #d6cfc2;       /* the lower edge of raised neutral surfaces (outline buttons, chips, selected tabs) */
+}
+
+/* Dark theme tokens. Prepared, not switched on yet: set data-theme="dark" on <html> to use them. Every text pair is checked against WCAG AA. */
+:root[data-theme="dark"] {
+  --canvas: #11151b;
+  --surface: #19202a;
+  --sunken: #222a35;
+  --ink: #f3f0e9;
+  --ink-2: #cbd3dd;
+  --muted: #9aa5b4;
+  --line: #2a3340;
+  --line-strong: #384352;
+  --control: #6b7686;
+  --sage-50: #1c2a22;
+  --sage-100: #253a2d;
+  --sage-500: #7fa88c;
+  --sage-600: #8fb79b;
+  --sage-700: #a9cdb4;
+  --coral-50: #3a231c;
+  --coral-500: #e08a6f;
+  --coral-700: #f0a68f;
+  --focus: #f3f0e9;
+  --action: #4cc16f;
+  --action-edge: #2c8a49;
+  --on-action: #0b2415;
+  --raise: #384352;
 }
 
 html { background: var(--canvas); color: var(--ink); overflow-x: clip; }
