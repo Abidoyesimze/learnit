@@ -11,7 +11,7 @@ import { PartnerAvatar } from "@/components/PartnerAvatar";
 import { VerifyCard } from "@/components/VerifyCard";
 import { cn } from "@/lib/cn";
 import type { ChatMessage, ChatReply, Credits } from "@/lib/chat";
-import { CorrectionCard, TalkView, type LiveMinute } from "@/components/chat/TalkView";
+import { CorrectionCard, TalkView, type LiveMinute, type SendResult } from "@/components/chat/TalkView";
 import { hasVoice, say, stopSpeech } from "@/lib/speech";
 import { useAuthGate } from "@/components/useAuthGate";
 import { useMe } from "@/lib/useMe";
@@ -103,7 +103,8 @@ export default function Chat() {
     const t = window.setTimeout(check, 1500); // the voice list loads late in some browsers
     return () => clearTimeout(t);
   }, [code]);
-  async function play(m: ChatMessage) {
+  /** Speaks a reply with the device's voice. Resolves when it finished or was stopped. */
+  async function play(m: ChatMessage): Promise<void> {
     setSpeaking(true);
     try { if (!(await say(m.text, SPEECH_LANG[code])) && !hasVoice(SPEECH_LANG[code])) setNoVoice(true); } finally { setSpeaking(false); }
   }
@@ -142,8 +143,8 @@ export default function Chat() {
     } finally { setSending(false); }
   }
 
-  /** One spoken turn, already turned into text by the browser. Paid by the minute. Resolves an error to show, or null when the reply came back (and starts speaking it). */
-  async function sendSpoken(text: string): Promise<string | null> {
+  /** One spoken turn, already turned into text by the browser. Paid by the minute. The Talk screen speaks the reply it resolves. */
+  async function sendSpoken(text: string): Promise<SendResult> {
     const mine: ChatMessage = { id: newId(), role: "user", text: text.slice(0, maxChars), voice: true };
     const next = [...messages, mine];
     setMessages(next);
@@ -153,13 +154,12 @@ export default function Chat() {
       setMessages((m) => [...m.map((x) => (x.id === mine.id ? { ...x, correction: r.correction } : x)), reply]);
       setBalance(r.balance);
       if (r.minute) setMinute({ endsAt: Date.now() + r.minute.msLeft, left: r.minute.left });
-      if (!noVoice) void play(reply);
-      return null;
+      return { reply };
     } catch (e) {
       setMessages((m) => m.filter((x) => x.id !== mine.id));
       if (e instanceof ApiError && typeof e.body.balance === "number") setBalance(e.body.balance);
-      if (e instanceof ApiError && e.body.code === "no-credits") { setMinute(null); setBuyOpen(true); return null; }
-      return e instanceof ApiError && e.status < 500 ? e.message : "Your partner could not answer just now. Nothing was charged, so try again.";
+      if (e instanceof ApiError && e.body.code === "no-credits") { setMinute(null); setBuyOpen(true); return {}; }
+      return { error: e instanceof ApiError && e.status < 500 ? e.message : "Your partner could not answer just now. Nothing was charged, so tap the mic to try again." };
     }
   }
 
@@ -208,7 +208,7 @@ export default function Chat() {
         {mode === "talk" ? (
           <TalkView messages={messages} code={code} speechLang={SPEECH_LANG[code]} partner="Joe" minuteCost={minuteCost}
             repliesPerMinute={credits.data?.talk.repliesPerMinute ?? 4} minute={minute} noVoice={noVoice}
-            outOfCredits={outOfCredits} speaking={speaking} onSend={sendSpoken} onReplay={(m) => void play(m)} onStopSpeaking={stopPlaying}
+            outOfCredits={outOfCredits} speaking={speaking} onSend={sendSpoken} onReplay={play} onStopSpeaking={stopPlaying}
             onTranscript={() => setTranscriptOpen(true)} onType={() => choose("text")} onBuy={() => setBuyOpen(true)} />
         ) : (
           <>

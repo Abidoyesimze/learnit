@@ -26,11 +26,17 @@ export const canListen = () => ctor() !== null;
 
 export type ListenError = "denied" | "unsupported" | "network" | "no-mic" | "failed";
 
+/** How long a pause after some words ends the turn. Long enough for a beginner to look for the next word. */
+const SILENCE_MS = 1300;
+/** How long to wait for any words before giving up on the turn. */
+const QUIET_SECONDS = 10;
+
 /**
- * Listens for one turn. `heard` is the live caption while the learner speaks. The turn ends when they tap stop(), when the
- * browser hears them pause, or at `maxSeconds`; then `onDone` gets everything heard ("" when nothing was). cancel() ends it with
- * no onDone.
+ * Listens for one turn. `heard` is the live caption while the learner speaks. The turn ends on its own once they stop talking
+ * (`silenceMs` of quiet after some words), after `quietSeconds` with no words at all, at `maxSeconds`, or when they tap stop().
+ * Then `onDone` gets everything heard ("" when nothing was). cancel() ends it with no onDone.
  */
+
 export function useListener({ lang, maxSeconds, onDone, onError }: { lang: string; maxSeconds: number; onDone: (text: string) => void; onError: (e: ListenError) => void }) {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
@@ -41,6 +47,7 @@ export function useListener({ lang, maxSeconds, onDone, onError }: { lang: strin
   const cancelled = useRef(false);
   const failed = useRef(false);
   const timer = useRef<number>(0);
+  const silence = useRef<number>(0);
   const cb = useRef({ onDone, onError });
   cb.current = { onDone, onError };
 
@@ -61,7 +68,11 @@ export function useListener({ lang, maxSeconds, onDone, onError }: { lang: strin
         if (res.isFinal) fin += res[0].transcript + " "; else mid += res[0].transcript + " ";
       }
       finals.current = fin; interim.current = mid;
-      setHeard((fin + mid).replace(/\s+/g, " ").trim());
+      const text = (fin + mid).replace(/\s+/g, " ").trim();
+      setHeard(text);
+      // Words keep coming in while they talk; a pause with no new words means they finished.
+      clearTimeout(silence.current);
+      if (text) silence.current = window.setTimeout(() => rec.current?.stop(), SILENCE_MS);
     };
     r.onerror = (e) => {
       if (e.error === "aborted" || e.error === "no-speech") return; // ended by us, or silence: onend handles both
@@ -71,6 +82,7 @@ export function useListener({ lang, maxSeconds, onDone, onError }: { lang: strin
     };
     r.onend = () => {
       clearInterval(timer.current);
+      clearTimeout(silence.current);
       rec.current = null;
       setListening(false); setSeconds(0);
       // Some browsers end before marking the last words final: keep them.
@@ -85,7 +97,7 @@ export function useListener({ lang, maxSeconds, onDone, onError }: { lang: strin
     timer.current = window.setInterval(() => {
       const s = Math.floor((Date.now() - began) / 1000);
       setSeconds(s);
-      if (s >= maxSeconds) rec.current?.stop();
+      if (s >= maxSeconds || (s >= QUIET_SECONDS && !finals.current.trim() && !interim.current.trim())) rec.current?.stop();
     }, 250);
   }, [lang, maxSeconds]);
 
@@ -95,7 +107,7 @@ export function useListener({ lang, maxSeconds, onDone, onError }: { lang: strin
   /** Throw the turn away. */
   const cancel = useCallback(() => { cancelled.current = true; rec.current?.abort(); }, []);
 
-  useEffect(() => () => { cancelled.current = true; rec.current?.abort(); clearInterval(timer.current); }, []);
+  useEffect(() => () => { cancelled.current = true; rec.current?.abort(); clearInterval(timer.current); clearTimeout(silence.current); }, []);
 
   return { listening, heard, seconds, start, stop, cancel };
 }
