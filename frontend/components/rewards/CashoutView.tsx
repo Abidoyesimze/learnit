@@ -1,4 +1,5 @@
 "use client";
+import { Coin3D } from "@/components/art/Objects";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/AppShell";
 import { RewardsTabs } from "@/components/RewardsTabs";
@@ -36,7 +37,8 @@ export function CashoutView({ balance, loading, minWei, naira, action, history }
       <PageHeader title="Cash out" action={<RewardsTabs />} />
 
       <div className="mt-8 grid gap-10">
-        <section aria-label="Your balance" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 [&_:focus-visible]:outline-white">
+        <section aria-label="Your balance" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white shadow-[0_6px_0_#050913] sm:px-9 sm:py-9 [&_:focus-visible]:outline-white">
+          <Coin3D size={44} className="pointer-events-none absolute right-4 top-4 sm:right-8 sm:top-7 sm:h-14 sm:w-14" />
           <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <p className="text-sm font-medium text-white/70">Your balance</p>

@@ -1,5 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
+import { Book3D, Coin3D, Star3D, Trophy3D } from "@/components/art/Objects";
 import { useState } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, Clock, Gift, Trophy, XCircle } from "@/components/icons";
 import { fmtGD } from "@learnit/backend/format";
@@ -16,6 +17,9 @@ export type Step = null | "checking" | "wallet" | "confirming";
 export type VoucherState = "ready" | "expired" | "claimed";
 
 export const STEP_LABEL: Record<Exclude<Step, null>, string> = { checking: "Checking…", wallet: "Confirm in your wallet", confirming: "Waiting for confirmation" };
+
+/** A small 3D object for each kind of reward, so the list reads at a glance. */
+const ART: Record<string, ReactNode> = { lesson: <Book3D size={44} />, checkpoint: <Trophy3D size={44} />, league: <Star3D size={44} />, welcome: <Coin3D size={44} /> };
 
 const REASON: Record<string, { label: string; Icon: typeof BookOpen }> = {
   lesson: { label: "Lesson passed", Icon: BookOpen },
@@ -76,9 +80,7 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
     const StateIcon = st === "claimed" ? CheckCircle2 : st === "expired" ? XCircle : Clock;
     return (
       <li key={v.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-input px-3 py-3 sm:flex-nowrap">
-        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-input", st === "ready" ? "bg-sage-50 text-sage-700" : "bg-sunken text-muted")}>
-          <reason.Icon size={19} strokeWidth={1.85} aria-hidden />
-        </span>
+        <span className={cn("shrink-0", st !== "ready" && "opacity-50 grayscale")}>{ART[v.reason] ?? <Coin3D size={44} />}</span>
         <div className="min-w-0 flex-1">
           <p className={cn("text-base font-semibold", st === "ready" ? "text-ink" : "text-ink-2")}>{reason.label}</p>
           <p className={cn("mt-0.5 flex items-center gap-1.5 text-sm", soon ? "font-medium text-coral-700" : "text-muted")}>
@@ -116,7 +118,7 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
         {daily && <h2 className="-mb-2 mt-2 text-[13px] font-semibold text-muted">From lessons</h2>}
         {/* Something to claim: one number, one button. Nothing to claim: no big empty panel, just the next step. */}
         {ready.length > 0 ? (
-          <section aria-label="Ready to claim" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 [&_:focus-visible]:outline-white">
+          <section aria-label="Ready to claim" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white shadow-[0_6px_0_#050913] sm:px-9 sm:py-9 [&_:focus-visible]:outline-white">
             <div className="flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
                 <p className="text-sm font-medium text-white/70">Ready to claim</p>

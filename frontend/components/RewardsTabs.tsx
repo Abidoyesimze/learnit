@@ -19,7 +19,7 @@ export function RewardsTabs() {
         return (
           <Link key={href} href={href} aria-current={on ? "page" : undefined}
             className={cn("inline-flex flex-1 items-center justify-center gap-2 rounded-[9px] px-4 py-2.5 text-sm font-medium transition duration-200 sm:flex-none sm:py-2",
-              on ? "bg-surface text-ink shadow-card ring-1 ring-line" : "text-muted hover:text-ink")}>
+              on ? "bg-surface font-bold text-ink shadow-[0_3px_0_var(--raise)] ring-1 ring-line" : "text-muted hover:text-ink")}>
             <Icon size={16} strokeWidth={2} aria-hidden />{label}
           </Link>
         );

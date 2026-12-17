@@ -1,4 +1,5 @@
 "use client";
+import { Flame3D } from "@/components/art/Objects";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
@@ -39,6 +40,8 @@ function parseAmount(v: string): bigint | null {
   try { return parseUnits(v.trim(), 18); } catch { return null; }
 }
 
+const TITLE = <span className="inline-flex items-center gap-3"><Flame3D size={40} />Streak challenge</span>;
+
 export default function Stake() {
   const ok = useAuthGate();
   const api = useApi();
@@ -68,7 +71,7 @@ export default function Stake() {
 
   if (!data && isError) return (
     <AppShell>
-      <PageHeader eyebrow="Rewards and staking" title="Streak challenge" action={<RewardsTabs />} />
+      <PageHeader title={TITLE} action={<RewardsTabs />} />
       <Notice tone="warning" className="mt-6" title="We could not load your challenges"
         action={<Button variant="outline" size="sm" loading={isFetching} onClick={() => void refetch()}>Try again</Button>}>
         Your stake is safe. This is a loading problem, not a problem with your account.
@@ -217,7 +220,7 @@ export default function Stake() {
 
   return (
     <AppShell>
-      <PageHeader eyebrow="Rewards and staking" title="Streak challenge" description={`Finish ${days} days and get your stake back. Miss a day and you lose it.`} action={<RewardsTabs />} />
+      <PageHeader title={TITLE} description={`Finish ${days} days and get your stake back. Miss a day and you lose it.`} action={<RewardsTabs />} />
 
       {isPaused && <Notice tone="paused" className="mt-6" title="Staking is paused">You cannot add a new stake for now. Stakes you have already made are not affected.</Notice>}
 
@@ -254,7 +257,7 @@ export default function Stake() {
                 const on = c?.id === x.id;
                 return (
                   <button key={L} type="button" role="radio" aria-checked={on} onClick={() => setPick(L)}
-                    className={cn("rounded-card border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15", on ? "border-ink bg-surface shadow-card" : "border-line bg-sunken hover:border-line-strong")}>
+                    className={cn("rounded-card bg-surface px-3 py-3 text-left transition-[transform,box-shadow] duration-100 active:translate-y-[3px] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15", on ? "shadow-[inset_0_0_0_2px_var(--ink),0_4px_0_var(--ink)]" : "shadow-[inset_0_0_0_1.5px_var(--line-strong),0_4px_0_var(--raise)] hover:bg-canvas")}>
                     <span className="block text-[15px] font-semibold text-ink">{L} days</span>
                     <span className="block text-xs text-muted">{x.bonusBps > 0 ? `${x.bonusBps / 100}% bonus` : "No bonus"}</span>
                   </button>
