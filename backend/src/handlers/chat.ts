@@ -5,6 +5,7 @@ import { readVerificationCached } from "../identity";
 import { aiConfigured, AiError, MAX_CHARS, partnerReply } from "../chatAi";
 import { recordUsage } from "../chatUsage";
 import { db } from "../db";
+import { saveExchange } from "../chatHistory";
 import { localDate } from "../streak";
 import { balanceOf, COST, NoCredits, refund, refundStale, settle, spend, talk, untalk } from "../chatCredits";
 
@@ -49,6 +50,9 @@ export async function POST(req: Request) {
       // A chat message keeps the streak going, the same as a lesson does.
       await db.streakDay.createMany({ data: [{ userId: user.id, date: localDate(new Date(), user.timezone) }], skipDuplicates: true })
         .catch((e) => console.error("chat: streak day failed", e));
+      // Keep the exchange so the conversation is still there tomorrow. The reply is already paid for, so a failure here only costs the saved copy.
+      await saveExchange(user.id, user.course === "es" ? "es" : "fr", last.text, spoken, out)
+        .catch((e) => console.error("chat: save failed", e));
       return Response.json({ ...out, balance: await balanceOf(root), ...(minute && { minute }) });
     } catch (e) {
       await spent; // tokens are billed even when the answer was unusable

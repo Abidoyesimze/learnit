@@ -61,14 +61,22 @@ export default function Chat() {
   // Talking uses the browser's own speech recognition and voices, so it is open whenever chat is.
   const voiceOn = live;
 
-  // The conversation lives in this tab only, kept per language so a refresh does not lose it.
+  // The conversation is saved on the server (the last 30 days), so it is still there after closing the tab or on another device.
+  // This tab also keeps a copy per language, which is used if the saved one cannot be loaded.
   const storeKey = `learnit:chat:${code}`;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const history = useQuery({ queryKey: ["chat-history", code], enabled: ok, queryFn: () => api<{ messages: ChatMessage[] }>(`/api/chat/history?lang=${code}`), staleTime: 0, gcTime: 0, retry: 1 });
+  const loadedFor = useRef<string | null>(null);
   useEffect(() => {
+    if (!ok || loadedFor.current === code || history.isPending) return;
+    loadedFor.current = code;
+    const opener: ChatMessage = { id: "opener", role: "assistant", text: OPENER[code], meaning: OPENER_MEANING };
+    const server = history.data?.messages ?? [];
+    if (server.length) { setMessages([opener, ...server]); return; }
     let saved: ChatMessage[] | null = null;
     try { saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "null"); } catch { /* start fresh */ }
-    setMessages(saved?.length ? saved : [{ id: "opener", role: "assistant", text: OPENER[code], meaning: OPENER_MEANING }]);
-  }, [storeKey, code]);
+    setMessages(saved?.length ? saved : [opener]);
+  }, [ok, code, history.isPending, history.data, storeKey]);
   useEffect(() => { if (messages.length) sessionStorage.setItem(storeKey, JSON.stringify(messages)); }, [messages, storeKey]);
 
   // Talk (voice first, like a call) or Text. Talk is the default once voice is open; the last choice is remembered.
@@ -113,7 +121,6 @@ export default function Chat() {
   const maxChars = credits.data?.maxChars ?? 500;
   const outOfCredits = live && (mode === "talk" ? !minuteRunning && balance < minuteCost : balance < cost);
   const setBalance = (b: number) => qc.setQueryData<Credits>(["chat-credits"], (c) => (c ? { ...c, balance: b } : c));
-  const history = () => messages.map(({ role, text }) => ({ role, text }));
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -159,6 +166,7 @@ export default function Chat() {
   function restart() {
     stopPlaying();
     sessionStorage.removeItem(storeKey);
+    void api(`/api/chat/history?lang=${code}`, { method: "DELETE" }).catch(() => {}); // the saved copy goes too
     setMessages([{ id: "opener", role: "assistant", text: OPENER[code], meaning: OPENER_MEANING }]); setErr(null);
   }
 

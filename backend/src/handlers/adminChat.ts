@@ -1,6 +1,7 @@
 import { db } from "../db";
 import { adminFail, requireAdmin } from "../adminAuth";
 import { costUsd } from "../chatUsage";
+import { purchaseStats, type PurchaseStats } from "../chatPurchases";
 
 /** Real token use and cost from the usage log. Null until the chat_usage table exists and a reply has been logged. */
 export type ChatCost = {
@@ -12,6 +13,8 @@ export type ChatCost = {
 
 export type AdminChat = {
   cost: ChatCost | null;
+  /** Actual G$ spent on credit packs, accumulated, from the purchase records. */
+  spent: PurchaseStats;
   generatedAt: string;
   /** The last 30 days, oldest first. `messages` counts credits spent, `people` the different people who spent one. */
   days: { date: string; messages: number; people: number }[];
@@ -48,7 +51,7 @@ export async function GET(req: Request) {
       db.creditEntry.groupBy({ by: ["reason"], _count: { _all: true } }),
       db.creditEntry.findMany({ where: { reason: { in: ["message", "minute"] } }, distinct: ["root"], select: { root: true } }),
       db.chatCredits.aggregate({ _sum: { balance: true }, _count: { _all: true }, where: { balance: { gt: 0 } } }),
-      db.creditEntry.findMany({ where: { reason: "purchase" }, select: { amount: true } }),
+      db.creditEntry.findMany({ where: { reason: "purchase" }, select: { amount: true, root: true, createdAt: true }, orderBy: { createdAt: "asc" } }),
     ]);
 
     const perDay = new Map<string, { messages: number; people: Set<string> }>();
@@ -68,6 +71,7 @@ export async function GET(req: Request) {
     const cost = await loadCost(start, days.map((d) => d.date));
     return Response.json({
       cost,
+      spent: purchaseStats(purchases, days.map((d) => d.date)),
       generatedAt: new Date(now).toISOString(),
       days,
       totals: {

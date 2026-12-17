@@ -6,8 +6,11 @@ import { Sk } from "@/components/ui/Sk";
 import { useAdminSession } from "./session";
 import { dayLabel } from "./bits";
 import { BarChart } from "./charts";
+import { fmtGD } from "@learnit/backend/format";
 
 const num = (n: number) => n.toLocaleString("en-GB");
+/** G$ wei (a decimal string) as a number of G$, for the charts only. */
+const g = (wei: string) => Number(wei) / 1e18;
 const usd = (v: number) => `$${v < 1 ? v.toFixed(3) : v.toFixed(2)}`;
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -48,6 +51,13 @@ export function ChatUsageCard() {
             <Stat label="Refunded, 30 days" value={num(d.totals.refunds30d)} hint="the AI did not answer" />
           </dl>
           <div className="mt-4"><BarChart values={d.days.map((x) => x.messages)} labels={d.days.map((x) => dayLabel(x.date))} format={(v) => `${num(v)} messages`} caption="messages" height={120} /></div>
+          <dl className="tabular mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <Stat label="G$ spent on credits" value={`${fmtGD(d.spent.totalWei, 0)} G$`} hint={`${num(d.spent.purchases)} purchases, ${num(d.spent.buyers)} people, all time`} />
+            <Stat label="G$ spent, 30 days" value={`${fmtGD(d.spent.totalWei30d, 0)} G$`} hint={`${num(d.spent.purchases30d)} purchases, ${num(d.spent.buyers30d)} people`} />
+            <Stat label="Average pack" value={`${fmtGD(d.spent.avgWei, 0)} G$`} hint="G$ per purchase" />
+          </dl>
+          <div className="mt-4"><BarChart values={d.spent.days.map((x) => g(x.wei))} labels={d.spent.days.map((x) => dayLabel(x.date))} format={(v) => `${num(v)} G$`} caption="G$ spent each day" height={100} /></div>
+          <div className="mt-4"><BarChart values={d.spent.days.map((x) => g(x.total))} labels={d.spent.days.map((x) => dayLabel(x.date))} format={(v) => `${num(v)} G$`} caption="G$ spent in total, running" height={100} /></div>
           <dl className="tabular mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Stat label="Packs bought" value={num(d.totals.purchases)} />
             <Stat label="Free trials given" value={num(d.totals.trialsGiven)} />
