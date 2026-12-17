@@ -6,6 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowRight, Check, HeartCrack, RotateCcw, Volume2, VolumeX, X } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { Button, ButtonLink, Card, Notice, ProgressRing } from "./ui";
+import { Coin3D, Flame3D } from "./art/Objects";
 import { Illustration } from "./Illustration";
 import { sceneFor } from "@/lib/scenes";
 import { ApiError, useApi } from "@/lib/useApi";
@@ -21,7 +22,7 @@ import { GoalReminder } from "./GoalReminder";
 import { GoalPrompt } from "./GoalPrompt";
 import { VerifyCard } from "./VerifyCard";
 import { playBeat, playCorrect, playFinish, playFlame, playTap, playTile, playWrong, soundEnabled, setSoundEnabled } from "@/lib/sounds";
-import { ClockMark, FlameMark } from "./FinishIcons";
+import { ClockMark } from "./FinishIcons";
 
 type Loaded = { id: string; title: string; theme?: string; speechLang: string; token: string; lives?: LivesInfo; intro?: { target: string; english: string }[]; tip?: { title: string; body: string } | null; /** How many of the first questions are a review of earlier words. The new-words card comes after them. */ review?: number; exercises: PublicExercise[] };
 type Pair = { target: string; english: string };
@@ -345,12 +346,13 @@ function Mc({ ex, onChange, locked, result }: { ex: Extract<PublicExercise, { ty
         return (
           <motion.button key={i} role="radio" aria-checked={picked} disabled={locked} onClick={() => { setSel(i); onChange(i); }}
             animate={reduce ? undefined : right && picked ? { scale: [1, 1.03, 1] } : wrong ? { x: [0, -7, 7, -5, 5, 0] } : undefined} transition={{ duration: 0.4, ease: "easeOut" }}
-            className={cn("group flex items-center gap-4 rounded-card border bg-surface px-4 py-4 text-left text-[17px] font-medium text-ink shadow-card transition duration-150 ease-soft",
-              !locked && "hover:border-ink/30 hover:shadow-raised active:scale-[0.995]",
-              picked && !result && "border-ink ring-4 ring-ink/5",
-              right && "border-sage-500 bg-sage-50 text-sage-700",
-              wrong && "border-coral-300 bg-coral-50 text-coral-700",
-              !picked && !right && "border-line", locked && !right && !wrong && "opacity-60")}>
+            className={cn("group flex items-center gap-4 rounded-card bg-surface px-4 py-4 text-left text-[17px] font-medium text-ink transition-[transform,box-shadow,background-color] duration-100 ease-soft",
+              "shadow-[inset_0_0_0_1.5px_var(--line-strong),0_4px_0_var(--raise)]",
+              !locked && "hover:bg-canvas active:translate-y-[3px] active:shadow-[inset_0_0_0_1.5px_var(--line-strong),0_1px_0_var(--raise)] motion-reduce:active:translate-y-0",
+              picked && !result && "shadow-[inset_0_0_0_2px_var(--ink),0_4px_0_var(--ink)]",
+              right && "bg-sage-50 text-sage-700 shadow-[inset_0_0_0_2px_var(--sage-500),0_4px_0_var(--sage-500)]",
+              wrong && "bg-coral-50 text-coral-700 shadow-[inset_0_0_0_2px_var(--coral-300),0_4px_0_var(--coral-300)]",
+              locked && !right && !wrong && "opacity-60")}>
             <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-lg border text-xs font-semibold transition",
               picked && !result ? "border-ink bg-ink text-white" : right ? "border-sage-600 bg-sage-600 text-white" : wrong ? "border-coral-600 bg-coral-600 text-white" : "border-line-strong text-muted group-hover:border-ink/30")}>
               {right ? <Check size={15} strokeWidth={3} aria-hidden /> : wrong ? <X size={15} strokeWidth={3} aria-hidden /> : KEYS[i]}
@@ -366,7 +368,7 @@ function Mc({ ex, onChange, locked, result }: { ex: Extract<PublicExercise, { ty
 function Translate({ ex, onChange, locked }: { ex: Extract<PublicExercise, { type: "translate" }>; onChange: (a: Ans) => void; locked: boolean }) {
   const [picked, setPicked] = useState<number[]>([]);
   const set = (p: number[]) => { setPicked(p); if (p.length) onChange(p.map((i) => ex.bank[i])); };
-  const chip = "rounded-input border px-4 py-2.5 text-[16px] font-medium shadow-card transition duration-150 ease-soft";
+  const chip = "rounded-input border px-4 py-2.5 text-[16px] font-medium shadow-[0_3px_0_var(--raise)] transition duration-150 ease-soft active:translate-y-[2px] active:shadow-[0_1px_0_var(--raise)] motion-reduce:active:translate-y-0";
   return (
     <div>
       <div className="flex min-h-[76px] flex-wrap content-start gap-2 rounded-card border border-dashed border-line-strong bg-surface/60 p-3" aria-label="Your answer">
@@ -412,7 +414,7 @@ function Match({ ex, onFinish }: { ex: Extract<PublicExercise, { type: "match" }
       setTimeout(() => setWrong(null), 450);
     }
   }
-  const tile = "min-h-[56px] rounded-card border bg-surface px-4 py-3 text-[16px] font-medium shadow-card transition duration-150 ease-soft";
+  const tile = "min-h-[56px] rounded-card border bg-surface px-4 py-3 text-[16px] font-medium shadow-[0_4px_0_var(--raise)] transition duration-150 ease-soft active:translate-y-[3px] active:shadow-[0_1px_0_var(--raise)] motion-reduce:active:translate-y-0";
   return (
     <div>
       <p className="mb-4 text-sm text-muted">Pick a word on the left, then its meaning on the right.</p>
@@ -557,6 +559,12 @@ function Results({ r, id }: { r: Result; id: string }) {
             {beat === "streak" && <StreakBeat key="streak" streak={r.streak} still={reduce} />}
             {beat === "sum" && (
               <motion.div key="sum" className="grid w-full gap-6" initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }}>
+                {r.passed && (
+                  <div className="flex flex-col items-center text-center">
+                    <span aria-hidden className="grid h-[88px] w-[88px] place-items-center rounded-full bg-sage-500 text-white shadow-[0_6px_0_var(--sage-700)]"><Check size={44} strokeWidth={3} /></span>
+                    <h2 className="mt-6 text-display-md text-ink" aria-hidden>{title}</h2>
+                  </div>
+                )}
                 {!r.passed && (
                   <div className="text-center">
                     <h2 className="text-display-md text-ink" aria-hidden>{title}</h2>
@@ -567,10 +575,10 @@ function Results({ r, id }: { r: Result; id: string }) {
                   {[
                     { k: "Accuracy", v: `${pct}%`, icon: <ProgressRing value={r.accuracy} size={40} stroke={5} tone={r.passed ? "sage" : "coral"} /> },
                     { k: "Time", v: timeText, icon: <ClockMark size={40} /> },
-                    ...(r.passed && r.streakExtended ? [{ k: "Streak", v: `${r.streak} day${r.streak === 1 ? "" : "s"}`, icon: <FlameMark size={40} /> }] : []),
+                    ...(r.passed && r.streakExtended ? [{ k: "Streak", v: `${r.streak} day${r.streak === 1 ? "" : "s"}`, icon: <Flame3D size={40} /> }] : []),
                   ].map((t, i) => (
                     <motion.div key={t.k} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: reduce ? 0 : i * 0.3, ease: EASE }}
-                      className="flex max-w-[120px] flex-1 flex-col items-center gap-1 rounded-2xl bg-surface px-1.5 pb-3 pt-3.5 shadow-inset-line">
+                      className="flex max-w-[120px] flex-1 flex-col items-center gap-1 px-1.5 pb-1 pt-1">
                       {t.icon}
                       <b className="tabular text-[17px] font-semibold tracking-[-0.02em] text-ink">{t.v}</b>
                       <span className="text-xs text-muted">{t.k}</span>
@@ -586,7 +594,7 @@ function Results({ r, id }: { r: Result; id: string }) {
             {pending && <div className="flex items-center justify-center gap-2 rounded-input bg-sunken px-4 py-3 text-sm text-muted"><span className="h-2 w-2 animate-pulse rounded-full bg-sage-500" /> Working out your reward…</div>}
             {voucher && (
               <ButtonLink href="/earn" variant="subtle" size="lg" block className="justify-between px-5">
-                <span className="flex items-center gap-2.5"><span className="grid h-7 w-7 place-items-center rounded-full bg-sage-600 text-[10px] font-semibold text-white">G$</span>You earned {fmtGD(voucher.amount)} G$</span>
+                <span className="flex items-center gap-2.5"><Coin3D size={30} />You earned {fmtGD(voucher.amount)} G$</span>
                 <span className="flex items-center gap-1 text-sm">Claim <ArrowRight size={15} aria-hidden /></span>
               </ButtonLink>
             )}
@@ -640,7 +648,7 @@ function StreakBeat({ streak, still }: { streak: number; still: boolean }) {
   const n = useCount(streak, 800, still, Math.max(0, streak - 1));
   return (
     <motion.div className="flex flex-col items-center" {...beatMotion(still)}>
-      <motion.div initial={still ? false : { scale: 0.6 }} animate={{ scale: [0.6, 1.15, 1] }} transition={{ duration: 0.7, ease: EASE }}><FlameMark size={96} /></motion.div>
+      <motion.div initial={still ? false : { scale: 0.6 }} animate={{ scale: [0.6, 1.15, 1] }} transition={{ duration: 0.7, ease: EASE }}><Flame3D size={96} /></motion.div>
       <p className="tabular mt-3 text-[44px] font-semibold leading-none tracking-[-0.04em] text-ink">{n} day{streak === 1 ? "" : "s"}</p>
       <p className="mt-3 text-eyebrow uppercase text-muted">Streak extended</p>
     </motion.div>
