@@ -3,7 +3,7 @@ import type { Exercise } from "./content/schema";
 import { db } from "./db";
 import { readStart, type Start } from "./token";
 import { gradeAll, outcomeFor, type Answer } from "./grading";
-import { localDate, streakCount, freezeGapDate, FREEZE_MILESTONE_DAYS, FREEZE_CAP } from "./streak";
+import { localDate, streakCount, longestStreak, freezeGapDate, FREEZE_MILESTONE_DAYS, FREEZE_CAP } from "./streak";
 import { detectAnomaly } from "./abuse";
 import { ensureMembership } from "./leagues";
 
@@ -20,7 +20,7 @@ export async function streakFor(user: User) {
     ]);
     dates = [...dates, gap];
   }
-  return { streak: streakCount(dates, today), todayDone: dates.includes(today), today, freezesRemaining: user.streakFreezes - (gap ? 1 : 0) };
+  return { streak: streakCount(dates, today), longest: longestStreak(dates), todayDone: dates.includes(today), today, freezesRemaining: user.streakFreezes - (gap ? 1 : 0) };
 }
 
 export class SubmitError extends Error { constructor(m: string, public status = 400) { super(m); } }

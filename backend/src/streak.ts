@@ -16,6 +16,14 @@ export function streakCount(dates: string[], today: string): number {
   return n;
 }
 
+/** The longest run of consecutive days with a streak day (a lesson, chat or a freeze), ever. */
+export function longestStreak(dates: string[]): number {
+  const days = [...new Set(dates.map(toDay))].sort((a, b) => a - b);
+  let best = 0, run = 0, prev = Number.NaN;
+  for (const d of days) { run = d === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  return best;
+}
+
 export const FREEZE_MILESTONE_DAYS = 7; // streak length that earns a freeze
 export const FREEZE_CAP = 2; // max banked freezes
 

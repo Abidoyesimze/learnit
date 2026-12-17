@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BadgeCheck, Check, ChevronDown, Flame, Lock, Pencil, Snowflake } from "@/components/icons";
+import { BadgeCheck, Check, ChevronDown, Lock, Pencil } from "@/components/icons";
+import { Book3D, Flame3D, Star3D, Trophy3D } from "@/components/art/Objects";
 import { useMe } from "@/lib/useMe";
 import { useToday } from "@/lib/useToday";
 import { AppShell } from "@/components/AppShell";
@@ -39,11 +40,10 @@ export default function Profile() {
   const overall = Math.round(pct(done, total) * 100);
 
 
-  const pill = "inline-flex items-center gap-1.5 rounded-full bg-surface py-1 pl-2 pr-3 text-sm text-ink-2 shadow-inset-line";
 
   return (
     <AppShell>
-      <div className="mx-auto grid max-w-xl gap-9">
+      <div className="mx-auto grid max-w-xl gap-10">
         {/* Identity: centered, straight on the page */}
         <header className="text-center">
           <div className="relative mx-auto w-fit">
@@ -55,23 +55,36 @@ export default function Profile() {
           </div>
           {me.username && me.displayName && <p className="text-sm text-muted">@{me.username}</p>}
           {me.bio && <p className="mx-auto mt-2 max-w-[34ch] text-pretty text-[15px] leading-relaxed text-ink-2">{me.bio}</p>}
-          {t ? (
-            <div className="mt-3 flex flex-wrap justify-center gap-2">
-              <span className={pill}><Flame size={18} strokeWidth={2} className="text-coral-500" aria-hidden /><b className="tabular font-semibold text-ink">{t.streak}</b> day streak</span>
-              <span className={pill}><Snowflake size={18} strokeWidth={2} className="text-[#4f86b5]" aria-hidden /><b className="tabular font-semibold text-ink">{t.freezesRemaining}</b> {t.freezesRemaining === 1 ? "freeze" : "freezes"}</span>
-            </div>
-          ) : <div className="mt-3 flex justify-center gap-2"><Sk className="h-8 w-32 rounded-full" /><Sk className="h-8 w-24 rounded-full" /></div>}
           <Button variant="outline" size="sm" icon={Pencil} onClick={() => setEditing(true)} className="mt-4">Edit profile</Button>
           <p role="status" aria-live="polite" className={cn("mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-sage-700", !updated && "sr-only")}>{updated && <><Check size={16} aria-hidden /> Profile updated.</>}</p>
         </header>
 
-        <BalanceList />
+        {/* Statistics: four real numbers, each with a small 3D object. No boxes: space does the grouping. */}
+        <section aria-labelledby="stats">
+          <h2 id="stats" className="mb-4 text-[13px] font-semibold text-muted">Statistics</h2>
+          {t ? (
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-6">
+              {[
+                { art: <Flame3D size={44} />, v: t.streak, k: "Day streak" },
+                { art: <Star3D size={44} />, v: t.longestStreak ?? t.streak, k: "Longest streak" },
+                { art: <Book3D size={44} />, v: done, k: "Lessons passed" },
+                { art: <Trophy3D size={44} />, v: unitsDone, k: "Units done" },
+              ].map(({ art, v, k }) => (
+                <div key={k} className="flex items-center gap-3">
+                  {art}
+                  <div><dd className="tabular font-mono text-2xl font-semibold leading-none text-ink">{v}</dd><dt className="mt-1 text-[13px] text-muted">{k}</dt></div>
+                </div>
+              ))}
+            </dl>
+          ) : <div className="grid grid-cols-2 gap-6">{[0, 1, 2, 3].map((i) => <Sk key={i} className="h-11 w-full rounded-input" />)}</div>}
+          {t && t.freezesRemaining > 0 && <p className="mt-4 text-sm text-muted">{t.freezesRemaining} streak {t.freezesRemaining === 1 ? "freeze" : "freezes"} banked. One covers a missed day.</p>}
+        </section>
 
         {/* Course progress as a timeline: the unit you are in, the next one, and the rest on request */}
         <section>
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">Course</h2>
-            <p className="tabular text-sm text-muted">{t ? `${done} of ${total} lessons · ${unitsDone} ${unitsDone === 1 ? "unit" : "units"} done` : " "}</p>
+            <h2 className="text-[13px] font-semibold text-muted">Course</h2>
+            <p className="tabular text-sm text-muted">{t ? `${done} of ${total} lessons` : " "}</p>
           </div>
           <Progress className="mb-5 mt-3 h-1.5" value={pct(done, total)} label={`${overall}% of the course complete`} />
           {t ? (
@@ -88,6 +101,7 @@ export default function Profile() {
           )}
         </section>
 
+        <BalanceList />
         {me.verified && <VoteStatus />}
         <InviteCard />
       </div>

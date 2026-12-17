@@ -53,7 +53,7 @@ export async function GET(req: Request) {
     const freeze = freezeNotice(lastFrozen?.date, st.today);
     return Response.json({
       course, level: units.find((u) => u.n === currentUnit)?.level ?? "A0", units, currentUnit, nextLessonId,
-      streak: st.streak, todayDone: st.todayDone, freezesRemaining: st.freezesRemaining, freeze, lives,
+      streak: st.streak, longestStreak: st.longest, todayDone: st.todayDone, freezesRemaining: st.freezesRemaining, freeze, lives,
       // For people who have not verified: how many different lessons they have passed, and how many they may pass before verifying.
       freeLessons: freeLessonLimit(), lessonsDone,
     });

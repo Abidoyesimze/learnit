@@ -10,7 +10,8 @@ type Settings = { available: boolean; subscribed: boolean; reminderHour: number 
 const HOURS = Array.from({ length: 24 }, (_, h) => ({ h, label: new Date(2000, 0, 1, h).toLocaleTimeString("en-GB", { hour: "numeric", minute: "2-digit" }) }));
 
 /** The daily reminder as one settings row: a switch and a time. It is sent at that hour in the learner's own timezone. */
-export function ReminderRow() {
+/** `plain` drops the icon square and side padding, for a list that groups by space (Settings). */
+export function ReminderRow({ plain = false }: { plain?: boolean } = {}) {
   const api = useApi();
   const qc = useQueryClient();
   const { data, isError } = useQuery({ queryKey: ["push"], queryFn: () => api<Settings>("/api/push/settings"), retry: false });
@@ -19,11 +20,14 @@ export function ReminderRow() {
 
   const label = (
     <span className="flex min-w-0 items-center gap-3">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-input bg-sunken text-ink-2"><Bell size={18} strokeWidth={1.85} aria-hidden /></span>
-      <span className="min-w-0 text-sm font-medium text-ink">Daily reminder <span className="font-normal text-muted">(skipped if you&apos;ve learned)</span></span>
+      {!plain && <span className="grid h-9 w-9 shrink-0 place-items-center rounded-input bg-sunken text-ink-2"><Bell size={18} strokeWidth={1.85} aria-hidden /></span>}
+      {plain
+        ? <span className="min-w-0"><span className="block text-base text-ink">Daily reminder</span><span className="block text-[13px] text-muted">Skipped on days you learn</span></span>
+        : <span className="min-w-0 text-sm font-medium text-ink">Daily reminder <span className="font-normal text-muted">(skipped if you&apos;ve learned)</span></span>}
     </span>
   );
-  const note = (text: string) => <div className="px-5 py-4">{label}<p className="mt-2 pl-12 text-sm text-muted">{text}</p></div>;
+  const pad = plain ? "py-3" : "px-5 py-4";
+  const note = (text: string) => <div className={pad}>{label}<p className={plain ? "mt-1 text-sm text-muted" : "mt-2 pl-12 text-sm text-muted"}>{text}</p></div>;
 
   if (isError || (data && !data.available)) return note("Reminders are off right now. Try again later.");
   if (!data) return <div className="h-[68px]" aria-hidden />;
@@ -53,7 +57,7 @@ export function ReminderRow() {
   }
 
   return (
-    <div className="px-5 py-4">
+    <div className={pad}>
       <div className="flex items-center justify-between gap-3">
         {label}
         <div className="flex shrink-0 items-center gap-3">
