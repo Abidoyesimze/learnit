@@ -4,11 +4,10 @@ import { cn } from "@/lib/cn";
 import { useQuery } from "@tanstack/react-query";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Copy01Icon, Link01Icon, Tick02Icon, Share08Icon } from "@hugeicons/core-free-icons";
-import { Award, Check, ChevronDown, Users } from "@/components/icons";
+import { ChevronDown, Users } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { REFERRALS_ENABLED, inviteLink } from "@/lib/referral";
-import { Button, Card, Notice } from "./ui";
-import { useVote } from "./VoteCard";
+import { Card } from "./ui";
 
 export type Referral = { code: string | null; invited: number; counted: number };
 
@@ -31,35 +30,17 @@ export function useInviteActions(code: string | null | undefined) {
   return { copied, copy, share, canShare, link };
 }
 
-/** One quiet line for the vote: a small button, or "Voted" once this wallet has voted. */
-function VoteRow() {
-  const v = useVote();
-  if (v.voted) return <p className="flex items-center gap-2 text-sm font-medium text-sage-700"><Check size={16} aria-hidden /> Voted</p>;
-  return (
-    <div>
-      <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-        <p className="min-w-0 text-sm text-muted">{v.ask}</p>
-        <Button variant="outline" size="sm" icon={Award} onClick={v.onVote} loading={v.isPending || v.checking || v.claiming} disabled={!v.ballot} className="max-w-full shrink-0 self-start">{v.shortLabel}</Button>
-      </div>
-      {v.claiming && <p className="mt-2 text-xs text-muted">Sign the free message in your wallet.</p>}
-      {v.isPending && <p className="mt-2 text-xs text-muted">Open your wallet app to confirm. Nothing showing? Close and reopen it, then tap again.</p>}
-      {v.result && !v.result.ok && <Notice tone="danger" className="mt-2">{v.result.message}</Notice>}
-    </div>
-  );
-}
-
 /**
- * Invite friends as one line (icon, "5 invited · 1 counted", chevron). Tap it for the code and the vote.
- * Without referrals it is just the vote. The vote is a secondary action here and becomes "Voted" once it is done.
+ * Invite friends as one line (icon, "5 invited · 1 counted", chevron). Tap it for the code and the share buttons.
+ * It is only about inviting: the vote has its own card (VoteCard, or VoteStatus once it is done). Nothing to show without referrals.
  */
-export function InviteCard({ showVote = true }: { showVote?: boolean } = {}) {
+export function InviteCard() {
   const { enabled, data } = useReferral();
   const { copied, copy, share, canShare } = useInviteActions(data?.code);
   const [open, setOpen] = useState(false);
   const iconBtn = "grid h-9 w-9 shrink-0 place-items-center rounded-input border border-line text-ink-2 transition-colors duration-100 hover:bg-sunken active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ink/15";
-  const summary = enabled && data ? `${data.invited} invited · ${data.counted} counted` : "Vote for LearnIt";
-
-  if (!showVote && !(enabled && data)) return null; // nothing to show without referrals once the vote has its own card
+  if (!enabled || !data) return null;
+  const summary = `${data.invited} invited · ${data.counted} counted`;
   return (
     <Card>
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
@@ -67,13 +48,13 @@ export function InviteCard({ showVote = true }: { showVote?: boolean } = {}) {
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-input bg-sunken text-ink-2"><Users size={18} strokeWidth={1.85} aria-hidden /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-ink"><span className="tabular">{summary}</span></span>
-          {enabled && data && <span className="block text-xs text-muted">Invite friends</span>}
+          <span className="block text-xs text-muted">Invite friends</span>
         </span>
         <ChevronDown size={18} aria-hidden className={cn("shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} />
       </button>
       {open && (
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 border-t border-line px-4 pb-4 pt-3">
-          {enabled && data && (
+          {(
             <>
               <div className="flex min-w-0 gap-2">
                 <input readOnly value={data.code!} aria-label="Your invite code" onFocus={(e) => e.currentTarget.select()} className="h-9 w-0 min-w-0 flex-1 rounded-input border border-line bg-sunken px-3 font-mono text-sm font-semibold text-ink" />
@@ -87,7 +68,6 @@ export function InviteCard({ showVote = true }: { showVote?: boolean } = {}) {
               </div>
             </>
           )}
-          {showVote && <div className={cn(enabled && data && "border-t border-line pt-3")}><VoteRow /></div>}
         </div>
       )}
     </Card>

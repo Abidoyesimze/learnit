@@ -135,3 +135,15 @@ export function VoteCard() {
     </Card>
   );
 }
+
+/** The vote on the profile: the card while this wallet can still vote, and one quiet line of its own once it has. Never part of the invite card. */
+export function VoteStatus() {
+  const v = useVote();
+  if (!v.ballot) return null; // not read from the chain yet, or no wallet
+  if (!v.voted) return <VoteCard />;
+  return (
+    <Card className="px-4 py-3.5">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink"><Check size={16} aria-hidden className="text-sage-700" /> You voted for LearnIt</p>
+    </Card>
+  );
+}

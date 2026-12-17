@@ -78,7 +78,7 @@ export function Home() {
             {me && <div className="max-lg:order-3">{me.verified ? <ClaimCard /> : <VerifyCard />}</div>}
             {me && me.verified && <div className="empty:hidden max-lg:order-3"><WelcomeCard /></div>}
             {me && me.verified && <div className="empty:hidden max-lg:order-4"><VoteCard /></div>}
-            {me && <div className="empty:hidden max-lg:order-6"><InviteCard showVote={false} /></div>}
+            {me && <div className="empty:hidden max-lg:order-6"><InviteCard /></div>}
           </div>
         </div>
       </div>

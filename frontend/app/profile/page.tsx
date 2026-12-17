@@ -7,6 +7,7 @@ import { AppShell } from "@/components/AppShell";
 import { Avatar } from "@/components/Avatar";
 import { EditProfileSheet } from "@/components/EditProfileSheet";
 import { InviteCard } from "@/components/InviteCard";
+import { VoteStatus } from "@/components/VoteCard";
 import { ProfileSkeleton, Sk } from "@/components/Skeletons";
 import { useAuthGate } from "@/components/useAuthGate";
 import { Button, Progress } from "@/components/ui";
@@ -87,6 +88,7 @@ export default function Profile() {
           )}
         </section>
 
+        {me.verified && <VoteStatus />}
         <InviteCard />
       </div>
 
