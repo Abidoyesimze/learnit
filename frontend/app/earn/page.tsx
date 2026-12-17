@@ -8,6 +8,7 @@ import { rewardsPoolAbi } from "@learnit/backend/abis";
 import { ADDR } from "@learnit/backend/chain";
 import { fmtGD } from "@learnit/backend/format";
 import { RewardsView, type Data, type Step, type V, type VoucherState } from "@/components/rewards/RewardsView";
+import { DailyClaim } from "@/components/ClaimCard";
 import { useAuthGate } from "@/components/useAuthGate";
 import { EarnSkeleton } from "@/components/Skeletons";
 
@@ -75,5 +76,5 @@ export default function Earn() {
   // The pool counts UTC days. Show the reset in the person's own time.
   const resetAt = new Date((Math.floor(Date.now() / 86_400_000) + 1) * 86_400_000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-  return <RewardsView data={data} stateOf={stateOf} now={now} live={live} isPaused={isPaused} step={step} done={done} err={err} resetAt={resetAt} onClaim={claim} />;
+  return <RewardsView data={data} stateOf={stateOf} now={now} live={live} isPaused={isPaused} step={step} done={done} err={err} resetAt={resetAt} onClaim={claim} daily={data.verified ? <DailyClaim /> : undefined} />;
 }

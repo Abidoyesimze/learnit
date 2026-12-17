@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { BookOpen, CheckCircle2, ChevronDown, Clock, Gift, Trophy, XCircle } from "@/components/icons";
 import { fmtGD } from "@learnit/backend/format";
@@ -41,6 +42,8 @@ type Props = {
   err: string | null;
   resetAt: string;
   onClaim: (batch: V[]) => void;
+  /** The daily GoodDollar claim, shown first: G$ lives here, not on Home. */
+  daily?: ReactNode;
 };
 
 /**
@@ -52,7 +55,7 @@ type Props = {
  * It shows only what the person can act on: the amount to claim and one button, what expires first, the rewards, and the daily limit
  * only once it matters. Nothing is explained that the screen already says.
  */
-export function RewardsView({ data, stateOf, now, live, isPaused, step, done, err, resetAt, onClaim }: Props) {
+export function RewardsView({ data, stateOf, now, live, isPaused, step, done, err, resetAt, onClaim, daily }: Props) {
   const [showHistory, setShowHistory] = useState(false);
   const busy = step !== null;
   const list = data.vouchers;
@@ -61,7 +64,7 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
   const total = ready.reduce((s, v) => s + BigInt(v.amount), 0n);
   const cap = BigInt(data.dailyCap);
   const earned = BigInt(data.earnedToday);
-  const capReached = BigInt(data.capRemaining) <= 0n;
+  const capReached = data.verified && earned > 0n && BigInt(data.capRemaining) <= 0n;
   const soonest = ready[0];
   const urgent = soonest && soonest.expiry - now < 2 * 86_400 ? expiresIn(soonest.expiry, now) : null;
   const canClaim = ready.length > 0 && !isPaused;
@@ -109,6 +112,8 @@ export function RewardsView({ data, stateOf, now, live, isPaused, step, done, er
       <PageHeader title="Rewards" action={<RewardsTabs />} />
 
       <div className="mt-8 grid gap-6">
+        {daily}
+        {daily && <h2 className="-mb-2 mt-2 text-[13px] font-semibold text-muted">From lessons</h2>}
         {/* Something to claim: one number, one button. Nothing to claim: no big empty panel, just the next step. */}
         {ready.length > 0 ? (
           <section aria-label="Ready to claim" className="grain relative overflow-hidden rounded-card bg-ink px-6 py-7 text-white sm:px-9 sm:py-9 [&_:focus-visible]:outline-white">

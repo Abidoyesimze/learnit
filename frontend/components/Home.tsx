@@ -7,7 +7,7 @@ import { useToday, type Today } from "@/lib/useToday";
 import { AppShell } from "./AppShell";
 import { Book3D } from "./art/Objects";
 import { VerifyCard } from "./VerifyCard";
-import { ClaimCard } from "./ClaimCard";
+import { ClaimStrip } from "./ClaimCard";
 import { GasCard } from "./GasCard";
 import { WelcomeCard } from "./WelcomeCard";
 import { InstallPrompt } from "./InstallPrompt";
@@ -67,7 +67,7 @@ export function Home() {
             {isLoading && <Sk className="aspect-[1.75/1] w-full max-w-[400px] rounded-[20px] max-lg:order-3" />}
             {/* The CELO banner (only at zero) sits above the daily claim */}
             {me && me.verified && <div className="empty:hidden max-lg:order-2"><GasCard /></div>}
-            {me && <div className="max-lg:order-3">{me.verified ? <ClaimCard /> : <VerifyCard />}</div>}
+            {me && <div className="empty:hidden max-lg:order-3">{me.verified ? <ClaimStrip /> : <VerifyCard />}</div>}
             {me && me.verified && <div className="empty:hidden max-lg:order-3"><WelcomeCard /></div>}
           </div>
         </div>
