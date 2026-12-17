@@ -84,3 +84,16 @@ export function Medal3D({ rank, size = 34, className }: { rank: 1 | 2 | 3; size?
     </svg>
   );
 }
+
+export function Phone3D({ size = 48, className, label }: P) {
+  return (
+    <svg {...base(size, className, label)}>
+      <ellipse cx="32" cy="59" rx="15" ry="3" fill="#0f172a" opacity=".14" />
+      <rect x="17" y="5" width="30" height="52" rx="7" fill="#1e293b" /><rect x="19" y="5" width="28" height="50" rx="6" fill="#334155" />
+      <rect x="21" y="10" width="24" height="38" rx="3" fill="#f8f6f1" />
+      <rect x="25" y="15" width="7" height="7" rx="2" fill="#23803f" /><rect x="34" y="15" width="7" height="7" rx="2" fill="#b9563e" />
+      <rect x="25" y="25" width="7" height="7" rx="2" fill="#3b82e6" /><rect x="34" y="25" width="7" height="7" rx="2" fill="#f6c445" />
+      <rect x="29" y="51" width="8" height="2" rx="1" fill="#94a3b8" /><path d="M20 8h24" stroke="#fff" strokeOpacity=".2" strokeWidth="2" />
+    </svg>
+  );
+}

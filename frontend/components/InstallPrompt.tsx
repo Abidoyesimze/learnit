@@ -1,41 +1,59 @@
 "use client";
-import { Download, PlusSquare, Share, Smartphone } from "@/components/icons";
+import { useState } from "react";
+import { PlusSquare, Share } from "@/components/icons";
 import { useInstall } from "@/lib/install";
-import { Button, Card } from "./ui";
+import { Phone3D } from "./art/Objects";
+import { Button } from "./ui";
 
-/** Offers to install the PWA. Chrome and Android get a one-tap Install; iPhone gets the two steps Safari needs. It stays until the app is installed. */
+const step = "grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full bg-sunken font-mono text-[13px] font-semibold text-ink";
+
+/**
+ * Offers to install the app, only to people who have not. Chrome and Android get a one-tap button; iPhone gets the steps Safari needs,
+ * because Safari cannot install from a button. "Not now" hides it for this visit; it comes back until the app is installed.
+ */
 export function InstallPrompt() {
   const { state, install, markInstalled } = useInstall();
-  if (!state.show) return null;
+  const [hidden, setHidden] = useState(false);
+  if (!state.show || hidden) return null;
+  const notNow = <button type="button" onClick={() => setHidden(true)} className="inline-flex h-11 items-center text-[15px] font-semibold text-muted hover:text-ink">Not now</button>;
   return (
-    <Card aria-label="Install LearnIt" role="region" className="p-6">
-      <div className="flex items-start gap-4">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-input bg-sunken text-ink-2"><Smartphone size={18} strokeWidth={1.85} aria-hidden /></span>
+    <section aria-label="Add LearnIt to your Home Screen" className="rounded-[20px] bg-surface p-4 shadow-[inset_0_0_0_1.5px_var(--line),0_4px_0_var(--line)]">
+      <div className="flex items-start gap-3.5">
+        <Phone3D size={52} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-semibold text-ink">Install LearnIt</h2>
-          <p className="mt-1 text-pretty text-sm leading-relaxed text-muted">Open LearnIt from your home screen like an app.</p>
+          <h2 className="text-[17px] font-bold text-ink">Add LearnIt to your Home Screen</h2>
+          <p className="mt-1 text-pretty text-sm leading-relaxed text-ink-2">It opens like an app, and your daily reminder can reach you. Takes 10 seconds.</p>
         </div>
       </div>
-      {state.canPrompt && <Button onClick={() => void install()} icon={Download} variant="outline" size="sm" className="mt-4">Install app</Button>}
-      {state.manual && (
+      {state.canPrompt && (
+        <div className="mt-3.5 flex items-center gap-4">
+          <Button variant="secondary" size="sm" onClick={() => void install()}>Add to Home Screen</Button>
+          {notNow}
+        </div>
+      )}
+      {(state.manual || state.ios) && (
         <>
-          <ol className="mt-5 grid gap-3 text-sm text-ink-2">
-            <li className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-50 text-sage-700">1</span>Open your browser menu (the three dots).</li>
-            <li className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-50 text-sage-700"><PlusSquare size={15} aria-hidden /></span>Choose Install app or Add to Home screen.</li>
+          <ol className="mt-3.5 grid gap-2.5 text-[15px] text-ink-2">
+            {state.ios ? (
+              <>
+                <li className="flex items-center gap-2.5"><span className={step}>1</span><span>Tap <b className="text-ink">Share</b> <Share size={15} aria-hidden className="inline align-[-2px]" /> in Safari</span></li>
+                <li className="flex items-center gap-2.5"><span className={step}>2</span><span>Choose <b className="text-ink">Add to Home Screen</b> <PlusSquare size={15} aria-hidden className="inline align-[-2px]" /></span></li>
+                <li className="flex items-center gap-2.5"><span className={step}>3</span><span>Tap <b className="text-ink">Add</b></span></li>
+              </>
+            ) : (
+              <>
+                <li className="flex items-center gap-2.5"><span className={step}>1</span><span>Open your browser menu (the three dots)</span></li>
+                <li className="flex items-center gap-2.5"><span className={step}>2</span><span>Choose <b className="text-ink">Install app</b> or <b className="text-ink">Add to Home screen</b></span></li>
+              </>
+            )}
           </ol>
-          <p className="mt-3 text-xs text-muted">Inside Instagram, Telegram or another app? Open LearnIt in Chrome first.</p>
-          <Button onClick={markInstalled} variant="outline" size="sm" className="mt-5">I have added it</Button>
+          {state.manual && <p className="mt-2.5 text-xs text-muted">Inside Instagram, Telegram or another app? Open LearnIt in Chrome first.</p>}
+          <div className="mt-3 flex items-center gap-4">
+            <Button variant="outline" size="sm" onClick={markInstalled}>I have added it</Button>
+            {notNow}
+          </div>
         </>
       )}
-      {state.ios && (
-        <>
-          <ol className="mt-5 grid gap-3 text-sm text-ink-2">
-            <li className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-50 text-sage-700"><Share size={15} aria-hidden /></span>Tap the Share button in Safari</li>
-            <li className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-50 text-sage-700"><PlusSquare size={15} aria-hidden /></span>Choose Add to Home Screen</li>
-          </ol>
-          <Button onClick={markInstalled} variant="outline" size="sm" className="mt-5">I have added it</Button>
-        </>
-      )}
-    </Card>
+    </section>
   );
 }

@@ -8,6 +8,7 @@ import { AppShell } from "./AppShell";
 import { Book3D } from "./art/Objects";
 import { VerifyCard } from "./VerifyCard";
 import { ClaimStrip } from "./ClaimCard";
+import { HomeSlot } from "./HomeSlot";
 import { GasCard } from "./GasCard";
 import { WelcomeCard } from "./WelcomeCard";
 import { InstallPrompt } from "./InstallPrompt";
@@ -60,6 +61,7 @@ export function Home() {
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-7">
           <div className="grid min-w-0 gap-6 max-lg:contents">
             <div className="max-lg:order-1">{t && me ? <ContinueCard t={t} verified={me.verified} /> : <ContinueSkeleton />}</div>
+            {t && me && <div className="empty:hidden max-lg:order-4"><HomeSlot today={t} /></div>}
             {me && <div className="grid gap-6 empty:hidden max-lg:order-7"><InstallPrompt /><ReminderPrompt enabled={!!t && t.units.some((u) => u.done > 0)} /></div>}
           </div>
 
