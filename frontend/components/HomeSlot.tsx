@@ -3,7 +3,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useReducedMotion } from "motion/react";
-import { Check } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { useMe } from "@/lib/useMe";
 import { langOf } from "@/lib/languages";
@@ -56,18 +55,9 @@ export function HomeSlot({ today }: { today: Today }) {
   const running = (cohorts.data?.cohorts ?? []).find((c) => !!c.mine && BigInt(c.mine.stake) > 0n && !c.settled && !c.voided && c.start <= now && now < c.end && c.progress);
   if (running?.progress) {
     const p = running.progress;
-    const todayAt = today.todayDone ? -1 : p.done.findIndex((d) => !d); // the first day not done yet is today
     cards.push({ key: "stake", node: (
       <SlotCard art={<Flame3D size={40} />} title={`Your challenge: day ${Math.min(p.completed + (today.todayDone ? 0 : 1), p.required.length)} of ${p.required.length}`}
-        line={<><span className="font-mono tabular">{fmtGD(running.mine!.stake)} G$</span> staked. {today.todayDone ? "Today is done." : "Today's lesson keeps you in."}</>}>
-        <ol className="flex gap-1.5" aria-label={`${p.completed} of ${p.required.length} days done`}>
-          {p.required.map((d, i) => (
-            <li key={d} className={cn("grid h-[22px] w-[22px] place-items-center rounded-full", p.done[i] ? "bg-sage-500" : i === todayAt ? "bg-surface shadow-[inset_0_0_0_2px_var(--coral-600)]" : "bg-sunken")}>
-              {p.done[i] && <Check size={12} strokeWidth={3} className="text-white" aria-hidden />}
-            </li>
-          ))}
-        </ol>
-      </SlotCard>
+        line={<><span className="font-mono tabular">{fmtGD(running.mine!.stake)} G$</span> staked. {today.todayDone ? "Today is done." : "Today's lesson keeps you in."}</>} />
     ) });
   }
 
