@@ -43,7 +43,7 @@ export function Home() {
 
   return (
     <AppShell>
-      <div className="grid gap-6">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <header className="flex flex-col gap-1">
           {me ? <h1 className="font-display text-display-md tracking-[-0.02em] text-ink sm:text-[2rem]">{greeting()}{first ? `, ${first}` : ""}</h1> : <Sk className="mt-1 h-9 w-64 rounded-lg" />}
           <p className="text-[15px] text-muted">
@@ -58,10 +58,10 @@ export function Home() {
 
         {/* Two columns from the lg breakpoint: the lesson and earning on the left, the card and quick actions in a narrow rail on the right.
             On a phone the columns dissolve (contents) and `order` stacks the blocks: lesson, banners, daily claim, vote, earn, invite, prompts. */}
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-7">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-7">
           <div className="grid min-w-0 gap-6 max-lg:contents">
-            <div className="max-lg:order-1">{t && me ? <ContinueCard t={t} verified={me.verified} /> : <ContinueSkeleton />}</div>
-            {t && me && <div className="empty:hidden max-lg:order-4"><HomeSlot today={t} /></div>}
+            <div className="min-w-0 max-lg:order-1">{t && me ? <ContinueCard t={t} verified={me.verified} /> : <ContinueSkeleton />}</div>
+            {t && me && <div className="min-w-0 empty:hidden max-lg:order-4"><HomeSlot today={t} /></div>}
             {me && <div className="grid gap-6 empty:hidden max-lg:order-7"><InstallPrompt /><ReminderPrompt enabled={!!t && t.units.some((u) => u.done > 0)} /></div>}
           </div>
 
@@ -69,7 +69,7 @@ export function Home() {
             {isLoading && <Sk className="aspect-[1.75/1] w-full max-w-[400px] rounded-[20px] max-lg:order-3" />}
             {/* The CELO banner (only at zero) sits above the daily claim */}
             {me && me.verified && <div className="empty:hidden max-lg:order-2"><GasCard /></div>}
-            {me && <div className="empty:hidden max-lg:order-3">{me.verified ? <ClaimStrip /> : <VerifyCard />}</div>}
+            {me && <div className="min-w-0 empty:hidden max-lg:order-3">{me.verified ? <ClaimStrip /> : <VerifyCard />}</div>}
             {me && me.verified && <div className="empty:hidden max-lg:order-3"><WelcomeCard /></div>}
           </div>
         </div>

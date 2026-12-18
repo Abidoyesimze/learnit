@@ -129,10 +129,10 @@ function Rotator({ cards }: { cards: { key: string; node: ReactNode }[] }) {
   }, [reduce, cards.length]);
   if (!cards.length) return null;
   return (
-    <section aria-label="For you" aria-roledescription="carousel">
+    <section aria-label="For you" aria-roledescription="carousel" className="w-full min-w-0 max-w-full">
       <ul ref={list} onScroll={onScroll} onPointerDown={stop} onTouchStart={stop} onWheel={stop} onFocus={stop}
-        className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {cards.map((c) => <li key={c.key} className="w-full shrink-0 snap-start">{c.node}</li>)}
+        className="flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {cards.map((c) => <li key={c.key} className="w-full min-w-0 shrink-0 basis-full snap-start">{c.node}</li>)}
       </ul>
       {cards.length > 1 && (
         <div className="mt-2.5 flex justify-center gap-1.5">
