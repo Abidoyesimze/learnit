@@ -2,13 +2,16 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
+import { useSendTransaction, useWallets } from "@privy-io/react-auth";
+import { encodeFunctionData } from "viem";
 import { useApi } from "@/lib/useApi";
 import { friendlyError, STALE_ERRORS } from "@/lib/txErrors";
 import { rewardsPoolAbi } from "@learnit/backend/abis";
-import { ADDR } from "@learnit/backend/chain";
+import { ADDR, CHAIN } from "@learnit/backend/chain";
 import { fmtGD } from "@learnit/backend/format";
 import { RewardsView, type Data, type Step, type V, type VoucherState } from "@/components/rewards/RewardsView";
 import { DailyClaim } from "@/components/ClaimCard";
+import { ClaimSheet } from "@/components/ClaimSheet";
 import { useAuthGate } from "@/components/useAuthGate";
 import { EarnSkeleton } from "@/components/Skeletons";
 
@@ -25,6 +28,11 @@ export default function Earn() {
   const [step, setStep] = useState<Step>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [asking, setAsking] = useState<V[] | null>(null);
+  const { sendTransaction } = useSendTransaction();
+  const { wallets } = useWallets();
+  // A LearnIt (built-in) wallet is the one Privy created for the person. Only there can we replace the wallet's own approval window.
+  const builtIn = !!address && wallets.some((w) => w.walletClientType === "privy" && w.address.toLowerCase() === address.toLowerCase());
   const live = Boolean(ADDR.rewardsPool);
 
   const { data } = useQuery({ queryKey: ["vouchers"], queryFn: () => api<Data>("/api/vouchers"), enabled: ok });
@@ -50,7 +58,8 @@ export default function Earn() {
   const isPaused = paused.data === true;
   const total = ready.reduce((s, v) => s + BigInt(v.amount), 0n);
 
-  async function claim(batch: V[]) {
+  /** `own` means the person already confirmed on our sheet, so the wallet's own approval window is skipped. */
+  async function claim(batch: V[], own = false) {
     if (!pc || !address || !live) return setErr("Rewards are not live yet.");
     setErr(null); setDone(null); setStep("checking");
     try {
@@ -59,8 +68,16 @@ export default function Earn() {
         : { functionName: "claimBatch", args: [batch.map(toArg), batch.map((v) => v.signature)] };
       // Simulate first: a revert becomes a clear message instead of a failed, fee-costing transaction.
       const { request } = await pc.simulateContract({ account: address, address: ADDR.rewardsPool, abi: rewardsPoolAbi, ...call } as never);
-      setStep("wallet");
-      const hash = await writeContractAsync(request as never);
+      setStep(own ? "confirming" : "wallet"); // our own sheet already asked, so there is no wallet window to wait for
+      let hash: `0x${string}`;
+      if (own) {
+        try {
+          // The claim only pays into the person's wallet and the contract refuses a voucher used twice, so falling back to the wallet's own window is safe.
+          const r = request as unknown as { abi: typeof rewardsPoolAbi; functionName: string; args: readonly unknown[]; address: `0x${string}` };
+          const sent = await sendTransaction({ to: r.address, data: encodeFunctionData({ abi: r.abi, functionName: r.functionName, args: r.args } as never), chainId: CHAIN.id }, { address, uiOptions: { showWalletUIs: false } });
+          hash = sent.hash;
+        } catch { hash = await writeContractAsync(request as never); }
+      } else hash = await writeContractAsync(request as never);
       setStep("confirming");
       const receipt = await pc.waitForTransactionReceipt({ hash });
       if (receipt.status !== "success") throw new Error("The transaction failed on the network. Your reward is still here; try again.");
@@ -76,5 +93,12 @@ export default function Earn() {
   // The pool counts UTC days. Show the reset in the person's own time.
   const resetAt = new Date((Math.floor(Date.now() / 86_400_000) + 1) * 86_400_000).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-  return <RewardsView data={data} stateOf={stateOf} now={now} live={live} isPaused={isPaused} step={step} done={done} err={err} resetAt={resetAt} onClaim={claim} daily={data.verified ? <DailyClaim /> : undefined} />;
+  const askTotal = asking ? fmtGD(asking.reduce((n, v) => n + BigInt(v.amount), 0n)) : "";
+  return (
+    <>
+      <RewardsView data={data} stateOf={stateOf} now={now} live={live} isPaused={isPaused} step={step} done={done} err={err} resetAt={resetAt} onClaim={(b) => (builtIn ? setAsking(b) : void claim(b))} daily={data.verified ? <DailyClaim /> : undefined} />
+      {address && <ClaimSheet open={!!asking} onClose={() => setAsking(null)} amount={askTotal} address={address}
+        onConfirm={() => { const b = asking; setAsking(null); if (b) void claim(b, true); }} />}
+    </>
+  );
 }
