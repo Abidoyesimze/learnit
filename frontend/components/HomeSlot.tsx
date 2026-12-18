@@ -26,7 +26,7 @@ const CTA: Record<string, { href: string; label: string }> = {
 /** One raised card in the slot: a 3D object, a bold line, a short line, and at most one action. */
 function SlotCard({ art, title, line, children }: { art: ReactNode; title: ReactNode; line: ReactNode; children?: ReactNode }) {
   return (
-    <div className="h-full rounded-[20px] bg-surface p-4 shadow-[inset_0_0_0_1.5px_var(--line),0_4px_0_var(--line)]">
+    <div className="rounded-[20px] bg-surface p-4 shadow-[inset_0_0_0_1.5px_var(--line),0_4px_0_var(--line)]">
       <div className="flex items-center gap-3">
         {art}
         <div className="min-w-0 flex-1"><p className="text-base font-bold text-ink">{title}</p><p className="text-[13px] leading-snug text-muted">{line}</p></div>
@@ -82,7 +82,9 @@ export function HomeSlot({ today }: { today: Today }) {
     ) });
   }
 
-  if (verified && !vote.voted && (vote.ballot?.kind === "none-to-add" || vote.ballot?.kind === "top-up")) {
+  // New votes, a top-up, or voting rights not switched on yet (the Vote tap switches them on first, then votes).
+  const k = vote.ballot?.kind;
+  if (verified && !vote.voted && (k === "none-to-add" || k === "top-up" || k === "needs-claim")) {
     cards.push({ key: "vote", node: (
       <SlotCard art={<Star3D size={40} />} title="You have new votes" line="Put your spare votes behind LearnIt on Flow State.">
         <Button variant="outline" size="sm" onClick={() => void vote.onVote()} loading={vote.isPending || vote.claiming}>Vote</Button>
@@ -117,11 +119,23 @@ function Rotator({ cards }: { cards: { key: string; node: ReactNode }[] }) {
     return () => clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [reduce, cards.length]);
+  // Each card keeps its own height: the slot grows or shrinks to the card on show, instead of every card stretching to the tallest.
+  const [h, setH] = useState<number | null>(null);
+  useEffect(() => {
+    const li = list.current?.children[at] as HTMLElement | undefined;
+    if (!li) return;
+    const measure = () => setH(li.offsetHeight);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(li);
+    return () => ro.disconnect();
+  }, [at, cards.length]);
   if (!cards.length) return null;
   return (
     <section aria-label="For you" aria-roledescription="carousel" className="w-full min-w-0 max-w-full">
       <ul ref={list} onScroll={onScroll} onPointerDown={stop} onTouchStart={stop} onWheel={stop} onFocus={stop}
-        className="flex w-full min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        style={h !== null ? { height: h + 6 } : undefined}
+        className="flex w-full min-w-0 snap-x snap-mandatory items-start gap-3 overflow-x-auto overflow-y-hidden pb-1.5 transition-[height] duration-300 ease-out motion-reduce:transition-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {cards.map((c) => <li key={c.key} className="w-full min-w-0 shrink-0 basis-full snap-start">{c.node}</li>)}
       </ul>
       {cards.length > 1 && (
