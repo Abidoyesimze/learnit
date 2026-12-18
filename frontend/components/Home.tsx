@@ -5,7 +5,7 @@ import { useApi } from "@/lib/useApi";
 import { useMe } from "@/lib/useMe";
 import { useToday, type Today } from "@/lib/useToday";
 import { AppShell } from "./AppShell";
-import { Book3D } from "./art/Objects";
+import { UnitPicture } from "./art/UnitPictures";
 import { VerifyCard } from "./VerifyCard";
 import { ClaimStrip } from "./ClaimCard";
 import { HomeSlot } from "./HomeSlot";
@@ -95,7 +95,7 @@ function ContinueCard({ t, verified }: { t: Today; verified: boolean }) {
   // Today's lesson, the one thing to do on Home: a raised green card (the 3D "Today" card), white button, a small 3D book.
   return (
     <section aria-labelledby="today-title" className="relative rounded-[28px] bg-action p-5 text-white shadow-[0_6px_0_var(--action-edge),0_18px_30px_-14px_rgb(15_23_42/0.18)] sm:p-7">
-      <Book3D size={76} className="pointer-events-none absolute right-4 top-3.5 sm:right-6 sm:top-5" />
+      <UnitPicture unit={unit.n} size={76} className="pointer-events-none absolute right-4 top-3.5 sm:right-6 sm:top-5" />
       <p className="text-[13px] font-semibold tracking-[0.02em] text-white/95">Today{t.todayDone ? ", done" : ""}</p>
       <h2 id="today-title" className="mt-1 max-w-[13rem] text-balance font-display text-[26px] font-semibold leading-tight sm:max-w-md sm:text-[34px]">{nextTitle ?? unit.title}</h2>
       <p className="mt-1.5 text-[15px] text-white/95">{line}</p>
