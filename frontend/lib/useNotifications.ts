@@ -64,6 +64,10 @@ export function useNotifications() {
       out.push({ id: `claim:${total}:${soonest}`, art: "coin", title: `${fmtGD(total)} G$ ready to claim`, body: urgent ? `The oldest reward ends in ${span(soonest - now)}.` : "Claim it in Rewards.", cta: { label: "Claim", href: "/earn" } });
     }
 
+    // Everyone who has not taken a lesson today gets one: a streak at risk says so, anyone else gets a plain nudge.
+    if (today && today.streak === 0 && !today.todayDone) {
+      out.push({ id: `lesson:${new Date().toLocaleDateString("en-CA")}`, art: "flame", title: "Take today's lesson", body: "About 10 minutes, and your G$ comes with it.", cta: { label: "Start a lesson", href: "/learn" } });
+    }
     if (today && today.streak > 0 && !today.todayDone) {
       out.push({ id: `streak:${new Date().toLocaleDateString("en-CA")}`, art: "flame", title: "Your streak ends tonight", body: `One lesson keeps your ${today.streak} day streak going.`, cta: { label: "Take a lesson", href: "/learn" } });
     }

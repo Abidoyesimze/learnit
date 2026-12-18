@@ -71,7 +71,6 @@ export function AppShell({ children, width = "wide", topRight, immersive = false
             <div className="flex items-center gap-2">
               {topRight}
               <NotificationBell />
-              <LanguageChip />
               <ProfileMenu />
             </div>
           </div>
