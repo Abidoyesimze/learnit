@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { erc20Abi, formatUnits, parseUnits } from "viem";
-import { Coins, Keyboard, Mic, SendHorizontal, Sparkles, Volume2 } from "@/components/icons";
+import Link from "next/link";
+import { ChevronLeft, Coins, Keyboard, Mic, SendHorizontal, Sparkles, Volume2 } from "@/components/icons";
 import { AppShell } from "@/components/AppShell";
 import { Badge, Button, Card, Notice, PageHeader, fieldClass } from "@/components/ui";
 import { Sheet } from "@/components/ui/Sheet";
@@ -174,25 +175,26 @@ export default function Chat() {
   const shown = live ? messages : EXAMPLE[code];
 
   return (
-    <AppShell width="narrow">
+    <AppShell width="narrow" immersive>
       {/* The page fills the screen like a messaging app: a short header, then the conversation takes the rest, with the input at the bottom.
           The heights take off the shell's own padding (and the top and bottom bars on small screens). */}
-      <div className="flex h-[calc(100dvh-13rem)] min-h-[32rem] flex-col lg:h-[calc(100dvh-6.5rem)]">
-      <PageHeader
+      <div className="flex h-[100dvh] flex-col lg:h-[calc(100dvh-6.5rem)] lg:min-h-[32rem]">
+      <div className="hidden lg:block"><PageHeader
         eyebrow={lang.english}
         title="Chat"
         action={live
           ? <Button variant="outline" size="sm" icon={Coins} onClick={() => setBuyOpen(true)} aria-label={`${balance} credits. Buy credits`}><span className="font-mono tabular-nums">{balance}</span>&nbsp;credits</Button>
           : credits.isSuccess && <Badge tone="coral" icon={Sparkles} className="px-3 py-1 text-sm">Coming soon</Badge>}
-      />
+      /></div>
 
-      {notVerified && <div className="mt-6 shrink-0"><VerifyCard /></div>}
-      {credits.isError && !notVerified && <Notice tone="danger" className="mt-6 shrink-0" action={<Button size="sm" variant="outline" onClick={() => void credits.refetch()}>Try again</Button>}>We could not load your chat credits.</Notice>}
-      {live && credits.data!.trial > 0 && <Notice tone="success" className="mt-6 shrink-0" title={`${credits.data!.trial} free credits to start`}>A typed message costs {cost} credit{cost === 1 ? "" : "s"}{voiceOn ? ` and talking ${minuteCost} a minute` : ""}. Try it out, and buy more when you run out.</Notice>}
+      {notVerified && <div className="mt-6 shrink-0 max-lg:mx-4 max-lg:mt-4"><VerifyCard /></div>}
+      {credits.isError && !notVerified && <Notice tone="danger" className="mt-6 shrink-0 max-lg:mx-4 max-lg:mt-4" action={<Button size="sm" variant="outline" onClick={() => void credits.refetch()}>Try again</Button>}>We could not load your chat credits.</Notice>}
+      {live && credits.data!.trial > 0 && <Notice tone="success" className="mt-6 shrink-0 max-lg:mx-4 max-lg:mt-3" title={`${credits.data!.trial} free credits to start`}>A typed message costs {cost} credit{cost === 1 ? "" : "s"}{voiceOn ? ` and talking ${minuteCost} a minute` : ""}. Try it out, and buy more when you run out.</Notice>}
 
-      <Card className="mt-6 flex min-h-0 flex-1 flex-col overflow-hidden">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden lg:mt-6 max-lg:rounded-none max-lg:border-0 max-lg:shadow-none">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 max-lg:px-2 max-lg:pb-2.5 max-lg:pt-[max(0.625rem,env(safe-area-inset-top))]">
           <div className="flex min-w-0 items-center gap-3">
+            <Link href="/home" aria-label="Back to Home" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken lg:hidden"><ChevronLeft size={22} aria-hidden /></Link>
             <PartnerAvatar size={40} />
             <div className="min-w-0">
               <p className="text-[15px] font-semibold text-ink">Joe</p>
@@ -200,6 +202,7 @@ export default function Chat() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            {live && <Button variant="ghost" size="sm" onClick={() => setBuyOpen(true)} aria-label={`${balance} credits. Buy credits`} className="px-2.5 lg:hidden"><Coins size={18} aria-hidden /><span className="font-mono tabular-nums">{balance}</span></Button>}
             {voiceOn && <ModeSwitch mode={mode} onChange={choose} />}
             {live && messages.length > 1 && <Button variant="ghost" size="sm" onClick={restart}>New chat</Button>}
           </div>
@@ -225,7 +228,7 @@ export default function Chat() {
               <li ref={end} aria-hidden />
             </ol>
 
-            <div className="shrink-0 border-t border-line bg-canvas/50 p-3">
+            <div className="shrink-0 border-t border-line bg-canvas/50 p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               {err && <Notice tone="danger" className="mb-3">{err}</Notice>}
               {outOfCredits ? (
                 <Notice tone="warning" title="Out of credits" action={<Button size="sm" icon={Coins} onClick={() => setBuyOpen(true)}>Buy credits</Button>}>Buy a pack to keep chatting. Your conversation stays here.</Notice>

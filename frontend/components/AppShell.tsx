@@ -25,7 +25,9 @@ const isOn = (path: string, item: NavItem) => [item.href, ...(item.match ?? [])]
  * The signed-in frame. Desktop: a quiet sidebar on the left. Mobile: a top bar and a bottom tab bar.
  * `width` sets the content column: "narrow" for focused, single-column pages like the learning path.
  */
-export function AppShell({ children, width = "wide", topRight }: { children: ReactNode; width?: "wide" | "narrow"; topRight?: ReactNode }) {
+export function AppShell({ children, width = "wide", topRight, immersive = false }: { children: ReactNode; width?: "wide" | "narrow"; topRight?: ReactNode;
+  /** Full screen on a phone (no top bar, no tab bar), for a page that brings its own header, like Chat. Desktop keeps the sidebar. */
+  immersive?: boolean }) {
   const path = usePathname();
   return (
     <div className="min-h-[100dvh] lg:grid lg:grid-cols-[248px_1fr]">
@@ -61,7 +63,7 @@ export function AppShell({ children, width = "wide", topRight }: { children: Rea
 
       <div className="min-w-0">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 border-b border-line/70 bg-canvas/85 backdrop-blur-md lg:hidden">
+        <header className={cn("sticky top-0 z-30 border-b border-line/70 bg-canvas/85 backdrop-blur-md lg:hidden", immersive && "hidden")}>
           <div className="mx-auto flex h-14 max-w-2xl items-center justify-between gap-3 px-4">
             <Link href="/home" aria-label="LearnIt home"><Logo compact /></Link>
             <div className="flex items-center gap-2">
@@ -72,12 +74,12 @@ export function AppShell({ children, width = "wide", topRight }: { children: Rea
           </div>
         </header>
 
-        <main id="main" className={cn("mx-auto px-4 pb-32 pt-6 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10", width === "narrow" ? "max-w-2xl" : "max-w-app")}>
+        <main id="main" className={cn("mx-auto lg:px-10 lg:pb-16 lg:pt-10", immersive ? "max-lg:p-0" : "px-4 pb-32 pt-6 sm:px-6", width === "narrow" ? "max-w-2xl" : "max-w-app")}>
           {children}
         </main>
       </div>
 
-      <TabBar />
+      {!immersive && <TabBar />}
     </div>
   );
 }
@@ -95,7 +97,7 @@ export function TabBar() {
             <li key={href}>
               <Link href={href} aria-current={on ? "page" : undefined}
                 className={cn("flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium transition-colors", on ? "text-ink" : "text-muted hover:text-ink-2")}>
-                <span className={cn("grid h-8 w-12 place-items-center rounded-full transition-colors duration-200", on && "bg-sage-100 text-sage-700")}>
+                <span className={cn("grid h-8 w-12 place-items-center rounded-xl transition-colors duration-200", on && "bg-ink text-white shadow-[0_3px_0_rgb(0_0_0/0.35)]")}>
                   <Icon size={20} strokeWidth={on ? 2.25 : 1.85} aria-hidden />
                 </span>
                 {label}
