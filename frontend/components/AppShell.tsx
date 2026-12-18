@@ -26,7 +26,7 @@ const isOn = (path: string, item: NavItem) => [item.href, ...(item.match ?? [])]
  * `width` sets the content column: "narrow" for focused, single-column pages like the learning path.
  */
 export function AppShell({ children, width = "wide", topRight, immersive = false }: { children: ReactNode; width?: "wide" | "narrow"; topRight?: ReactNode;
-  /** Full screen on a phone (no top bar, no tab bar), for a page that brings its own header, like Chat. Desktop keeps the sidebar. */
+  /** On a phone, no LearnIt top bar: the page brings its own header, like Chat. The tab bar stays, so leaving is one tap. Desktop is unchanged. */
   immersive?: boolean }) {
   const path = usePathname();
   return (
@@ -79,7 +79,7 @@ export function AppShell({ children, width = "wide", topRight, immersive = false
         </main>
       </div>
 
-      {!immersive && <TabBar />}
+      <TabBar />
     </div>
   );
 }

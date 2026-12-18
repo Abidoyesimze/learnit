@@ -3,8 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { erc20Abi, formatUnits, parseUnits } from "viem";
-import Link from "next/link";
-import { ChevronLeft, Coins, Keyboard, Mic, SendHorizontal, Sparkles, Volume2 } from "@/components/icons";
+import { Coins, Keyboard, Mic, RotateCcw, SendHorizontal, Sparkles, Volume2 } from "@/components/icons";
 import { AppShell } from "@/components/AppShell";
 import { Badge, Button, Card, Notice, PageHeader, fieldClass } from "@/components/ui";
 import { Sheet } from "@/components/ui/Sheet";
@@ -178,7 +177,7 @@ export default function Chat() {
     <AppShell width="narrow" immersive>
       {/* The page fills the screen like a messaging app: a short header, then the conversation takes the rest, with the input at the bottom.
           The heights take off the shell's own padding (and the top and bottom bars on small screens). */}
-      <div className="flex h-[100dvh] flex-col lg:h-[calc(100dvh-6.5rem)] lg:min-h-[32rem]">
+      <div className="flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col lg:h-[calc(100dvh-6.5rem)] lg:min-h-[32rem]">
       <div className="hidden lg:block"><PageHeader
         eyebrow={lang.english}
         title="Chat"
@@ -192,19 +191,18 @@ export default function Chat() {
       {live && credits.data!.trial > 0 && <Notice tone="success" className="mt-6 shrink-0 max-lg:mx-4 max-lg:mt-3" title={`${credits.data!.trial} free credits to start`}>A typed message costs {cost} credit{cost === 1 ? "" : "s"}{voiceOn ? ` and talking ${minuteCost} a minute` : ""}. Try it out, and buy more when you run out.</Notice>}
 
       <Card className="flex min-h-0 flex-1 flex-col overflow-hidden lg:mt-6 max-lg:rounded-none max-lg:border-0 max-lg:shadow-none">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 max-lg:px-2 max-lg:pb-2.5 max-lg:pt-[max(0.625rem,env(safe-area-inset-top))]">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 max-lg:px-4 max-lg:pb-2.5 max-lg:pt-[max(0.625rem,env(safe-area-inset-top))]">
           <div className="flex min-w-0 items-center gap-3">
-            <Link href="/home" aria-label="Back to Home" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-sunken lg:hidden"><ChevronLeft size={22} aria-hidden /></Link>
             <PartnerAvatar size={40} />
             <div className="min-w-0">
-              <p className="text-[15px] font-semibold text-ink">Joe</p>
+              <p className="truncate text-[15px] font-semibold text-ink">Joe</p>
               <p className="truncate text-xs text-muted">{live ? `Your ${lang.english} partner` : `Your future ${lang.english} partner · example, not live`}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {live && <Button variant="ghost" size="sm" onClick={() => setBuyOpen(true)} aria-label={`${balance} credits. Buy credits`} className="px-2.5 lg:hidden"><Coins size={18} aria-hidden /><span className="font-mono tabular-nums">{balance}</span></Button>}
             {voiceOn && <ModeSwitch mode={mode} onChange={choose} />}
-            {live && messages.length > 1 && <Button variant="ghost" size="sm" onClick={restart}>New chat</Button>}
+            {live && messages.length > 1 && <Button variant="ghost" size="sm" onClick={restart} icon={RotateCcw} aria-label="New chat" className="w-10 px-0 sm:w-auto sm:px-3"><span className="hidden sm:inline">New chat</span></Button>}
           </div>
         </div>
 
@@ -267,10 +265,11 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
     <div role="group" aria-label="How to chat" className="flex rounded-full bg-canvas p-0.5 ring-1 ring-inset ring-line">
       {(["talk", "text"] as const).map((m) => (
         <button key={m} type="button" onClick={() => onChange(m)} aria-pressed={mode === m}
-          className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition",
+          aria-label={m === "talk" ? "Talk" : "Type"}
+          className={cn("flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition sm:px-3",
             mode === m ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
           {m === "talk" ? <Mic size={15} aria-hidden /> : <Keyboard size={15} aria-hidden />}
-          {m === "talk" ? "Talk" : "Text"}
+          <span className="hidden sm:inline">{m === "talk" ? "Talk" : "Text"}</span>
         </button>
       ))}
     </div>
