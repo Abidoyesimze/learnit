@@ -3,7 +3,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, CheckCircle2 } from "@/components/icons";
 import { fmtGD } from "@learnit/backend/format";
-import { Badge, Card, CardHeader } from "@/components/ui";
+import { Badge } from "@/components/ui";
+import { Card, CardHeader } from "@/components/admin/flat";
 import { Sk } from "@/components/ui/Sk";
 import { TREND_OPTIONS, bucketLabel, cohortStatus, useCohorts, usePool, usePublicStats, useTrend, useVaultPaused, type TrendRange } from "@/components/admin/data";
 import { AdminHeader, ErrorNote, axisDuration, dayLabel, fillActivity, fillDays, fmtDuration, gdNum } from "@/components/admin/bits";
@@ -64,17 +65,18 @@ export default function Overview() {
   ].map((r) => ({ ...r, note: r.note ?? (s.users.total && r.label !== "Signed up" ? `${Math.round((r.value / s.users.total) * 100)}% of people who signed up` : undefined) })) : [];
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-12">
       <AdminHeader title="Overview" hint="Totals only, no personal data." />
 
       <section aria-labelledby="attention">
         <h2 id="attention" className="sr-only">Needs attention</h2>
         {cohorts.isLoading || pool.isLoading ? <Sk className="h-10 rounded-input" /> : attention.length ? (
-          <ul className="grid gap-2">
+          <ul className="grid">
             {attention.map((a) => (
               <li key={a.key}>
-                <Link href={a.href} className="group flex items-center justify-between gap-3 rounded-input border border-coral-100 bg-coral-50 px-3 py-2 text-sm text-coral-700 transition hover:border-coral-300">
-                  <span className="font-medium">{a.text}</span>
+                <Link href={a.href} className="group flex min-h-11 items-center gap-3 text-sm font-semibold text-coral-700 hover:text-coral-600">
+                  <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-coral-600" />
+                  <span className="flex-1">{a.text}</span>
                   <ArrowRight size={16} aria-hidden className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" />
                 </Link>
               </li>
@@ -87,7 +89,7 @@ export default function Overview() {
 
       <ErrorNote error={stats.error} />
 
-      <Card className="grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <Card className="grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         {stats.isLoading ? [0, 1, 2, 3].map((i) => <Sk key={i} className="h-24 rounded-input" />) : s ? (
           <>
             <Kpi label="People" value={num(s.users.total)} series={act?.map((a) => a.signups)} summary="New people per day, last 14 days" hint={`${num(s.users.newLast7d)} new this week`} />
@@ -116,7 +118,7 @@ export default function Overview() {
         </Card>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-x-14">
         <Card className="p-4">
           <CardHeader title={`UBI claimed per ${ubiTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === ubiRange)![2]}, UTC.`}
             action={s && <Link href="/admin/ubi" className="inline-flex h-9 shrink-0 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline">Details <ArrowRight size={14} aria-hidden /></Link>} />
@@ -134,7 +136,7 @@ export default function Overview() {
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-x-14">
         <Card className="p-4">
           <CardHeader title={`${metric === "learners" ? "Learners" : "Time spent learning"} per ${learnTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === learnRange)![2]}, UTC.`} />
           <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_11rem]">
@@ -178,7 +180,7 @@ export default function Overview() {
         </Card>
       </div>
 
-      <div className="grid gap-4">
+      <div className="grid gap-12">
         <Card className="p-4">
           <CardHeader title="Learning time" description="Finished lessons and checkpoints. A lesson left open counts for 30 minutes at most." />
           {stats.isLoading ? <div className="mt-3 grid gap-3">{[0, 1, 2].map((i) => <Sk key={i} className="h-12 rounded-input" />)}</div> : s?.learning.totalSeconds !== undefined ? (

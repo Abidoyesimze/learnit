@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { Coins, Download } from "@/components/icons";
 import { fmtGD } from "@learnit/backend/format";
-import { Button, Card, CardHeader, EmptyState, Stat } from "@/components/ui";
+import { Button, EmptyState, Stat } from "@/components/ui";
+import { Card, CardHeader } from "@/components/admin/flat";
 import { Sk } from "@/components/ui/Sk";
 import { usePublicStats, type UbiDay } from "@/components/admin/data";
 import { AdminHeader, ErrorNote, dayLabel as label, fillDays, gdNum } from "@/components/admin/bits";
