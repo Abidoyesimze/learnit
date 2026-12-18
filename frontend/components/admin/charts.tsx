@@ -60,12 +60,14 @@ type BarProps = {
   /** Shown beside the active value, e.g. "claims". */
   caption?: string;
   height?: number;
+  /** What one column is: "day", "week" or "month". Used in the spoken summary. */
+  by?: string;
   /** Label every Nth column. Defaults to about six labels. */
   labelEvery?: number;
   className?: string;
 };
 
-export function BarChart({ values, labels, format, axis = compact, limit, caption, height = 160, labelEvery, className }: BarProps) {
+export function BarChart({ values, labels, format, axis = compact, limit, caption, height = 160, by = "day", labelEvery, className }: BarProps) {
   const n = values.length;
   const { active, setActive, onKeyDown } = useActive(n);
   const at = active ?? n - 1;
@@ -84,7 +86,7 @@ export function BarChart({ values, labels, format, axis = compact, limit, captio
         <div
           tabIndex={0} role="group" onKeyDown={onKeyDown} onFocus={() => active === null && setActive(n - 1)} onBlur={() => setActive(null)}
           onPointerMove={(e) => setActive(indexAt(e, n))} onPointerLeave={() => setActive(null)}
-          aria-label={`${caption ?? "Values"} by day, ${labels[0]} to ${labels[n - 1]}. Highest ${format(values[peak])} on ${labels[peak]}. Use the left and right arrow keys to read each day.`}
+          aria-label={`${caption ?? "Values"} by ${by}, ${labels[0]} to ${labels[n - 1]}. Highest ${format(values[peak])} on ${labels[peak]}. Use the left and right arrow keys to read each ${by}.`}
           className="relative cursor-crosshair rounded-input outline-none focus-visible:ring-2 focus-visible:ring-sage-500 focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
           style={{ height }}
         >
@@ -220,5 +222,19 @@ export function HBars({ rows, max, className, tone = "sage" }: { rows: HRow[]; m
         </li>
       ))}
     </ul>
+  );
+}
+
+/* ---------- Range picker ---------- */
+
+/** A small tab strip for choosing how far back a chart looks. */
+export function RangeTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly (readonly [T, string])[]; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex shrink-0 rounded-input border border-line p-0.5 text-xs font-medium">
+      {options.map(([k, l]) => (
+        <button key={k} role="tab" type="button" aria-selected={value === k} onClick={() => onChange(k)}
+          className={cn("rounded-md px-2 py-1 transition-colors", value === k ? "bg-ink text-white" : "text-muted hover:text-ink")}>{l}</button>
+      ))}
+    </div>
   );
 }

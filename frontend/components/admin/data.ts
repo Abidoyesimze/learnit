@@ -145,3 +145,28 @@ export function usePublicStats() {
     },
   });
 }
+
+export type TrendRange = "14d" | "30d" | "90d" | "6m" | "12m" | "all";
+export type TrendBucket = { start: string; signups: number; active: number; passed: number; seconds: number; claims: number; claimers: number; ubi: string };
+export type Trend = { range: TrendRange; unit: "day" | "week" | "month"; buckets: TrendBucket[] };
+export const TREND_OPTIONS = [["14d", "14 days"], ["30d", "30 days"], ["90d", "3 months"], ["6m", "6 months"], ["12m", "12 months"], ["all", "All"]] as const;
+
+/** Chart series for a range: by day for short ranges, by week or month for longer ones. Aggregates only, no sign-in. */
+export function useTrend(range: TrendRange) {
+  return useQuery({
+    queryKey: ["admin", "trend", range], staleTime: 60_000, placeholderData: (prev) => prev,
+    queryFn: async () => {
+      const res = await fetch(`/api/public/trend?range=${range}`);
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? `HTTP ${res.status}`);
+      return (await res.json()) as Trend;
+    },
+  });
+}
+
+/** Axis and tooltip text for one bucket: "3 Dec" for a day, "w/c 3 Dec" for a week, "Dec 2026" for a month. */
+export function bucketLabel(start: string, unit: Trend["unit"]) {
+  const d = new Date(start + "T00:00:00Z");
+  if (unit === "month") return d.toLocaleDateString("en-GB", { month: "short", year: "numeric", timeZone: "UTC" });
+  const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return unit === "week" ? `w/c ${day}` : day;
+}

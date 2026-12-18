@@ -5,9 +5,9 @@ import { ArrowRight, CheckCircle2 } from "@/components/icons";
 import { fmtGD } from "@learnit/backend/format";
 import { Badge, Card, CardHeader } from "@/components/ui";
 import { Sk } from "@/components/ui/Sk";
-import { cohortStatus, useCohorts, usePool, usePublicStats, useVaultPaused } from "@/components/admin/data";
+import { TREND_OPTIONS, bucketLabel, cohortStatus, useCohorts, usePool, usePublicStats, useTrend, useVaultPaused, type TrendRange } from "@/components/admin/data";
 import { AdminHeader, ErrorNote, axisDuration, dayLabel, fillActivity, fillDays, fmtDuration, gdNum } from "@/components/admin/bits";
-import { BarChart, Delta, HBars, Sparkline, delta } from "@/components/admin/charts";
+import { BarChart, Delta, HBars, RangeTabs, Sparkline, delta } from "@/components/admin/charts";
 import { ChatUsageCard } from "@/components/admin/ChatUsageCard";
 
 const num = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : n.toLocaleString("en-GB"));
@@ -28,6 +28,10 @@ function Kpi({ label, value, unit, series, summary, hint }: { label: string; val
 
 export default function Overview() {
   const [metric, setMetric] = useState<"learners" | "time">("learners");
+  const [ubiRange, setUbiRange] = useState<TrendRange>("14d");
+  const [learnRange, setLearnRange] = useState<TrendRange>("14d");
+  const ubiTrend = useTrend(ubiRange);
+  const learnTrend = useTrend(learnRange);
   const stats = usePublicStats();
   const cohorts = useCohorts();
   const pool = usePool();
@@ -114,10 +118,12 @@ export default function Overview() {
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-4">
-          <CardHeader title="UBI claimed per day" description="Last 14 days, UTC."
-            action={s && <Link href="/admin/ubi" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline">Details <ArrowRight size={14} aria-hidden /></Link>} />
+          <CardHeader title={`UBI claimed per ${ubiTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === ubiRange)![1]}, UTC.`}
+            action={<div className="flex flex-wrap items-center justify-end gap-2"><RangeTabs value={ubiRange} onChange={setUbiRange} options={TREND_OPTIONS} label="UBI chart range" />{s && <Link href="/admin/ubi" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline">Details <ArrowRight size={14} aria-hidden /></Link>}</div>} />
           <div className="mt-3">
-            {s ? <BarChart values={ubiSeries.slice(-14)} labels={ubiDays.slice(-14).map((d) => dayLabel(d.day))} format={gdText} caption="claimed" /> : stats.isLoading ? <Sk className="h-40" /> : <p className="text-sm text-muted">Numbers are unavailable right now.</p>}
+            {ubiTrend.data
+              ? <BarChart values={ubiTrend.data.buckets.map((b) => gdNum(b.ubi))} labels={ubiTrend.data.buckets.map((b) => bucketLabel(b.start, ubiTrend.data!.unit))} by={ubiTrend.data.unit} format={gdText} caption="claimed" />
+              : ubiTrend.isLoading ? <Sk className="h-40" /> : <p className="text-sm text-muted">Numbers are unavailable right now.</p>}
           </div>
         </Card>
 
@@ -129,21 +135,25 @@ export default function Overview() {
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-4">
-          <CardHeader title={metric === "learners" ? "Learners per day" : "Time spent learning per day"} description="Last 14 days, UTC."
+          <CardHeader title={`${metric === "learners" ? "Learners" : "Time spent learning"} per ${learnTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === learnRange)![1]}, UTC.`}
             action={
-              <div role="tablist" aria-label="Chart metric" className="inline-flex shrink-0 rounded-input border border-line p-0.5 text-xs font-medium">
-                {([["learners", "Learners"], ["time", "Time"]] as const).map(([k, l]) => (
-                  <button key={k} role="tab" type="button" aria-selected={metric === k} onClick={() => setMetric(k)}
-                    className={`rounded-md px-2.5 py-1 transition-colors ${metric === k ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>{l}</button>
-                ))}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <RangeTabs value={learnRange} onChange={setLearnRange} options={TREND_OPTIONS} label="Learning chart range" />
+                <div role="tablist" aria-label="Chart metric" className="inline-flex shrink-0 rounded-input border border-line p-0.5 text-xs font-medium">
+                  {([["learners", "Learners"], ["time", "Time"]] as const).map(([k, l]) => (
+                    <button key={k} role="tab" type="button" aria-selected={metric === k} onClick={() => setMetric(k)}
+                      className={`rounded-md px-2.5 py-1 transition-colors ${metric === k ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>{l}</button>
+                  ))}
+                </div>
               </div>
             } />
           <div className="mt-3">
-            {metric === "learners"
-              ? act ? <BarChart values={act.slice(-14).map((a) => a.active)} labels={act.slice(-14).map((a) => dayLabel(a.day))} format={(v) => `${v.toLocaleString("en-GB")} ${v === 1 ? "learner" : "learners"}`} caption="active" />
-                : stats.isLoading ? <Sk className="h-40" /> : <p className="text-sm text-muted">Daily learner counts appear once the stats service is updated.</p>
-              : act && s?.learning.totalSeconds !== undefined ? <BarChart values={act.slice(-14).map((a) => a.seconds ?? 0)} labels={act.slice(-14).map((a) => dayLabel(a.day))} format={fmtDuration} axis={axisDuration} caption="learning" />
-                : stats.isLoading ? <Sk className="h-40" /> : <p className="text-sm text-muted">Learning time appears once the stats service is updated.</p>}
+            {learnTrend.data ? (() => {
+              const t = learnTrend.data, labels = t.buckets.map((b) => bucketLabel(b.start, t.unit));
+              return metric === "learners"
+                ? <BarChart values={t.buckets.map((b) => b.active)} labels={labels} by={t.unit} format={(v) => `${v.toLocaleString("en-GB")} ${v === 1 ? "learner" : "learners"}`} caption="active" />
+                : <BarChart values={t.buckets.map((b) => b.seconds)} labels={labels} by={t.unit} format={fmtDuration} axis={axisDuration} caption="learning" />;
+            })() : learnTrend.isLoading ? <Sk className="h-40" /> : <p className="text-sm text-muted">Numbers are unavailable right now.</p>}
           </div>
         </Card>
 
