@@ -7,15 +7,15 @@ import { CalendarDays, Check, Trophy, Users } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { useMe } from "@/lib/useMe";
 import { AppShell } from "@/components/AppShell";
-import { Avatar } from "@/components/Avatar";
+import { LearnerAvatar } from "@/components/Avatar";
 import { useAuthGate } from "@/components/useAuthGate";
 import { ButtonLink, Card, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { Sk } from "@/components/ui/Sk";
 import { cn } from "@/lib/cn";
 
 type Tab = "contest" | "all";
-type Row = { you: boolean; wallet: string; name: string; avatarUrl: string | null; points: number; rank: number };
-type ContestRow = { you: boolean; name: string; avatarUrl: string | null; points: number; qualified: boolean; rank: number; prize: number | null };
+type Row = { you: boolean; wallet: string; name: string; avatarUrl: string | null; course?: string; points: number; rank: number };
+type ContestRow = { you: boolean; name: string; avatarUrl: string | null; course?: string; points: number; qualified: boolean; rank: number; prize: number | null };
 type Progress = { days: number; claimDays: number; referrals: number };
 type Advice = { kind: "next" | "qualified" | "out"; text: string; cta: "verify" | "lesson" | "claim" | "invite" | null };
 type ContestBoard = {
@@ -56,7 +56,7 @@ function RankRow({ r, bonusLine = false }: { r: Row; bonusLine?: boolean }) {
   return (
     <li className={cn("flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5", r.you && "sticky bottom-[5.5rem] top-14 z-10 border-y border-sage-100 bg-sage-50 shadow-[inset_3px_0_0_var(--sage-600)] lg:bottom-0 lg:top-0", bonusLine && r.rank === 3 && "border-b-2 border-line-strong")}>
       {r.rank <= 3 ? <Medal3D rank={r.rank as 1 | 2 | 3} size={30} className="shrink-0" /> : <span className="tabular grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-1 text-sm font-semibold text-muted">{r.rank}</span>}
-      <Avatar src={r.avatarUrl} name={r.name} size={32} className="shrink-0" />
+      <LearnerAvatar src={r.avatarUrl} name={r.name} course={r.course} size={32} />
       <span className={cn("min-w-0 flex-1 truncate text-[15px] text-ink", r.you ? "font-semibold" : "font-medium")}>{r.name}{r.you && <span className="sr-only"> (you)</span>}{bonusLine && r.rank === 3 && <span className="sr-only">. Top 3 share the bonus.</span>}</span>
       <span className="tabular shrink-0 text-right text-sm font-semibold text-ink">{pts(r.points)}<span className="sr-only"> points</span></span>
     </li>
@@ -112,7 +112,7 @@ export default function Leaderboard() {
   return (
     <AppShell width="narrow">
       {header}
-      {tab === "contest" ? <Contest data={contest.data} /> : <AllTime data={all.data} onPage={setPage} who={{ name: me?.displayName || me?.username || "You", avatarUrl: me?.avatarUrl ?? null }} />}
+      {tab === "contest" ? <Contest data={contest.data} /> : <AllTime data={all.data} onPage={setPage} who={{ name: me?.displayName || me?.username || "You", avatarUrl: me?.avatarUrl ?? null, course: me?.course }} />}
     </AppShell>
   );
 }
@@ -124,7 +124,7 @@ function ContestRowItem({ r }: { r: ContestRow }) {
   return (
     <li className={cn("flex items-center gap-3 px-4 py-2.5 sm:px-5", r.you && "bg-sage-50 shadow-[inset_2px_0_0_var(--sage-600)]")}>
       {r.rank <= 3 ? <Medal3D rank={r.rank as 1 | 2 | 3} size={30} className="shrink-0" /> : <span className="tabular grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-[12px] font-semibold text-muted">{r.rank}</span>}
-      <Avatar src={r.avatarUrl} name={r.name} size={28} className="shrink-0" />
+      <LearnerAvatar src={r.avatarUrl} name={r.name} course={r.course} size={28} />
       <span className={cn("min-w-0 flex-1 truncate text-sm text-ink", r.you ? "font-semibold" : "font-medium")}>{r.you ? "You" : r.name}</span>
       {r.prize !== null && <span className="tabular shrink-0 rounded-full bg-sage-50 px-2 py-0.5 text-[11px] font-bold text-sage-700 shadow-[0_2px_0_var(--sage-100)]">{gd(r.prize)}</span>}
       <span className="tabular w-10 shrink-0 text-right text-sm font-semibold text-ink">{pts(r.points)}<span className="sr-only"> points</span></span>
@@ -240,7 +240,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
   );
 }
 
-function AllTime({ data, who, onPage }: { data: AllBoard | undefined; onPage: (n: number) => void; who: { name: string; avatarUrl: string | null } }) {
+function AllTime({ data, who, onPage }: { data: AllBoard | undefined; onPage: (n: number) => void; who: { name: string; avatarUrl: string | null; course?: string } }) {
   if (!data) return <ListSkeleton />;
   if (data.rows.length === 0) {
     return (
@@ -287,7 +287,7 @@ function AllTime({ data, who, onPage }: { data: AllBoard | undefined; onPage: (n
       {/* Not on this page: show where you stand, so the board is never a list you cannot find yourself on. */}
       {!inList && data.you && (
         <Card className="mt-3 overflow-clip">
-          <ol><RankRow r={{ you: true, wallet: "you", name: who.name, avatarUrl: who.avatarUrl, points: data.you.points, rank: data.you.rank }} /></ol>
+          <ol><RankRow r={{ you: true, wallet: "you", name: who.name, avatarUrl: who.avatarUrl, course: who.course, points: data.you.points, rank: data.you.rank }} /></ol>
         </Card>
       )}
     </>

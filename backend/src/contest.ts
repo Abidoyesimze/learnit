@@ -10,7 +10,7 @@ export const CONTEST_SHOWN = 25; // rows sent to the app: the top of the board, 
 
 /** `rank` is the place on the board, for everyone. `prizeRank` is the place among the people who qualify for a prize, and the prize goes by that. */
 /** `prize` is in G$ (see CONTEST_PRIZE_G): the share this person is on course for, for the top 10 who qualify. */
-export type ContestRow = { userId: string; name: string; avatarUrl: string | null; points: number; days: number; qualified: boolean; rank: number; prizeRank: number | null; prize: number | null };
+export type ContestRow = { userId: string; name: string; avatarUrl: string | null; course: string; points: number; days: number; qualified: boolean; rank: number; prizeRank: number | null; prize: number | null };
 
 /**
  * Who has passed what in a contest, per person: points (the best score of each lesson or checkpoint, as on the other boards) and the days they showed up.
@@ -76,7 +76,7 @@ export async function rankedContest(w: ContestWindow, now: Date) {
   const ids = [...points.keys()];
   const verified = await verifiedSet(ids, now);
   const entered = ids.filter((id) => verified.has(id));
-  const users = await db.user.findMany({ where: { id: { in: entered } }, select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true } });
+  const users = await db.user.findMany({ where: { id: { in: entered } }, select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true, course: true } });
   const byId = new Map(users.map((u) => [u.id, u]));
   const prizes = prizeAmounts(CONTEST_PRIZE_G);
   const ranked = rankContest(entered.map((id) => {
@@ -85,7 +85,7 @@ export async function rankedContest(w: ContestWindow, now: Date) {
   }));
   const rows: ContestRow[] = ranked.map((r) => {
     const u = byId.get(r.userId)!;
-    return { ...r, name: nameFor(u), avatarUrl: avatarUrlFor(u), prize: r.prizeRank !== null && r.prizeRank <= PRIZE_RANKS && prizes[r.prizeRank - 1] > 0 ? prizes[r.prizeRank - 1] : null };
+    return { ...r, name: nameFor(u), avatarUrl: avatarUrlFor(u), course: u.course, prize: r.prizeRank !== null && r.prizeRank <= PRIZE_RANKS && prizes[r.prizeRank - 1] > 0 ? prizes[r.prizeRank - 1] : null };
   });
   return { rows, points, parts, progress, days, claimDays, verified, need };
 }
@@ -120,7 +120,7 @@ export async function contestBoard(user: User, now = new Date()) {
     qualified: qualifiers.length,
     // What a prize takes (see contestRules.ts). The invite part is 0 while referrals are off.
     need,
-    rows: rows.filter(near).map((r) => ({ you: r.userId === user.id, name: r.name, avatarUrl: r.avatarUrl, points: r.points, qualified: r.qualified, rank: r.rank, prize: r.prize })),
+    rows: rows.filter(near).map((r) => ({ you: r.userId === user.id, name: r.name, avatarUrl: r.avatarUrl, course: r.course, points: r.points, qualified: r.qualified, rank: r.rank, prize: r.prize })),
     me: {
       verified: meVerified, points: points.get(user.id) ?? 0, progress: mineProgress, qualified: mine?.qualified ?? false, rank: mine?.rank ?? null, prize: mine?.prize ?? null,
       advice,

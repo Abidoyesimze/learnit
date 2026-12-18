@@ -10,7 +10,7 @@ export async function GET(req: Request) {
       const board = await allTimeLeaderboard(user, Number(new URL(req.url).searchParams.get("page")) || 1);
       return Response.json({
         scope: "all",
-        rows: board.rows.map((r) => ({ you: r.userId === user.id, wallet: short(r.wallet), name: r.name, avatarUrl: r.avatarUrl, points: r.points, rank: r.rank })),
+        rows: board.rows.map((r) => ({ you: r.userId === user.id, wallet: short(r.wallet), name: r.name, avatarUrl: r.avatarUrl, course: r.course, points: r.points, rank: r.rank })),
         you: board.you, ahead: board.ahead, page: board.page, pages: board.pages, total: board.total,
       });
     }
@@ -24,7 +24,7 @@ export async function GET(req: Request) {
       weekKey: board.weekKey,
       endsAt: board.endsAt,
       size: board.rows.length,
-      rows: shown.map((r) => ({ you: r.userId === user.id, wallet: short(r.wallet), name: r.name, avatarUrl: r.avatarUrl, points: r.points, rank: r.rank })),
+      rows: shown.map((r) => ({ you: r.userId === user.id, wallet: short(r.wallet), name: r.name, avatarUrl: r.avatarUrl, course: r.course, points: r.points, rank: r.rank })),
     });
   } catch (e) { return authFail(e); }
 }

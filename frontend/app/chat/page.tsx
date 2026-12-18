@@ -5,7 +5,7 @@ import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import { erc20Abi, formatUnits, parseUnits } from "viem";
 import { Coins, Keyboard, Mic, RotateCcw, SendHorizontal, Sparkles, Volume2 } from "@/components/icons";
 import { AppShell } from "@/components/AppShell";
-import { Badge, Button, Card, Notice, PageHeader, fieldClass } from "@/components/ui";
+import { Badge, Button, Notice, fieldClass } from "@/components/ui";
 import { Sheet } from "@/components/ui/Sheet";
 import { PartnerAvatar } from "@/components/PartnerAvatar";
 import { VerifyCard } from "@/components/VerifyCard";
@@ -178,34 +178,32 @@ export default function Chat() {
       {/* The page fills the screen like a messaging app: a short header, then the conversation takes the rest, with the input at the bottom.
           The heights take off the shell's own padding (and the top and bottom bars on small screens). */}
       <div className="flex h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] flex-col lg:h-[calc(100dvh-6.5rem)] lg:min-h-[32rem]">
-      <div className="hidden lg:block"><PageHeader
-        eyebrow={lang.english}
-        title="Chat"
-        action={live
-          ? <Button variant="outline" size="sm" icon={Coins} onClick={() => setBuyOpen(true)} aria-label={`${balance} credits. Buy credits`}><span className="font-mono tabular-nums">{balance}</span>&nbsp;credits</Button>
-          : credits.isSuccess && <Badge tone="coral" icon={Sparkles} className="px-3 py-1 text-sm">Coming soon</Badge>}
-      /></div>
-
-      {notVerified && <div className="mt-6 shrink-0 max-lg:mx-4 max-lg:mt-4"><VerifyCard /></div>}
-      {credits.isError && !notVerified && <Notice tone="danger" className="mt-6 shrink-0 max-lg:mx-4 max-lg:mt-4" action={<Button size="sm" variant="outline" onClick={() => void credits.refetch()}>Try again</Button>}>We could not load your chat credits.</Notice>}
-      {live && credits.data!.trial > 0 && <Notice tone="success" className="mt-6 shrink-0 max-lg:mx-4 max-lg:mt-3" title={`${credits.data!.trial} free credits to start`}>A typed message costs {cost} credit{cost === 1 ? "" : "s"}{voiceOn ? ` and talking ${minuteCost} a minute` : ""}. Try it out, and buy more when you run out.</Notice>}
-
-      <Card className="flex min-h-0 flex-1 flex-col overflow-hidden lg:mt-6 max-lg:rounded-none max-lg:border-0 max-lg:shadow-none">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-5 py-4 max-lg:px-4 max-lg:pb-2.5 max-lg:pt-[max(0.625rem,env(safe-area-inset-top))]">
-          <div className="flex min-w-0 items-center gap-3">
-            <PartnerAvatar size={40} />
-            <div className="min-w-0">
-              <p className="truncate text-[15px] font-semibold text-ink">Joe</p>
-              <p className="truncate text-xs text-muted">{live ? `Your ${lang.english} partner` : `Your future ${lang.english} partner · example, not live`}</p>
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {live && <Button variant="ghost" size="sm" onClick={() => setBuyOpen(true)} aria-label={`${balance} credits. Buy credits`} className="px-2.5 lg:hidden"><Coins size={18} aria-hidden /><span className="font-mono tabular-nums">{balance}</span></Button>}
-            {voiceOn && <ModeSwitch mode={mode} onChange={choose} />}
-            {live && messages.length > 1 && <Button variant="ghost" size="sm" onClick={restart} icon={RotateCcw} aria-label="New chat" className="w-10 px-0 sm:w-auto sm:px-3"><span className="hidden sm:inline">New chat</span></Button>}
-          </div>
+      {/* No card and no lines: the chat is the page, on the app's own background, like every other screen. */}
+      <header className="flex shrink-0 items-center gap-3 max-lg:px-4 max-lg:pb-2 max-lg:pt-[max(1rem,env(safe-area-inset-top))]">
+        <span className="relative shrink-0">
+          <PartnerAvatar size={40} className="lg:h-12 lg:w-12" />
+          <span className="absolute -bottom-px -right-px block h-[11px] w-[11px] overflow-hidden rounded-full ring-[1.5px] ring-canvas lg:h-3 lg:w-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={lang.flag} alt="" width={12} height={12} className="h-full w-full object-cover" />
+          </span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-2xl leading-tight text-ink lg:text-[2rem]">Joe</h1>
+          <p className="truncate text-sm text-muted">{live ? `Your ${lang.english} partner` : `Your ${lang.english} partner, opening soon`}</p>
         </div>
+        <div className="flex shrink-0 items-center gap-2">
+          {live && <button type="button" onClick={() => setBuyOpen(true)} aria-label={`${balance} credits. Buy credits`} className={RAISED}><Coins size={16} aria-hidden /><span className="font-mono tabular-nums">{balance}</span></button>}
+          {!live && credits.isSuccess && !notVerified && <Badge tone="coral" icon={Sparkles} className="px-3 py-1 text-sm">Coming soon</Badge>}
+          {voiceOn && <ModeSwitch mode={mode} onChange={choose} />}
+          {live && messages.length > 1 && <button type="button" onClick={restart} aria-label="New chat" className={cn(RAISED, "w-10 justify-center px-0")}><RotateCcw size={16} aria-hidden /></button>}
+        </div>
+      </header>
 
+      {notVerified && <div className="mt-4 shrink-0 max-lg:mx-4"><VerifyCard /></div>}
+      {credits.isError && !notVerified && <Notice tone="danger" className="mt-4 shrink-0 max-lg:mx-4" action={<Button size="sm" variant="outline" onClick={() => void credits.refetch()}>Try again</Button>}>We could not load your chat credits.</Notice>}
+      {live && credits.data!.trial > 0 && <Notice tone="success" className="mt-4 shrink-0 max-lg:mx-4" title={`${credits.data!.trial} free credits to start`}>A typed message costs {cost} credit{cost === 1 ? "" : "s"}{voiceOn ? ` and talking ${minuteCost} a minute` : ""}. Try it out, and buy more when you run out.</Notice>}
+
+      <div className="flex min-h-0 flex-1 flex-col">
         {mode === "talk" ? (
           <TalkView messages={messages} code={code} speechLang={SPEECH_LANG[code]} partner="Joe" minuteCost={minuteCost}
             repliesPerMinute={credits.data?.talk.repliesPerMinute ?? 4} minute={minute} noVoice={noVoice}
@@ -213,12 +211,12 @@ export default function Chat() {
             onTranscript={() => setTranscriptOpen(true)} onType={() => choose("text")} onBuy={() => setBuyOpen(true)} />
         ) : (
           <>
-            <ol className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-5 py-6" aria-label={live ? "Conversation" : "Example conversation"} aria-live="polite">
+            <ol className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-5 lg:px-0 lg:py-7" aria-label={live ? "Conversation" : "Example conversation"} aria-live="polite">
               <Messages messages={shown} code={code} onReplay={live && !noVoice ? (m) => void play(m) : undefined} />
               {sending && (
                 <li className="flex items-end gap-2" aria-label="Joe is writing">
                   <PartnerAvatar size={28} className="mb-0.5" />
-                  <p className="flex gap-1 rounded-card rounded-bl-md border border-line bg-surface px-4 py-4" aria-hidden>
+                  <p className={cn(JOE_BUBBLE, "flex gap-1 px-4 py-4")} aria-hidden>
                     {[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-muted" style={{ animationDelay: `${i * 150}ms` }} />)}
                   </p>
                 </li>
@@ -226,7 +224,7 @@ export default function Chat() {
               <li ref={end} aria-hidden />
             </ol>
 
-            <div className="shrink-0 border-t border-line bg-canvas/50 p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className="shrink-0 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 lg:px-0 lg:pb-0">
               {err && <Notice tone="danger" className="mb-3">{err}</Notice>}
               {outOfCredits ? (
                 <Notice tone="warning" title="Out of credits" action={<Button size="sm" icon={Coins} onClick={() => setBuyOpen(true)}>Buy credits</Button>}>Buy a pack to keep chatting. Your conversation stays here.</Notice>
@@ -235,15 +233,14 @@ export default function Chat() {
                   {voiceOn && <Button type="button" variant="outline" icon={Mic} onClick={() => choose("talk")} aria-label="Talk instead" className="h-12 w-12 shrink-0 px-0" />}
                   <label htmlFor="chat-input" className="sr-only">Your message</label>
                   <input id="chat-input" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={maxChars} disabled={!live || sending}
-                    placeholder={live ? `Write in ${lang.english}` : "Chat opens soon"} autoComplete="off" lang={code} className={cn(fieldClass, "h-12 min-w-0 flex-1")} />
+                    placeholder={live ? `Write in ${lang.english}` : "Chat opens soon"} autoComplete="off" lang={code} className={cn(fieldClass, "h-12 min-w-0 flex-1 rounded-btn")} />
                   <Button type="submit" disabled={!live || sending || !draft.trim()} aria-label="Send message" icon={SendHorizontal} className="h-12 w-12 shrink-0 px-0" />
                 </form>
               )}
-              {live && !outOfCredits && <p className="mt-2 px-1 text-xs text-muted">{cost} credit{cost === 1 ? "" : "s"} a message{voiceOn ? `, talking ${minuteCost} a minute` : ""}</p>}
             </div>
           </>
         )}
-      </Card>
+      </div>
       </div>
 
       <Sheet open={transcriptOpen} onClose={() => setTranscriptOpen(false)} title="Transcript">
@@ -257,6 +254,11 @@ export default function Chat() {
   );
 }
 
+/** Joe's bubble: white, with the same raised lower edge as the app's buttons. */
+const JOE_BUBBLE = "rounded-[20px] rounded-bl-md bg-surface text-ink shadow-[inset_0_0_0_1.5px_var(--line),0_3px_0_var(--line)]";
+/** A small raised button for the chat header (credits, new chat). */
+const RAISED = "inline-flex h-10 items-center gap-1.5 rounded-[14px] bg-surface px-3 text-sm font-bold text-ink shadow-[inset_0_0_0_1.5px_var(--line-strong),0_3px_0_var(--raise)] transition active:translate-y-[2px] active:shadow-[inset_0_0_0_1.5px_var(--line-strong),0_1px_0_var(--raise)] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink";
+
 const OPENER_MEANING = "Hi! My name is Joe. How are you today?";
 
 /** Talk or Text, as a small two-button switch. */
@@ -267,7 +269,7 @@ function ModeSwitch({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => voi
         <button key={m} type="button" onClick={() => onChange(m)} aria-pressed={mode === m}
           aria-label={m === "talk" ? "Talk" : "Type"}
           className={cn("flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium transition sm:px-3",
-            mode === m ? "bg-surface text-ink shadow-sm" : "text-muted hover:text-ink")}>
+            mode === m ? "bg-surface font-bold text-ink shadow-[inset_0_0_0_1px_var(--line-strong),0_2px_0_var(--raise)]" : "text-muted hover:text-ink")}>
           {m === "talk" ? <Mic size={15} aria-hidden /> : <Keyboard size={15} aria-hidden />}
           <span className="hidden sm:inline">{m === "talk" ? "Talk" : "Text"}</span>
         </button>
@@ -286,8 +288,8 @@ function Messages({ messages, code, onReplay }: { messages: ChatMessage[]; code:
         <li key={m.id} className={cn("flex flex-col gap-2", m.role === "user" ? "items-end" : "items-start")}>
           <div className={cn("flex max-w-[85%] items-end gap-2", m.role === "user" && "w-full justify-end")}>
             {m.role !== "user" && <PartnerAvatar size={28} className="mb-0.5" />}
-            <p lang={code} className={cn("whitespace-pre-wrap rounded-card px-4 py-3 text-[15px] leading-relaxed",
-              m.role === "user" ? "rounded-br-md bg-ink text-white" : "rounded-bl-md border border-line bg-surface text-ink")}>
+            <p lang={code} className={cn("whitespace-pre-wrap px-4 py-3 text-[15px] leading-relaxed",
+              m.role === "user" ? "rounded-[20px] rounded-br-md bg-ink text-white shadow-[0_3px_0_rgb(0_0_0/0.35)]" : JOE_BUBBLE)}>
               {m.voice && m.role === "user" && <Mic size={13} aria-label="Spoken" className="mr-1.5 inline-block align-[-1px] opacity-70" />}
               {m.text}
             </p>

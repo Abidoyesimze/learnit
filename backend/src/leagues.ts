@@ -60,17 +60,17 @@ export async function pointsForWeek(userIds: string[], key: string): Promise<Map
   return points;
 }
 
-export type LeagueRow = { userId: string; wallet: string; name: string; avatarUrl: string | null; points: number; rank: number };
+export type LeagueRow = { userId: string; wallet: string; name: string; avatarUrl: string | null; course: string; points: number; rank: number };
 
 /** The learner's current-week group leaderboard, or null if they haven't joined one yet (no activity this week). */
 export async function leaderboardFor(user: User): Promise<{ weekKey: string; groupIndex: number; rows: LeagueRow[]; endsAt: string } | null> {
   const key = currentWeekKey();
   const mine = await db.leagueMembership.findUnique({ where: { userId_weekKey: { userId: user.id, weekKey: key } } });
   if (!mine) return null;
-  const members = await db.leagueMembership.findMany({ where: { weekKey: key, groupIndex: mine.groupIndex }, include: { user: { select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true } } } });
+  const members = await db.leagueMembership.findMany({ where: { weekKey: key, groupIndex: mine.groupIndex }, include: { user: { select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true, course: true } } } });
   const points = await pointsForWeek(members.map((m) => m.userId), key);
   const rows = members
-    .map((m) => ({ userId: m.userId, wallet: m.user.wallet, name: nameFor(m.user), avatarUrl: avatarUrlFor(m.user), points: points.get(m.userId) ?? 0 }))
+    .map((m) => ({ userId: m.userId, wallet: m.user.wallet, name: nameFor(m.user), avatarUrl: avatarUrlFor(m.user), course: m.user.course, points: points.get(m.userId) ?? 0 }))
     .sort((a, b) => b.points - a.points)
     .map((r, i) => ({ ...r, rank: i + 1 }));
   return { weekKey: key, groupIndex: mine.groupIndex, rows, endsAt: weekRange(key).end.toISOString() };
@@ -81,7 +81,7 @@ export const ALL_TIME_PAGE = 20;
 /** The weekly board shows the top of the group only; the learner's own row is added when they are lower. */
 export const WEEK_SHOWN = 15;
 const ALL_TIME_TTL_MS = 60_000;
-let allTimeCache: { at: number; rows: { userId: string; wallet: string; name: string; avatarUrl: string | null; points: number; parts: Parts }[] } | null = null;
+let allTimeCache: { at: number; rows: { userId: string; wallet: string; name: string; avatarUrl: string | null; course: string; points: number; parts: Parts }[] } | null = null;
 
 type PointsRow = { userId: string; lessons: bigint; claimdays: bigint; refs: bigint; points: bigint };
 const partsFromRow = (r: PointsRow) => partsOf(Number(r.lessons), Number(r.claimdays), Number(r.refs));
@@ -117,13 +117,13 @@ const pointsSql = () => {
 export async function allTimeLeaderboard(user: User, page = 1) {
   if (!allTimeCache || Date.now() - allTimeCache.at > ALL_TIME_TTL_MS) {
     const top = await db.$queryRawUnsafe<PointsRow[]>(`${pointsSql()} ORDER BY points DESC, "userId" LIMIT ${ALL_TIME_LIMIT}`);
-    const users = await db.user.findMany({ where: { id: { in: top.map((t) => t.userId) } }, select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true } });
+    const users = await db.user.findMany({ where: { id: { in: top.map((t) => t.userId) } }, select: { id: true, wallet: true, username: true, displayName: true, hasAvatar: true, avatarVersion: true, course: true } });
     const byId = new Map(users.map((u) => [u.id, u]));
     allTimeCache = {
       at: Date.now(),
       rows: top.flatMap((t) => {
         const u = byId.get(t.userId);
-        return u ? [{ userId: t.userId, wallet: u.wallet, name: nameFor(u), avatarUrl: avatarUrlFor(u), points: Number(t.points), parts: partsFromRow(t) }] : [];
+        return u ? [{ userId: t.userId, wallet: u.wallet, name: nameFor(u), avatarUrl: avatarUrlFor(u), course: u.course, points: Number(t.points), parts: partsFromRow(t) }] : [];
       }),
     };
   }
