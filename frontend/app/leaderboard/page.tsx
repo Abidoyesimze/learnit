@@ -1,8 +1,9 @@
 "use client";
+import { Medal3D, Trophy3D } from "@/components/art/Objects";
 import { Fragment, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { CalendarDays, Check, Medal, Trophy, Users } from "@/components/icons";
+import { CalendarDays, Check, Trophy, Users } from "@/components/icons";
 import { useApi } from "@/lib/useApi";
 import { useMe } from "@/lib/useMe";
 import { AppShell } from "@/components/AppShell";
@@ -25,7 +26,6 @@ type ContestBoard = {
 type AllBoard = { scope: "all"; rows: Row[]; you: { rank: number; points: number } | null; ahead: { name: string; points: number } | null; page: number; pages: number; total: number };
 
 // Gold, silver and bronze, softened to sit with the rest of the palette.
-const MEDAL: Record<number, string> = { 1: "bg-[#f3e3b5] text-[#7a5a12]", 2: "bg-[#e3e6ea] text-[#475163]", 3: "bg-[#f0d9c8] text-[#87502c]" };
 
 /** "3 days" until the last day, then "5 hours" so the last day does not read as "1 day". */
 function timeLeft(endsAt: string) {
@@ -55,9 +55,7 @@ function nudgeFor(rows: Row[], me: Row | undefined) {
 function RankRow({ r, bonusLine = false }: { r: Row; bonusLine?: boolean }) {
   return (
     <li className={cn("flex items-center gap-3 px-4 py-3 sm:gap-4 sm:px-5", r.you && "sticky bottom-[5.5rem] top-14 z-10 border-y border-sage-100 bg-sage-50 shadow-[inset_3px_0_0_var(--sage-600)] lg:bottom-0 lg:top-0", bonusLine && r.rank === 3 && "border-b-2 border-line-strong")}>
-      <span className={cn("tabular grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-1 text-sm font-semibold", MEDAL[r.rank] ?? "text-muted")}>
-        {r.rank <= 3 ? <Medal size={15} role="img" aria-label={`Rank ${r.rank}`} /> : r.rank}
-      </span>
+      {r.rank <= 3 ? <Medal3D rank={r.rank as 1 | 2 | 3} size={30} className="shrink-0" /> : <span className="tabular grid h-7 min-w-7 shrink-0 place-items-center rounded-full px-1 text-sm font-semibold text-muted">{r.rank}</span>}
       <Avatar src={r.avatarUrl} name={r.name} size={32} className="shrink-0" />
       <span className={cn("min-w-0 flex-1 truncate text-[15px] text-ink", r.you ? "font-semibold" : "font-medium")}>{r.name}{r.you && <span className="sr-only"> (you)</span>}{bonusLine && r.rank === 3 && <span className="sr-only">. Top 3 share the bonus.</span>}</span>
       <span className="tabular shrink-0 text-right text-sm font-semibold text-ink">{pts(r.points)}<span className="sr-only"> points</span></span>
@@ -97,7 +95,7 @@ export default function Leaderboard() {
       {([["contest", "Contest", CalendarDays], ["all", "Overall", Trophy]] as const).map(([t, label, Icon]) => (
         <button key={t} type="button" aria-pressed={tab === t} onClick={() => pick(t)}
           className={cn("inline-flex flex-1 items-center justify-center gap-2 rounded-[9px] px-4 py-2.5 text-sm font-medium transition duration-200 sm:flex-none sm:py-2",
-            tab === t ? "bg-surface text-ink shadow-card ring-1 ring-line" : "text-muted hover:text-ink")}>
+            tab === t ? "bg-surface font-bold text-ink shadow-[0_3px_0_var(--raise)] ring-1 ring-line" : "text-muted hover:text-ink")}>
           <Icon size={16} strokeWidth={2} aria-hidden />{label}
         </button>
       ))}
@@ -105,7 +103,7 @@ export default function Leaderboard() {
   );
 
   const header = (
-    <PageHeader eyebrow={tab === "contest" ? undefined : "Overall"} title="Leaderboard" action={switcher}
+    <PageHeader title="Leaderboard" action={switcher}
       description={tab === "contest"
         ? <>To win, do all three: a lesson on at least 7 days, a UBI claim on at least 3 days, and at least 1 friend. Ranked by points. <RulesLink>How points work</RulesLink></>
         : <>Up to 5 points for each lesson, 1 for each daily UBI claim, 8 for each friend who counts. <RulesLink>Full rules</RulesLink></>} />
@@ -125,20 +123,20 @@ const gd = (n: number) => `${n.toLocaleString("en")} G$`;
 function ContestRowItem({ r }: { r: ContestRow }) {
   return (
     <li className={cn("flex items-center gap-3 px-4 py-2.5 sm:px-5", r.you && "bg-sage-50 shadow-[inset_2px_0_0_var(--sage-600)]")}>
-      <span className="tabular grid h-6 w-6 shrink-0 place-items-center rounded-full text-[12px] font-semibold text-muted">{r.rank}</span>
+      {r.rank <= 3 ? <Medal3D rank={r.rank as 1 | 2 | 3} size={30} className="shrink-0" /> : <span className="tabular grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-[12px] font-semibold text-muted">{r.rank}</span>}
       <Avatar src={r.avatarUrl} name={r.name} size={28} className="shrink-0" />
       <span className={cn("min-w-0 flex-1 truncate text-sm text-ink", r.you ? "font-semibold" : "font-medium")}>{r.you ? "You" : r.name}</span>
-      {r.prize !== null && <span className="tabular shrink-0 rounded-full bg-sage-100 px-2 py-px text-[11px] font-semibold text-sage-700">{gd(r.prize)}</span>}
+      {r.prize !== null && <span className="tabular shrink-0 rounded-full bg-sage-50 px-2 py-0.5 text-[11px] font-bold text-sage-700 shadow-[0_2px_0_var(--sage-100)]">{gd(r.prize)}</span>}
       <span className="tabular w-10 shrink-0 text-right text-sm font-semibold text-ink">{pts(r.points)}<span className="sr-only"> points</span></span>
     </li>
   );
 }
 
-/** The one button under the next-step line: lessons are on Learn, and the claim, invite and verify cards are all on Home. */
+/** The one button under the next-step line: lessons are on Learn, the daily claim on Rewards, invites on Profile, verifying on Home. */
 const CTA: Record<NonNullable<Advice["cta"]>, { label: string; href: string }> = {
   lesson: { label: "Start a lesson", href: "/learn" },
-  claim: { label: "Claim your G$", href: "/home" },
-  invite: { label: "Invite a friend", href: "/home" },
+  claim: { label: "Claim your G$", href: "/earn" },
+  invite: { label: "Invite a friend", href: "/profile" },
   verify: { label: "Verify now", href: "/home" },
 };
 const ADVICE_TITLE: Record<Advice["kind"], string> = { next: "Next step", qualified: "You qualify", out: "Out of reach" };
@@ -200,13 +198,14 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
     <>
       <Card className="mt-8 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 items-center gap-3"><Trophy3D size={52} />
           <p className={cn("tabular min-w-0 whitespace-nowrap font-semibold leading-none tracking-[-0.03em] text-ink", hasRank ? "text-[2rem] sm:text-[2.5rem]" : "text-xl sm:text-[2rem]")}>
             {rankText}{hasRank && <span className="text-sm font-medium tracking-normal text-muted"> of {data.entered}</span>}
-          </p>
+          </p></div>
           <p aria-label={`Ends in ${left.n} ${left.unit}`} className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-sunken px-3 py-1.5 text-sm font-semibold text-ink"><CalendarDays size={18} strokeWidth={1.75} aria-hidden /><span className="tabular">{left.n}</span> {left.unit} left</p>
         </div>
         <div className={cn("mt-4 rounded-card border p-4", a.kind === "out" || !me.verified ? "border-line bg-sunken" : "border-sage-100 bg-sage-50")}>
-          <p className={cn("text-[11px] font-semibold uppercase tracking-[0.08em]", a.kind === "out" || !me.verified ? "text-muted" : "text-sage-700")}>{ADVICE_TITLE[a.kind]}</p>
+          <p className={cn("text-[13px] font-semibold", a.kind === "out" || !me.verified ? "text-muted" : "text-sage-700")}>{ADVICE_TITLE[a.kind]}</p>
           {me.prize !== null && <p className="mt-1 text-[15px] font-semibold text-ink">On course for {gd(me.prize)}</p>}
           <p className={cn("text-[15px] text-ink", me.prize !== null ? "mt-0.5 font-normal text-ink-2" : "mt-1 font-semibold")}>{a.text}</p>
           {a.cta && <ButtonLink href={CTA[a.cta].href} size="md" className="mt-3">{CTA[a.cta].label}</ButtonLink>}
