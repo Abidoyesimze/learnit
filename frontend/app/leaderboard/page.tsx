@@ -117,7 +117,12 @@ export default function Leaderboard() {
   );
 }
 
-const gd = (n: number) => `${n.toLocaleString("en")} G$`;
+/** Prizes read short: 60000 is "60k G$", 1500 is "1.5k G$". Under a thousand stays in full. */
+const gd = (n: number) => {
+  if (Math.abs(n) < 1000) return `${n.toLocaleString("en")} G$`;
+  const k = Math.round(n / 100) / 10; // one decimal of a thousand
+  return `${Number.isInteger(k) ? k : k.toFixed(1)}k G$`;
+};
 
 /** One row of the contest, as a fine ledger line: rank, name, the money on course for the top 10 who qualify, points. Everyone is ranked by points. */
 function ContestRowItem({ r }: { r: ContestRow }) {

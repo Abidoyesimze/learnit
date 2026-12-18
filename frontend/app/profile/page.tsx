@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
-import { BadgeCheck, Check, ChevronDown, Lock, Pencil } from "@/components/icons";
+import { BadgeCheck, Check, ChevronDown, Copy, Lock, Pencil } from "@/components/icons";
+import { short } from "@learnit/backend/format";
 import { Book3D, Flame3D, Star3D, Trophy3D } from "@/components/art/Objects";
 import { useMe } from "@/lib/useMe";
 import { useToday } from "@/lib/useToday";
@@ -26,7 +27,12 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [updated, setUpdated] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [copied, setCopied] = useState(false);
   useEffect(() => { if (!updated) return; const id = setTimeout(() => setUpdated(false), 4000); return () => clearTimeout(id); }, [updated]);
+
+  async function copyWallet() {
+    try { await navigator.clipboard.writeText(me!.wallet); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch { /* the address is on screen, so it can be copied by hand */ }
+  }
 
   if (!ok || !me) return <ProfileSkeleton />;
   const name = me.displayName || (me.username ? `@${me.username}` : "Your profile");
@@ -54,6 +60,12 @@ export default function Profile() {
             {me.verified && <span title="GoodDollar verified" className="inline-flex text-sage-600"><BadgeCheck size={22} aria-label="GoodDollar verified" role="img" /></span>}
           </div>
           {me.username && me.displayName && <p className="text-sm text-muted">@{me.username}</p>}
+          <button type="button" onClick={() => void copyWallet()} aria-label={copied ? "Wallet address copied" : `Copy wallet address ${me.wallet}`}
+            className="mx-auto mt-3 inline-flex h-9 items-center gap-2 rounded-full bg-surface px-3.5 text-[13px] font-semibold text-ink-2 shadow-[inset_0_0_0_1.5px_var(--line-strong),0_3px_0_var(--raise)] transition active:translate-y-[2px] active:shadow-[inset_0_0_0_1.5px_var(--line-strong),0_1px_0_var(--raise)] motion-reduce:active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink">
+            <span className="font-mono">{short(me.wallet)}</span>
+            {copied ? <><Check size={15} aria-hidden className="text-sage-700" /><span className="text-sage-700">Copied</span></> : <Copy size={15} aria-hidden />}
+          </button>
+          <span role="status" aria-live="polite" className="sr-only">{copied ? "Wallet address copied" : ""}</span>
           {me.bio && <p className="mx-auto mt-2 max-w-[34ch] text-pretty text-[15px] leading-relaxed text-ink-2">{me.bio}</p>}
           <Button variant="outline" size="sm" icon={Pencil} onClick={() => setEditing(true)} className="mt-4">Edit profile</Button>
           <p role="status" aria-live="polite" className={cn("mt-3 flex items-center justify-center gap-1.5 text-sm font-medium text-sage-700", !updated && "sr-only")}>{updated && <><Check size={16} aria-hidden /> Profile updated.</>}</p>
