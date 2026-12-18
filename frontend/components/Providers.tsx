@@ -11,6 +11,7 @@ import { CHAIN, RPC_URL, RPC_FALLBACK_URLS } from "@learnit/backend/chain";
 import { startInstallListener } from "@/lib/install";
 import { useAuth } from "@/lib/useAuth";
 import { ReferralCapture } from "./ReferralCapture";
+import { LowGasPopup } from "./LowGasPopup";
 
 // CHAIN is one of two chains picked at runtime by env var, so its static type is a union; wagmi's
 // transports map type demands both branches' ids unless we tell it which one actually applies here.
@@ -70,6 +71,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
         <CacheGuard />
         <Splash />
         <ReferralCapture />
+        <LowGasPopup />
         <WagmiProvider config={wagmiConfig}>{children}</WagmiProvider>
       </QueryClientProvider>
     </PrivyProvider>

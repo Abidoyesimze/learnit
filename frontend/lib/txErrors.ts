@@ -1,5 +1,6 @@
 import { BaseError, ContractFunctionRevertedError, UserRejectedRequestError } from "viem";
 import { CELO_HELP_URL } from "./links";
+import { showLowGas } from "./lowGas";
 
 const MESSAGES: Record<string, string> = {
   // RewardsPool
@@ -47,7 +48,7 @@ export function friendlyError(e: unknown): string {
     if (name && MESSAGES[name]) return MESSAGES[name];
     // Token reverts often carry their reason only in the details, not the short message.
     if (/transfer amount exceeds balance|insufficient balance/i.test(`${e.shortMessage} ${e.details ?? ""}`)) return "You do not have enough G$ for that amount.";
-    if (/insufficient funds|exceeds the balance/i.test(e.shortMessage)) return `Not enough CELO to pay the network fee. Get more in our Telegram group: ${CELO_HELP_URL}`;
+    if (/insufficient funds|exceeds the balance/i.test(e.shortMessage)) { showLowGas(); return `Not enough CELO to pay the network fee. Get more in our Telegram group: ${CELO_HELP_URL}`; }
     if (/allowance/i.test(e.shortMessage)) return "G$ spending was not approved. Try again and approve when your wallet asks.";
     return "We could not complete that. Nothing was sent. Try again in a moment.";
   }

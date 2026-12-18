@@ -28,7 +28,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  * it only fades. `onClose` is a request: the parent may keep the sheet open (for example to ask about unsaved changes).
  */
 export function Sheet({ open, onClose, title, children, footer, className, modal = false }: {
-  open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; className?: string;
+  open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode; className?: string;
   /** Always a centred popup box, even on a phone: no bottom sheet and no drag handle. */
   modal?: boolean;
 }) {
