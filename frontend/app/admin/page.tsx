@@ -118,8 +118,9 @@ export default function Overview() {
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-4">
-          <CardHeader title={`UBI claimed per ${ubiTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === ubiRange)![1]}, UTC.`}
-            action={<div className="flex flex-wrap items-center justify-end gap-2"><RangeTabs value={ubiRange} onChange={setUbiRange} options={TREND_OPTIONS} label="UBI chart range" />{s && <Link href="/admin/ubi" className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline">Details <ArrowRight size={14} aria-hidden /></Link>}</div>} />
+          <CardHeader title={`UBI claimed per ${ubiTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === ubiRange)![2]}, UTC.`}
+            action={s && <Link href="/admin/ubi" className="inline-flex h-9 shrink-0 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline">Details <ArrowRight size={14} aria-hidden /></Link>} />
+          <RangeTabs className="mt-3" value={ubiRange} onChange={setUbiRange} options={TREND_OPTIONS} label="UBI chart range" />
           <div className="mt-3">
             {ubiTrend.data
               ? <BarChart values={ubiTrend.data.buckets.map((b) => gdNum(b.ubi))} labels={ubiTrend.data.buckets.map((b) => bucketLabel(b.start, ubiTrend.data!.unit))} by={ubiTrend.data.unit} format={gdText} caption="claimed" />
@@ -135,18 +136,11 @@ export default function Overview() {
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
         <Card className="p-4">
-          <CardHeader title={`${metric === "learners" ? "Learners" : "Time spent learning"} per ${learnTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === learnRange)![1]}, UTC.`}
-            action={
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                <RangeTabs value={learnRange} onChange={setLearnRange} options={TREND_OPTIONS} label="Learning chart range" />
-                <div role="tablist" aria-label="Chart metric" className="inline-flex shrink-0 rounded-input border border-line p-0.5 text-xs font-medium">
-                  {([["learners", "Learners"], ["time", "Time"]] as const).map(([k, l]) => (
-                    <button key={k} role="tab" type="button" aria-selected={metric === k} onClick={() => setMetric(k)}
-                      className={`rounded-md px-2.5 py-1 transition-colors ${metric === k ? "bg-ink text-white" : "text-muted hover:text-ink"}`}>{l}</button>
-                  ))}
-                </div>
-              </div>
-            } />
+          <CardHeader title={`${metric === "learners" ? "Learners" : "Time spent learning"} per ${learnTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === learnRange)![2]}, UTC.`} />
+          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_11rem]">
+            <RangeTabs value={learnRange} onChange={setLearnRange} options={TREND_OPTIONS} label="Learning chart range" />
+            <RangeTabs value={metric} onChange={setMetric} options={[["learners", "Learners"], ["time", "Time"]] as const} label="Chart metric" />
+          </div>
           <div className="mt-3">
             {learnTrend.data ? (() => {
               const t = learnTrend.data, labels = t.buckets.map((b) => bucketLabel(b.start, t.unit));

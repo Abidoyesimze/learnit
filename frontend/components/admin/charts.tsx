@@ -227,13 +227,16 @@ export function HBars({ rows, max, className, tone = "sage" }: { rows: HRow[]; m
 
 /* ---------- Range picker ---------- */
 
-/** A small tab strip for choosing how far back a chart looks. */
-export function RangeTabs<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: T) => void; options: readonly (readonly [T, string])[]; label: string }) {
+/**
+ * A segmented control that spans its row: equal-width options, each at least 36px tall, so six of them fit on a phone.
+ * An option is [key, short text, spoken text].
+ */
+export function RangeTabs<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: readonly (readonly [T, string, string?])[]; label: string; className?: string }) {
   return (
-    <div role="tablist" aria-label={label} className="inline-flex shrink-0 rounded-input border border-line p-0.5 text-xs font-medium">
-      {options.map(([k, l]) => (
-        <button key={k} role="tab" type="button" aria-selected={value === k} onClick={() => onChange(k)}
-          className={cn("rounded-md px-2 py-1 transition-colors", value === k ? "bg-ink text-white" : "text-muted hover:text-ink")}>{l}</button>
+    <div role="tablist" aria-label={label} className={cn("flex w-full rounded-input bg-sunken p-0.5 text-[13px] font-semibold", className)}>
+      {options.map(([k, l, full]) => (
+        <button key={k} role="tab" type="button" aria-selected={value === k} aria-label={full} onClick={() => onChange(k)}
+          className={cn("h-9 min-w-0 flex-1 rounded-[8px] px-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500", value === k ? "bg-ink text-white" : "text-muted hover:text-ink")}>{l}</button>
       ))}
     </div>
   );

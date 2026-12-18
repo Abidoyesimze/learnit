@@ -149,7 +149,7 @@ export function usePublicStats() {
 export type TrendRange = "14d" | "30d" | "90d" | "6m" | "12m" | "all";
 export type TrendBucket = { start: string; signups: number; active: number; passed: number; seconds: number; claims: number; claimers: number; ubi: string };
 export type Trend = { range: TrendRange; unit: "day" | "week" | "month"; buckets: TrendBucket[] };
-export const TREND_OPTIONS = [["14d", "14 days"], ["30d", "30 days"], ["90d", "3 months"], ["6m", "6 months"], ["12m", "12 months"], ["all", "All"]] as const;
+export const TREND_OPTIONS = [["14d", "14d", "14 days"], ["30d", "30d", "30 days"], ["90d", "3m", "3 months"], ["6m", "6m", "6 months"], ["12m", "12m", "12 months"], ["all", "All", "All time"]] as const;
 
 /** Chart series for a range: by day for short ranges, by week or month for longer ones. Aggregates only, no sign-in. */
 export function useTrend(range: TrendRange) {
