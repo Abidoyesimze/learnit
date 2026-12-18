@@ -17,8 +17,8 @@ type Cohort = { id: number; start: number; end: number; settled: boolean; voided
 type ContestMe = { verified: boolean; qualified: boolean; rank: number | null; advice: { text: string; cta: "verify" | "lesson" | "claim" | "invite" | null } };
 type ContestBoard = { contest: { status: "upcoming" | "live" | "ended"; endsAt: string }; me: ContestMe };
 
-const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4] ?? "th"}`;
-const CTA: Record<string, { href: string; label: string }> = {
+export const ordinal = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : Math.min(n % 10, 4) % 4] ?? "th"}`;
+export const CTA: Record<string, { href: string; label: string }> = {
   invite: { href: "/profile", label: "Invite a friend" }, lesson: { href: "/learn", label: "Take a lesson" },
   claim: { href: "/earn", label: "Claim today's G$" }, verify: { href: "/home", label: "Verify" },
 };

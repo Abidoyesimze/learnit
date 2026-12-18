@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { Logo } from "./Logo";
 import { LanguageChip } from "./LanguageChip";
 import { ProfileMenu } from "./ProfileMenu";
+import { NotificationBell } from "./NotificationBell";
 
 type NavItem = { href: string; label: string; Icon: IconType; /** other paths that belong under this menu item */ match?: string[]; soon?: boolean };
 
@@ -57,6 +58,7 @@ export function AppShell({ children, width = "wide", topRight, immersive = false
         </nav>
         <div className="mt-auto grid gap-3">
           <LanguageChip block />
+          <NotificationBell label />
           <div className="border-t border-line pt-3"><ProfileMenu placement="up" showName /></div>
         </div>
       </aside>
@@ -68,6 +70,7 @@ export function AppShell({ children, width = "wide", topRight, immersive = false
             <Link href="/home" aria-label="LearnIt home"><Logo compact /></Link>
             <div className="flex items-center gap-2">
               {topRight}
+              <NotificationBell />
               <LanguageChip />
               <ProfileMenu />
             </div>
