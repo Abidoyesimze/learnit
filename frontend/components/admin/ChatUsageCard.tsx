@@ -6,7 +6,7 @@ import { Card, CardHeader } from "@/components/admin/flat";
 import { Sk } from "@/components/ui/Sk";
 import { useAdminSession } from "./session";
 import { dayLabel } from "./bits";
-import { BarChart, RangeTabs } from "./charts";
+import { BarChart, FilterMenu } from "./charts";
 import { fmtGD } from "@learnit/backend/format";
 
 const num = (n: number) => n.toLocaleString("en-GB");
@@ -69,7 +69,7 @@ export function ChatUsageCard() {
           </dl>
 
           <div className="mt-8">
-            <RangeTabs className="sm:max-w-sm" value={series} onChange={setSeries} options={SERIES} label="Chart" />
+            <div className="flex justify-end"><FilterMenu value={series} onChange={setSeries} options={SERIES} label="Chart" /></div>
             <div className="mt-4">
               {series === "messages" && <BarChart values={d.days.map((x) => x.messages)} labels={d.days.map((x) => dayLabel(x.date))} format={(v) => `${num(v)} messages`} caption="messages" height={140} />}
               {series === "day" && <BarChart values={d.spent.days.map((x) => g(x.wei))} labels={d.spent.days.map((x) => dayLabel(x.date))} format={(v) => `${num(v)} G$`} caption="G$ spent each day" height={140} />}

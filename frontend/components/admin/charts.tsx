@@ -3,7 +3,8 @@
   Small, dependency-free charts for the admin pages. Colour comes from the page tokens: sage for data, coral only for a limit or a warning.
   Every chart is a single keyboard stop (arrow keys move through points), shows its active value in text, and has a screen-reader summary.
 */
-import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { Check, ChevronDown } from "@/components/icons";
 import { cn } from "@/lib/cn";
 
 /** Round a maximum up to a tidy axis value, so gridlines land on 1, 2, 2.5, 5 or 10 times a power of ten. */
@@ -228,16 +229,42 @@ export function HBars({ rows, max, className, tone = "sage" }: { rows: HRow[]; m
 /* ---------- Range picker ---------- */
 
 /**
- * A segmented control that spans its row: equal-width options, each at least 36px tall, so six of them fit on a phone.
- * An option is [key, short text, spoken text].
+ * A small filter button that opens a menu: the button shows the current choice ("14 days"), a tap opens a short list, and picking one closes it.
+ * An option is [key, short text, full text]; the full text is what shows on the button and in the menu, when there is one.
+ * Closes on Escape, on a tap outside, or after a choice. The menu opens under the button, right-aligned, so it stays inside the card.
  */
-export function RangeTabs<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: readonly (readonly [T, string, string?])[]; label: string; className?: string }) {
+export function FilterMenu<T extends string>({ value, onChange, options, label, className }: { value: T; onChange: (v: T) => void; options: readonly (readonly [T, string, string?])[]; label: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: globalThis.PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    const key = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
+    document.addEventListener("pointerdown", away); document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("keydown", key); };
+  }, [open]);
+  const text = (o: readonly [T, string, string?]) => o[2] ?? o[1];
+  const current = options.find((o) => o[0] === value);
   return (
-    <div role="tablist" aria-label={label} className={cn("flex w-full rounded-input bg-sunken p-0.5 text-[13px] font-semibold", className)}>
-      {options.map(([k, l, full]) => (
-        <button key={k} role="tab" type="button" aria-selected={value === k} aria-label={full} onClick={() => onChange(k)}
-          className={cn("h-9 min-w-0 flex-1 rounded-[8px] px-1 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500", value === k ? "bg-ink text-white" : "text-muted hover:text-ink")}>{l}</button>
-      ))}
+    <div ref={root} className={cn("relative", className)}>
+      <button ref={button} type="button" onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-label={`${label}: ${current ? text(current) : ""}`}
+        className={cn("inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-surface pl-3 pr-2.5 text-[13px] font-semibold text-ink whitespace-nowrap transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sage-500",
+          open ? "shadow-[inset_0_0_0_1.5px_var(--ink)]" : "shadow-[inset_0_0_0_1.5px_var(--line-strong)] hover:shadow-[inset_0_0_0_1.5px_var(--control)]")}>
+        {current ? text(current) : ""}
+        <ChevronDown size={14} aria-hidden className={cn("text-muted transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div role="menu" aria-label={label} className="absolute right-0 top-full z-20 mt-1.5 min-w-[10.5rem] rounded-xl bg-surface p-1 shadow-float ring-1 ring-line">
+          {options.map((o) => (
+            <button key={o[0]} role="menuitemradio" aria-checked={value === o[0]} type="button" onClick={() => { onChange(o[0]); setOpen(false); button.current?.focus(); }}
+              className={cn("flex h-10 w-full items-center justify-between gap-3 rounded-lg px-2.5 text-left text-sm sm:h-9", value === o[0] ? "bg-sunken font-bold text-ink" : "font-medium text-ink-2 hover:bg-sunken hover:text-ink")}>
+              <span>{text(o)}</span>
+              {value === o[0] && <Check size={16} aria-hidden className="text-sage-700" />}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

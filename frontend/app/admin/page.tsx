@@ -8,7 +8,7 @@ import { Card, CardHeader } from "@/components/admin/flat";
 import { Sk } from "@/components/ui/Sk";
 import { TREND_OPTIONS, bucketLabel, cohortStatus, useCohorts, usePool, usePublicStats, useTrend, useVaultPaused, type TrendRange } from "@/components/admin/data";
 import { AdminHeader, ErrorNote, axisDuration, dayLabel, fillActivity, fillDays, fmtDuration, gdNum } from "@/components/admin/bits";
-import { BarChart, Delta, HBars, RangeTabs, Sparkline, delta } from "@/components/admin/charts";
+import { BarChart, Delta, HBars, FilterMenu, Sparkline, delta } from "@/components/admin/charts";
 import { ChatUsageCard } from "@/components/admin/ChatUsageCard";
 
 const num = (n: number | null | undefined) => (n === null || n === undefined ? "n/a" : n.toLocaleString("en-GB"));
@@ -120,9 +120,8 @@ export default function Overview() {
 
       <div className="grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-x-14">
         <Card className="p-4">
-          <CardHeader title={`UBI claimed per ${ubiTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === ubiRange)![2]}, UTC.`}
-            action={s && <Link href="/admin/ubi" className="inline-flex h-9 shrink-0 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline">Details <ArrowRight size={14} aria-hidden /></Link>} />
-          <RangeTabs className="mt-3" value={ubiRange} onChange={setUbiRange} options={TREND_OPTIONS} label="UBI chart range" />
+          <CardHeader className="max-sm:flex-wrap" title={`UBI claimed per ${ubiTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === ubiRange)![2]}, UTC.`}
+            action={<div className="flex shrink-0 items-center gap-3"><FilterMenu value={ubiRange} onChange={setUbiRange} options={TREND_OPTIONS} label="Range" />{s && <Link href="/admin/ubi" className="inline-flex h-8 items-center gap-1 text-sm font-medium text-ink underline-offset-4 hover:underline">Details <ArrowRight size={14} aria-hidden /></Link>}</div>} />
           <div className="mt-3">
             {ubiTrend.data
               ? <BarChart values={ubiTrend.data.buckets.map((b) => gdNum(b.ubi))} labels={ubiTrend.data.buckets.map((b) => bucketLabel(b.start, ubiTrend.data!.unit))} by={ubiTrend.data.unit} format={gdText} caption="claimed" />
@@ -138,11 +137,8 @@ export default function Overview() {
 
       <div className="grid gap-12 lg:grid-cols-[1.6fr_1fr] lg:gap-x-14">
         <Card className="p-4">
-          <CardHeader title={`${metric === "learners" ? "Learners" : "Time spent learning"} per ${learnTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === learnRange)![2]}, UTC.`} />
-          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_11rem]">
-            <RangeTabs value={learnRange} onChange={setLearnRange} options={TREND_OPTIONS} label="Learning chart range" />
-            <RangeTabs value={metric} onChange={setMetric} options={[["learners", "Learners"], ["time", "Time"]] as const} label="Chart metric" />
-          </div>
+          <CardHeader className="max-sm:flex-wrap" title={`${metric === "learners" ? "Learners" : "Time spent learning"} per ${learnTrend.data?.unit ?? "day"}`} description={`${TREND_OPTIONS.find(([k]) => k === learnRange)![2]}, UTC.`}
+            action={<div className="flex shrink-0 items-center gap-2"><FilterMenu value={metric} onChange={setMetric} options={[["learners", "Learners"], ["time", "Time"]] as const} label="Show" /><FilterMenu value={learnRange} onChange={setLearnRange} options={TREND_OPTIONS} label="Range" /></div>} />
           <div className="mt-3">
             {learnTrend.data ? (() => {
               const t = learnTrend.data, labels = t.buckets.map((b) => bucketLabel(b.start, t.unit));
