@@ -4,7 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import type { AdminChat } from "@learnit/backend/handlers/adminChat";
 import { Card, CardHeader } from "@/components/admin/flat";
 import { Sk } from "@/components/ui/Sk";
+import { Button } from "@/components/ui";
 import { useAdminSession } from "./session";
+import { useAdmin } from "./AdminProvider";
 import { dayLabel } from "./bits";
 import { BarChart, FilterMenu } from "./charts";
 import { fmtGD } from "@learnit/backend/format";
@@ -43,6 +45,7 @@ type Series = (typeof SERIES)[number][0];
 
 export function ChatUsageCard() {
   const s = useAdminSession();
+  const admin = useAdmin();
   const [series, setSeries] = useState<Series>("messages");
   const q = useQuery({
     queryKey: ["admin", "chat", s.session?.address, s.session?.issued],
@@ -53,7 +56,20 @@ export function ChatUsageCard() {
       return res.json();
     },
   });
-  if (!s.headers) return null;
+  // Without a signed sign-in the server refuses, so say so and offer the button, instead of leaving the card out.
+  if (!s.headers) {
+    return (
+      <Card>
+        <CardHeader title="AI chat" description="Last 30 days, UTC. Cost comes from logged tokens." />
+        <div className="mt-4 grid justify-items-start gap-3">
+          <p className="text-sm text-muted">Sign in with your admin wallet to see AI usage.{s.error ? ` ${s.error}` : ""}</p>
+          {admin.address
+            ? <Button size="sm" loading={s.signing} onClick={() => void s.signIn()}>Sign to see AI usage</Button>
+            : <Button variant="outline" size="sm" loading={admin.connecting} onClick={admin.connect} disabled={!admin.hasInjected}>Connect admin wallet</Button>}
+        </div>
+      </Card>
+    );
+  }
   const d = q.data;
   return (
     <Card>
