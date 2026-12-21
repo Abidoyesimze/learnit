@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { Coins, Flame, LayoutDashboard, LogOut, RefreshCw, Users, Vault, Wallet } from "@/components/icons";
+import { Coins, Flame, LayoutDashboard, LogOut, RefreshCw, Trophy, Users, Vault, Wallet } from "@/components/icons";
 import { cn } from "@/lib/cn";
 import { Logo } from "@/components/Logo";
 import { Badge, Button, Notice } from "@/components/ui";
@@ -16,6 +16,7 @@ const NAV = [
   { href: "/admin/users", label: "People", Icon: Users },
   { href: "/admin/ubi", label: "UBI claims", Icon: Coins },
   { href: "/admin/pool", label: "Rewards pool", Icon: Vault },
+  { href: "/admin/payout", label: "Contest payout", Icon: Trophy },
 ];
 
 export function AdminFrame({ children }: { children: ReactNode }) {
