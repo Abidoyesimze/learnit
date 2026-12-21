@@ -10,7 +10,7 @@ import { isVerifiedNow } from "../verifiedGate";
 import { payoutOpens, type PayoutWinner } from "../contestPayout";
 
 export type AdminPayout = {
-  contest: { start: string; end: string };
+  contest: { start: string; end: string; ended: boolean };
   /** "locked" until every contest day has closed; "open" after. */
   state: "locked" | "open";
   opens: string;
@@ -67,7 +67,7 @@ export async function GET(req: Request) {
 
     const bal = ADDR.gd ? await publicClient.readContract({ address: ADDR.gd, abi: erc20Abi, functionName: "balanceOf", args: [ADMIN_SAFE] }) : 0n;
     const body: AdminPayout = {
-      contest: { start: w.start, end: w.end }, state, opens, safe: ADMIN_SAFE,
+      contest: { start: w.start, end: w.end, ended: w.status === "ended" }, state, opens, safe: ADMIN_SAFE,
       totalG: CONTEST_PRIZE_G, safeG: Number(formatUnits(bal, 18)), winners,
     };
     return Response.json(body, { headers: noStore });

@@ -48,7 +48,7 @@ export default function Payout() {
         <>
           <p className="flex items-center gap-2.5 text-sm text-ink-2">
             <span className={`size-2 flex-none rounded-full ${open ? "bg-sage-600" : "bg-coral-600"}`} aria-hidden />
-            {open ? `Contest ${dateText(d.contest.start)} to ${dateText(d.contest.end)} is closed. The prizes can be paid.` : `Opens on ${dateText(d.opens)}, once the last contest day has closed. Until then this is a preview.`}
+            {open ? `Contest ${dateText(d.contest.start)} to ${dateText(d.contest.end)} is closed. The prizes can be paid.` : `Opens on ${dateText(d.opens)}, once the last contest day has closed. Until then this is a preview of who qualified. Nobody is waited for: whoever qualified is paid.`}
           </p>
 
           <Card>
@@ -78,7 +78,13 @@ export default function Payout() {
                   </span>
                 </li>
               ))}
-              {d.winners.filter((w) => w.rank > 0).length < 10 && <li className="py-3 text-sm text-muted">{10 - d.winners.filter((w) => w.rank > 0).length} places are still open. They fill as more people qualify.</li>}
+              {d.winners.filter((w) => w.rank > 0).length < 10 && (
+                <li className="py-3 text-sm text-muted">
+                  {d.contest.ended
+                    ? `Only ${d.winners.filter((w) => w.rank > 0).length} qualified, so only they are paid. The other places stay unpaid.`
+                    : `${10 - d.winners.filter((w) => w.rank > 0).length} places are still open. They fill as more people qualify.`}
+                </li>
+              )}
             </ul>
           </Card>
 
