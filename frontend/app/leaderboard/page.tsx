@@ -189,7 +189,7 @@ function Contest({ data }: { data: ContestBoard | undefined }) {
       <Card className="mt-8 p-5 sm:p-6">
         <p className="text-[13px] font-medium text-muted">Contest</p>
         <p className="mt-1.5 text-2xl font-semibold tracking-[-0.02em] text-ink">The last contest has ended</p>
-        <p className="mt-2 text-sm text-ink-2">The next one has not been scheduled yet. Your points still count on Overall.</p>
+        <p className="mt-2 text-sm text-ink-2">A new contest is coming soon. Contest points start again from 0. Your Overall points stay.</p>
       </Card>
     );
   }
