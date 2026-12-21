@@ -17,6 +17,7 @@ import { Badge, Button, ButtonLink, Card, EmptyState, GMark, Label, Notice, Page
 import { cn } from "@/lib/cn";
 import { useAuthGate } from "@/components/useAuthGate";
 import { StakeSkeleton } from "@/components/Skeletons";
+import { StillInBoard } from "@/components/StillInBoard";
 
 type Cohort = {
   id: number; start: number; end: number; min: string; max: string; pot: string; settled: boolean; voided: boolean; resultsFinal: boolean; bonusBps: number; voidableAt: number | null; joinable: boolean; members: number | null;
@@ -400,6 +401,7 @@ export default function Stake() {
               {staked && stats("border-t border-line", true)}
             </Card>
           )}
+          {c && !c.voided && <StillInBoard cohortId={c.id} />}
           {err && !formShown && owedOlder.length === 0 && <Notice tone="danger">{err}</Notice>}
         </div>
 
