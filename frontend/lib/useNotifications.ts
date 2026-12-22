@@ -8,7 +8,7 @@ import { useVote } from "@/components/VoteCard";
 import { useReferral } from "@/components/InviteCard";
 import { CTA } from "@/components/HomeSlot";
 import { fmtGD } from "@learnit/backend/format";
-import { activeAnnouncements } from "@/lib/announcements";
+import { activeAnnouncements, PAID_CONTESTS, PRIZE_NOTICE_DAYS } from "@/lib/announcements";
 
 export type Notice = {
   id: string;
@@ -21,7 +21,7 @@ export type Notice = {
 };
 
 type Vouchers = { verified: boolean; vouchers: { amount: string; expiry: number }[] };
-type ContestBoard = { contest: { status: "upcoming" | "live" | "ended"; endsAt: string }; me: { verified: boolean; qualified: boolean; advice: { text: string; cta: "verify" | "lesson" | "claim" | "invite" | null } } };
+type ContestBoard = { contest: { status: "upcoming" | "live" | "ended"; endsAt: string }; me: { verified: boolean; qualified: boolean; prize?: number | null; advice: { text: string; cta: "verify" | "lesson" | "claim" | "invite" | null } } };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 /** "2 days" until the last day, then "5 hours". */
@@ -75,6 +75,13 @@ export function useNotifications() {
       const left = Math.max(0, Math.ceil((Date.parse(c.contest.endsAt) - Date.now()) / 86_400_000));
       const cta = c.me.advice.cta ? CTA[c.me.advice.cta] : null;
       out.push({ id: `contest:${c.contest.endsAt}`, art: "trophy", title: `${plural(left, "day", "days")} left in the contest`, body: c.me.advice.text, ...(cta ? { cta } : {}) });
+    }
+
+    // A winner of a contest whose prizes have been sent: tell them, and point to the cash out.
+    if (c && c.contest.status === "ended" && c.me.qualified && c.me.prize && PAID_CONTESTS.includes(c.contest.endsAt.slice(0, 10))
+      && Date.now() - Date.parse(c.contest.endsAt) < PRIZE_NOTICE_DAYS * 86_400_000) {
+      const prize = c.me.prize.toLocaleString("en");
+      out.push({ id: `prize:${c.contest.endsAt}:${c.me.prize}`, art: "trophy", title: `You won ${prize} G$`, body: "Your contest prize is in your wallet. Cash it out whenever you are ready.", cta: { label: "Cash out", href: "/cashout" } });
     }
 
     if (referralsOn && referral && referral.counted > 0) {
